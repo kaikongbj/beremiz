@@ -34,7 +34,7 @@ from util import paths
 
 _base_path = paths.AbsDir(__file__)
 sys.path.append(_base_path)
-connectors_packages = ["PYRO", "WAMP", "HTTP", "SOCKET", "SERIAL", "ESPLINK", "TCPLINK", "UDPLINK"]
+connectors_packages = ["PYRO", "WAMP"]
 
 
 def _GetLocalConnectorClassFactory(name):

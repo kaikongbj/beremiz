@@ -38,7 +38,6 @@ import aioprocessing
 import wx.lib.buttons
 import wx.lib.statbmp
 import wx.stc
-from aiohttp import web
 
 import Beremiz_version
 from APPVersion import appchannel
@@ -108,7 +107,7 @@ else:
 
 ID_FILEMENURECENTPROJECTS = wx.NewIdRef()
 # nest_asyncio.apply()
-routes = web.RouteTableDef()
+
 
 if getattr(sys, 'frozen', False):
     application_path = os.path.dirname(sys.executable)
@@ -116,16 +115,6 @@ else:
     application_path = os.path.join(os.path.dirname(__file__), '..')
 
 
-@routes.get('/')
-async def home(request):
-    url = os.path.join(application_path, 'dist', 'index.html')
-    return web.FileResponse(url)
-
-
-@routes.get('/help')
-async def help(request):
-    url = os.path.join(application_path, 'kvpac_beremiz', 'dist', 'index.html')
-    return web.FileResponse(url)
 
 
 class Html(wx.Frame):

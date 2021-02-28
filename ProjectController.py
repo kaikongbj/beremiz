@@ -2101,7 +2101,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.ShowMethod("_Transfer", True)
             # Init with actual PLC status and print it
             await self.coUpdateMethodsFromPLCStatus()
-            if self.previous_plcstate in ["Started", "Stopped", "Empty"]:
+            if self.previous_plcstate in ["Started", "Stopped", "Empty","Error"]:
                 try:
                     ver = await self._connector.GetRteVer()
                     self.logger.write(_('Firmware sn:%X , Version:%d.%d.%d') % (
