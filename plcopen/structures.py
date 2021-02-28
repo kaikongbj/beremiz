@@ -21,13 +21,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-
-
+import json
 import re
 from collections import OrderedDict
 from functools import reduce
 
+from APPVersion import appchannel
 from plcopen.definitions import *
 from plcopen.plcopen import LoadProject
 
@@ -53,7 +52,8 @@ def GetSubTypes(type):
     """
     Returns list of all types that correspont to the ANY* meta type
     """
-    return [typename for typename, _parenttype in TypeHierarchy.items() if not typename.startswith("ANY") and IsOfType(typename, type)]
+    return [typename for typename, _parenttype in TypeHierarchy.items() if
+            not typename.startswith("ANY") and IsOfType(typename, type)]
 
 
 DataTypeRange = dict(DataTypeRange_list)
@@ -77,7 +77,7 @@ Inputs and outputs are a tuple of characteristics that are in order:
 StdBlckLibs = {libname: LoadProject(tc6fname)[0]
                for libname, tc6fname in StdTC6Libs}
 StdBlckLst = [{"name": libname, "list":
-               [GetBlockInfos(pous) for pous in lib.getpous()]}
+    [GetBlockInfos(pous) for pous in lib.getpous()]}
               for libname, lib in StdBlckLibs.items()]
 
 # -------------------------------------------------------------------------------
@@ -94,6 +94,7 @@ def TestIdentifier(identifier):
     Test if identifier is valid
     """
     return IDENTIFIER_MODEL.match(identifier) is not None
+
 
 # -------------------------------------------------------------------------------
 #                        Standard functions list generation
@@ -236,7 +237,7 @@ def get_standard_funtions(table):
                     for outype in output_types:
                         if outype is not None:
                             decl_tpl = Function_decl["outputs"][0]
-                            Function_decl["outputs"] = [(decl_tpl[0], outype,  decl_tpl[2])]
+                            Function_decl["outputs"] = [(decl_tpl[0], outype, decl_tpl[2])]
                             if funcdeclname_orig.endswith('*'):
                                 funcdeclout = funcdeclin + '_' + outype
                             else:
@@ -271,12 +272,14 @@ def get_standard_funtions(table):
 
     return Standard_Functions_Decl
 
+
 for csv in StdFuncsCSV:
     StdBlckLst.extend(get_standard_funtions(csv_file_to_table(open(csv))))
 
 # Dictionary to speedup block type fetching by name
 StdBlckDct = OrderedDict()
 
+count = 0
 for section in StdBlckLst:
     for desc in section["list"]:
         words = desc["comment"].split('"')
@@ -289,7 +292,11 @@ for section in StdBlckLst:
                                      for output in desc["outputs"]])))
         BlkLst = StdBlckDct.setdefault(desc["name"], [])
         BlkLst.append((section["name"], desc))
-
+        count += 1
+if appchannel == 'alpha':
+    dd = {'count': count, 'fbd': StdBlckLst}
+    with open('fbk.json', 'w+') as fb:
+        json.dump(dd, fb, indent=2, )
 # -------------------------------------------------------------------------------
 #                            Languages Keywords
 # -------------------------------------------------------------------------------
@@ -303,30 +310,28 @@ for category in StdBlckLst:
         if block["name"] not in POU_KEYWORDS:
             POU_KEYWORDS.append(block["name"])
 
-
 # Keywords for Type Declaration
 TYPE_BLOCK_START_KEYWORDS = ["TYPE", "STRUCT"]
 TYPE_BLOCK_END_KEYWORDS = ["END_TYPE", "END_STRUCT"]
-TYPE_KEYWORDS = ["ARRAY", "OF", "T", "D", "TIME_OF_DAY", "DATE_AND_TIME"] + TYPE_BLOCK_START_KEYWORDS + TYPE_BLOCK_END_KEYWORDS
+TYPE_KEYWORDS = ["ARRAY", "OF", "T", "D", "TIME_OF_DAY",
+                 "DATE_AND_TIME"] + TYPE_BLOCK_START_KEYWORDS + TYPE_BLOCK_END_KEYWORDS
 TYPE_KEYWORDS.extend([keyword for keyword in list(TypeHierarchy.keys()) if keyword not in TYPE_KEYWORDS])
-
 
 # Keywords for Variable Declaration
 VAR_BLOCK_START_KEYWORDS = ["VAR", "VAR_INPUT", "VAR_OUTPUT", "VAR_IN_OUT", "VAR_TEMP", "VAR_EXTERNAL"]
 VAR_BLOCK_END_KEYWORDS = ["END_VAR"]
 VAR_KEYWORDS = ["AT", "CONSTANT", "RETAIN", "NON_RETAIN"] + VAR_BLOCK_START_KEYWORDS + VAR_BLOCK_END_KEYWORDS
 
-
 # Keywords for Configuration Declaration
 CONFIG_BLOCK_START_KEYWORDS = ["CONFIGURATION", "RESOURCE", "VAR_ACCESS", "VAR_CONFIG", "VAR_GLOBAL"]
 CONFIG_BLOCK_END_KEYWORDS = ["END_CONFIGURATION", "END_RESOURCE", "END_VAR"]
-CONFIG_KEYWORDS = ["ON", "PROGRAM", "WITH", "READ_ONLY", "READ_WRITE", "TASK"] + CONFIG_BLOCK_START_KEYWORDS + CONFIG_BLOCK_END_KEYWORDS
+CONFIG_KEYWORDS = ["ON", "PROGRAM", "WITH", "READ_ONLY", "READ_WRITE",
+                   "TASK"] + CONFIG_BLOCK_START_KEYWORDS + CONFIG_BLOCK_END_KEYWORDS
 
 # Keywords for Structured Function Chart
 SFC_BLOCK_START_KEYWORDS = ["ACTION", "INITIAL_STEP", "STEP", "TRANSITION"]
 SFC_BLOCK_END_KEYWORDS = ["END_ACTION", "END_STEP", "END_TRANSITION"]
 SFC_KEYWORDS = ["FROM", "TO"] + SFC_BLOCK_START_KEYWORDS + SFC_BLOCK_END_KEYWORDS
-
 
 # Keywords for Instruction List
 IL_KEYWORDS = [
@@ -335,14 +340,13 @@ IL_KEYWORDS = [
     "LE", "LT", "JMP", "JMPC", "JMPCN", "CAL", "CALC", "CALCN", "RET", "RETC", "RETCN"
 ]
 
-
 # Keywords for Structured Text
 ST_BLOCK_START_KEYWORDS = ["IF", "ELSIF", "ELSE", "CASE", "FOR", "WHILE", "REPEAT"]
 ST_BLOCK_END_KEYWORDS = ["END_IF", "END_CASE", "END_FOR", "END_WHILE", "END_REPEAT"]
 ST_KEYWORDS = [
-    "TRUE", "FALSE", "THEN", "OF", "TO", "BY", "DO", "DO", "UNTIL", "EXIT",
-    "RETURN", "NOT", "MOD", "AND", "XOR", "OR"
-] + ST_BLOCK_START_KEYWORDS + ST_BLOCK_END_KEYWORDS
+                  "TRUE", "FALSE", "THEN", "OF", "TO", "BY", "DO", "DO", "UNTIL", "EXIT",
+                  "RETURN", "NOT", "MOD", "AND", "XOR", "OR"
+              ] + ST_BLOCK_START_KEYWORDS + ST_BLOCK_END_KEYWORDS
 
 # All the keywords of IEC
 IEC_BLOCK_START_KEYWORDS = []

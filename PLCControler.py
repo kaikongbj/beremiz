@@ -27,7 +27,6 @@
 import datetime
 import os
 from copy import deepcopy
-from time import localtime
 
 from PLCGenerator import *
 from graphics.GraphicCommons import *
@@ -192,7 +191,7 @@ class PLCControler(object):
     def CreateNewProject(self, properties):
         # Create the project
         self.Project = PLCOpenParser.CreateRoot()
-        properties["creationDateTime"] = datetime.datetime(*localtime()[:6])
+        # properties["creationDateTime"] = datetime.datetime(*localtime()[:6])
         self.Project.setfileHeader(properties)
         self.Project.setcontentHeader(properties)
         self.SetFilePath("")
@@ -2804,7 +2803,7 @@ class PLCControler(object):
         if not filepath and self.FilePath == "":
             return False
         else:
-            contentheader = {"modificationDateTime": datetime.datetime(*localtime()[:6])}
+            contentheader = {"modificationDateTime": datetime.datetime.now()}
             self.Project.setcontentHeader(contentheader)
 
             if filepath:

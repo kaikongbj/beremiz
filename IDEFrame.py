@@ -30,7 +30,6 @@ from os.path import exists
 import wx.aui
 import wx.grid
 
-from APPVersion import appchannel
 from PLCControler import *
 from controls import CustomTree, LibraryPanel, PouInstanceVariablesPanel
 from controls.DebugVariablePanel import DebugVariablePanel
@@ -2170,7 +2169,7 @@ class IDEFrame(wx.MDIParentFrame):
     # -------------------------------------------------------------------------------
 
     def GetTreeImage(self, var_class):
-        return self.TreeImageDict[var_class]
+        return self.TreeImageDict.get(var_class)
 
     def RefreshPouInstanceVariablesPanel(self):
         self.PouInstanceVariablesPanel.RefreshView()

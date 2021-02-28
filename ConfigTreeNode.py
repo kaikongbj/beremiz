@@ -31,7 +31,6 @@ Config Tree Node base class.
 - ... TODO : document
 """
 
-
 import os
 import shutil
 import traceback
@@ -239,6 +238,14 @@ class ConfigTreeNode(object):
                     return result
         return None
 
+    def CTNPackage(self):
+        res = []
+        if self.CTNParams:
+            res += [self.ConfNodeXmlFilePath(), ]
+        for CTNChild in self.IterChildren():
+            res += CTNChild.CTNPackage()
+        return res
+
     def CTNImport(self, src_CTNPath):
         shutil.copytree(src_CTNPath, self.CTNPath)
         return True
@@ -423,7 +430,7 @@ class ConfigTreeNode(object):
         oldname = self.CTNPath()
         # Check previous confnode existance
         dontexist = self.BaseParams.getName() == "__unnamed__"
-            # Get old path
+        # Get old path
         # Set the new name
         self.BaseParams.setName(res)
         # Rename confnode dir if exist
@@ -684,6 +691,3 @@ class ConfigTreeNode(object):
                                                                                         a3=str(exc))
                     self.GetCTRoot().logger.write_error(msg)
                     print(traceback.format_exc())
-
-
-

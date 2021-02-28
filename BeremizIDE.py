@@ -67,6 +67,7 @@ from editors.EditorPanel import EditorPanel
 from editors.ResourceEditor import ConfigurationEditor, ResourceEditor
 from editors.TextViewer import TextViewer
 from editors.Viewer import Viewer
+
 if sys.platform=='win32':
     from mywork.qtbase.appUpdaterClient import startcoUpdater
 from mywork.qtbase.configini import configini
@@ -162,6 +163,9 @@ class Beremiz(IDEFrame):
         AppendMenu(parent, help='', id=wx.ID_CLOSE_ALL,
                    kind=wx.ITEM_NORMAL, text=_(u'Close Project') + '\tCTRL+SHIFT+W')
         parent.AppendSeparator()
+        AppendMenu(parent, help='', id=wx.ID_FILE9,
+                   kind=wx.ITEM_NORMAL, text=_(u'Package Project'))
+        parent.AppendSeparator()
         AppendMenu(parent, help='', id=wx.ID_PAGE_SETUP,
                    kind=wx.ITEM_NORMAL, text=_(u'Page Setup') + '\tCTRL+ALT+P')
         AppendMenu(parent, help='', id=wx.ID_PREVIEW,
@@ -175,6 +179,7 @@ class Beremiz(IDEFrame):
         self.Bind(wx.EVT_MENU, self.OnNewProjectMenu, id=wx.ID_NEW)
         self.Bind(wx.EVT_MENU, self.OnOpenProjectMenu, id=wx.ID_OPEN)
         self.Bind(wx.EVT_MENU, self.OnSaveProjectMenu, id=wx.ID_SAVE)
+        self.Bind(wx.EVT_MENU, self.OnPackageProjectMenu, id=wx.ID_FILE9)
         self.Bind(wx.EVT_MENU, self.OnSaveProjectAsMenu, id=wx.ID_SAVEAS)
         self.Bind(wx.EVT_MENU, self.OnCloseTabMenu, id=wx.ID_CLOSE)
         self.Bind(wx.EVT_MENU, self.OnCloseProjectMenu, id=wx.ID_CLOSE_ALL)
@@ -662,6 +667,7 @@ class Beremiz(IDEFrame):
                 viewer_is_modified = is_viewer = False
             if len(self.ChildWindow()) > 0:
                 self.FileMenu.Enable(wx.ID_CLOSE, True)
+                self.FileMenu.Enable(wx.ID_FILE9, True)
                 if is_viewer:
                     self.FileMenu.Enable(wx.ID_PREVIEW, True)
                     self.FileMenu.Enable(wx.ID_PRINT, True)
@@ -672,6 +678,7 @@ class Beremiz(IDEFrame):
                     MenuToolBar.EnableTool(wx.ID_PRINT, False)
             else:
                 self.FileMenu.Enable(wx.ID_CLOSE, False)
+                self.FileMenu.Enable(wx.ID_FILE9, False)
                 self.FileMenu.Enable(wx.ID_PREVIEW, False)
                 self.FileMenu.Enable(wx.ID_PRINT, False)
                 MenuToolBar.EnableTool(wx.ID_PRINT, False)
@@ -689,6 +696,7 @@ class Beremiz(IDEFrame):
             self.FileMenu.Enable(wx.ID_PRINT, False)
             MenuToolBar.EnableTool(wx.ID_PRINT, False)
             self.FileMenu.Enable(wx.ID_SAVE, False)
+            self.FileMenu.Enable(wx.ID_FILE9, False)
             MenuToolBar.EnableTool(wx.ID_SAVE, False)
             self.FileMenu.Enable(wx.ID_SAVEAS, False)
             MenuToolBar.EnableTool(wx.ID_SAVEAS, False)
@@ -979,6 +987,10 @@ class Beremiz(IDEFrame):
         if self.CTR is not None:
             self.CTR.SaveProject()
             self.RefreshAfterSave()
+
+    def OnPackageProjectMenu(self, event):
+        if self.CTR is not None:
+            self.CTR.PackageProject()
 
     def OnSaveProjectAsMenu(self, event):
         selected = self.ActiveChild

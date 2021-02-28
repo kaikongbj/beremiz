@@ -40,7 +40,6 @@ from distutils.dir_util import copy_tree
 from functools import reduce
 from os.path import exists
 from threading import Timer, Lock
-from time import localtime
 from weakref import WeakKeyDictionary
 
 import wx
@@ -51,9 +50,10 @@ import targets
 import util.paths as paths
 from ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
 from PLCControler import PLCControler
+from dialog.FwExport import UCopyEditor
+from dialog.Packager import PackageDialog
+from dialog.ProgEditor import ProgEditor
 from dialogs import UriEditor, IDManager
-from dialogs.FwExport import UCopyEditor
-from dialogs.ProgEditor import ProgEditor
 from editors.DebugViewer import DebugViewer, REFRESH_PERIOD
 from editors.FileManagementPanel import FileManagementPanel
 from editors.IECCodeViewer import IECCodeViewer
@@ -482,12 +482,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return _("Chosen folder isn't empty. You can't use it for a new project!")
 
         # Create PLCOpen program
+        creationDateTime = datetime.now()
         self.CreateNewProject(
             {"projectName": _("Unnamed"),
              "productName": _("Unnamed"),
              "productVersion": "1",
              "companyName": _("Unknown"),
-             "creationDateTime": datetime(*localtime()[:6])})
+             "creationDateTime": creationDateTime})
         self.AddProjectDefaultConfiguration()
 
         # Change XSD into class members
@@ -632,6 +633,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self._setBuildPath(self.BuildPath)
                 return True
         return False
+
+    def PackageProject(self):
+        fi = self.CTNPackage()
+        fi.append(os.path.join(self.ProjectPath, 'plc.xml'))
+        fi.append(os.path.join(self.ProjectPath, 'beremiz.xml'))
+        PackageDialog(self.AppFrame, self, fi).ShowModal()
 
     def GetLibrariesTypes(self):
         self.LoadLibraries()

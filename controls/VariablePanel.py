@@ -793,6 +793,7 @@ class VariablePanel(wx.Panel):
                     Option = line['Option']
                     InitialValue = line['InitialValue']
                     Documentation = line['Documentation']
+                    Location = line['Location']
                     if Class == 'Global' and not self.ElementType in ["config", "resource"]: continue
                     self.AddVariable(Name, Class, Type, Option, InitialValue, Documentation)
         event.Skip()
@@ -804,7 +805,7 @@ class VariablePanel(wx.Panel):
             filepath = dialog.GetPath()
             with open(filepath, 'w', encoding='gbk') as f:
                 myWriter = csv.writer(f)
-                myWriter.writerow(['Name', 'Class', 'Type', 'Option', 'InitialValue', 'Documentation'])
+                myWriter.writerow(['Name', 'Class', 'Type', 'Option', 'InitialValue', 'Documentation', 'Location'])
                 for val in self.Values:
                     Name = val.Name
                     Class = val.Class
@@ -812,7 +813,8 @@ class VariablePanel(wx.Panel):
                     Option = val.Option
                     InitialValue = val.InitialValue
                     Documentation = val.Documentation
-                    myWriter.writerow([Name, Class, Type, Option, InitialValue, Documentation])
+                    Location = val.Location
+                    myWriter.writerow([Name, Class, Type, Option, InitialValue, Documentation, Location])
         event.Skip()
 
     def OnButtonShow(self, event):
