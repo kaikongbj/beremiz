@@ -1732,7 +1732,14 @@ class IDEFrame(wx.MDIParentFrame):
         notebook.SetSelection(notebook.GetPageIndex(tab))
 
     def OnPouSelectedChanging(self, event):
-        selected = self.ActiveChild
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+        if selected >= 0:
+            window = self.TabsOpened.GetPage(selected)
+            if not window.IsDebugging():
+                window.ResetBuffer()
+        else:
+            selected = self.ActiveChild
         if selected and isinstance(selected.Children[0], Viewer):
             window = selected.Children[0]
             if not window.IsDebugging():
