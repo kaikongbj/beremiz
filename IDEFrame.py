@@ -25,6 +25,7 @@
 import base64
 import logging
 import pickle
+import sys
 from os.path import exists
 
 import wx.aui
@@ -50,6 +51,10 @@ from util.ProcessLogger import ProcessLogger
 from webviewcef import Webview
 from wxasync.src.wxasync import AsyncBind
 
+if sys.platform == 'win32':
+    USETAB = None
+else:
+    USETAB = True
 [
     ID_PLCOPENEDITOR, ID_PLCOPENEDITORLEFTNOTEBOOK,
     ID_PLCOPENEDITORBOTTOMNOTEBOOK, ID_PLCOPENEDITORRIGHTNOTEBOOK,
@@ -563,19 +568,22 @@ class IDEFrame(wx.MDIParentFrame):
         self.maxPaneOldDir = None
         self.Bind(wx.aui.EVT_AUI_PANE_MAXIMIZE, self.onMaximizeAuiPane)
         self.Bind(wx.aui.EVT_AUI_PANE_RESTORE, self.onRestoreAuiPane)
-        # self.TabsOpened = wx.aui.AuiNotebook(
-        #     self, ID_PLCOPENEDITORTABSOPENED,
-        #     style=(wx.aui.AUI_NB_DEFAULT_STYLE |
-        #            wx.aui.AUI_NB_WINDOWLIST_BUTTON))
-        # self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CHANGING,
-        #                      self.OnPouSelectedChanging)
-        # self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CHANGED, self.OnPouSelectedChanged)
-        # self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CLOSE, self.OnPageClose)
-        # self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CLOSED, self.OnAuiNotebookPageClose)
-        # self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_END_DRAG,
-        #                      self.OnPageDragged)
-        # self.AUIManager.AddPane(self.TabsOpened,
-        #                         wx.aui.AuiPaneInfo().CentrePane().Name("TabsPane"))
+        if USETAB:
+            self.TabsOpened = wx.aui.AuiNotebook(
+                self, ID_PLCOPENEDITORTABSOPENED,
+                style=(wx.aui.AUI_NB_DEFAULT_STYLE |
+                       wx.aui.AUI_NB_WINDOWLIST_BUTTON))
+            self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CHANGING,
+                                 self.OnPouSelectedChanging)
+            self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CHANGED, self.OnPouSelectedChanged)
+            self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CLOSE, self.OnPageClose)
+            self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_PAGE_CLOSED, self.OnAuiNotebookPageClose)
+            self.TabsOpened.Bind(wx.aui.EVT_AUINOTEBOOK_END_DRAG,
+                                 self.OnPageDragged)
+            self.AUIManager.AddPane(self.TabsOpened,
+                                    wx.aui.AuiPaneInfo().CentrePane().Name("TabsPane"))
+        else:
+            self.TabsOpened = None
 
         # -----------------------------------------------------------------------
         #                    Creating PLCopen Project Types Tree
@@ -1603,6 +1611,12 @@ class IDEFrame(wx.MDIParentFrame):
             if isinstance(i.Children[0], Viewer) and editor.Children[0].GetTagName() == old_tagname:
                 editor.Children[0].SetTagName(new_tagname)
 
+    def IsOpened_tab(self, tagname):
+        for idx in range(self.TabsOpened.GetPageCount()):
+            if self.TabsOpened.GetPage(idx).IsViewing(tagname):
+                return idx
+        return None
+
     def ChildWindow(self):
         ws = []
         for idx in self.Children:
@@ -1614,7 +1628,7 @@ class IDEFrame(wx.MDIParentFrame):
         for idx in self.ChildWindow():
             if idx.Children[0].IsViewing(tagname):
                 return idx
-        return None
+        return self.IsOpened_tab(tagname)
 
     def RefreshPageTitles(self):
         for idx in self.ChildWindow():
