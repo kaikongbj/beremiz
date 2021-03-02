@@ -33,6 +33,7 @@ Config Tree Node base class.
 
 import os
 import shutil
+import sys
 import traceback
 import types
 from functools import reduce
@@ -480,14 +481,17 @@ class ConfigTreeNode(object):
     def GetContextualMenuItems(self):
         return None
 
-    def GetView(self):
-        if self._View is None and self.EditorType is not None:
+    def GetView(self, onlyopened=False):
+        if self._View is None and not onlyopened and self.EditorType is not None:
             app_frame = self.GetCTRoot().AppFrame
-            win = wx.MDIChildFrame(app_frame, -1, self.CTNType)
-            self._View = self.EditorType(win, self, app_frame)
-            win.Bind(wx.EVT_CLOSE, self.onDestroy)
-            win.Maximize()
-            win.Show(True)
+            if sys.platform != 'win32':
+                self._View = self.EditorType(app_frame.TabsOpened, self, app_frame)
+            else:
+                win = wx.MDIChildFrame(app_frame, -1, self.CTNType)
+                self._View = self.EditorType(win, self, app_frame)
+                win.Bind(wx.EVT_CLOSE, self.onDestroy)
+                win.Maximize()
+                win.Show(True)
         return self._View
 
     def onDestroy(self, event):
@@ -495,14 +499,14 @@ class ConfigTreeNode(object):
         event.Skip()
 
     def _OpenView(self, name=None, onlyopened=False):
-        view = self.GetView()
+        view = self.GetView(onlyopened)
 
         if view is not None:
             if name is None:
                 name = self.CTNFullName()
             app_frame = self.GetCTRoot().AppFrame
-            app_frame.EditProjectElement(view, name)
-        view.RefreshView()
+            app_frame.EditProjectElement(view, name, onlyopened)
+            view.RefreshView()
         return view
 
     def _CloseView(self, view):
