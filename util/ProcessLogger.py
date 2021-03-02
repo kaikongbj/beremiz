@@ -34,6 +34,7 @@ from threading import Timer, Lock, Thread, Semaphore
 
 import wx
 
+_debug = os.path.exists("BEREMIZ_DEBUG")
 
 class outputThread(Thread):
     """
@@ -81,6 +82,7 @@ class ProcessLogger(object):
                  timeout=None, outlimit=None, errlimit=None,
                  endlog=None, keyword=None, kill_it=False, cwd=None,
                  encoding=None, output_encoding=None):
+        assert (logger)
         self.logger = logger
         if not isinstance(Command, list):
             self.Command_str = Command
@@ -127,20 +129,18 @@ class ProcessLogger(object):
             "stderr": subprocess.PIPE
         }
 
-        if no_gui and wx.Platform == '__WXMSW__':
+        if no_gui and os.name in ("nt", "ce"):
             self.startupinfo = subprocess.STARTUPINFO()
             self.startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             popenargs["startupinfo"] = self.startupinfo
-        elif wx.Platform == '__WXGTK__':
+        elif os.name == 'posix':
             popenargs["shell"] = False
 
         if timeout:
-            self._timeout = timeout
             self.timeout = Timer(timeout, self.endlog)
             self.timeout.start()
         else:
             self.timeout = None
-            self._timeout = None
 
         self.Proc = subprocess.Popen(self.Command, **popenargs)
 
@@ -180,18 +180,18 @@ class ProcessLogger(object):
             self.endlog()
 
     def log_the_end(self, ecode, pid):
-        self.logger.write(self.Command_str + "\n")
-        self.logger.write_warning(_("exited with status {a1} (pid {a2})\n").format(a1=str(ecode), a2=str(pid)))
+        if self.logger is not None:
+            self.logger.write(self.Command_str + "\n")
+            self.logger.write_warning(_("exited with status {a1} (pid {a2})\n").format(a1=str(ecode), a2=str(pid)))
 
     def finish(self, pid, ecode):
-        # self.logger.write(self.Command_str + "finish\n")
         # avoid running function before start is finished
         self.startsem.acquire()
         self.startsem.release()
         if self.timeout:
             self.timeout.cancel()
         self.exitcode = ecode
-        if self.exitcode != 0:
+        if _debug or self.exitcode != 0:
             self.log_the_end(ecode, pid)
         if self.finish_callback is not None:
             self.finish_callback(self, ecode, pid)
@@ -205,7 +205,7 @@ class ProcessLogger(object):
 
         self.outt.killed = True
         self.errt.killed = True
-        if wx.Platform == '__WXMSW__':
+        if os.name in ("nt", "ce"):
             PROCESS_TERMINATE = 1
             handle = ctypes.windll.kernel32.OpenProcess(PROCESS_TERMINATE, False, self.Proc.pid)
             ctypes.windll.kernel32.TerminateProcess(handle, -1)
@@ -229,13 +229,19 @@ class ProcessLogger(object):
             self.finishsem.release()
 
     def spin(self):
-        while not self.finishsem.acquire(blocking=False) and (
-                not self._timeout or ((time.time() - self.startTime) * 1000) < self._timeout):
-            eventLoop = wx.GUIEventLoop()
-            eventLoop.Dispatch()
-        try:
-            return [self.exitcode, "".join([x.decode('gbk', errors='ignore') for x in self.outdata]),
-                    "".join([x.decode('gbk', errors='ignore') for x in self.errdata])]
-        except:
+        if os.name in ("nt", "ce"):
+
+            while not self.finishsem.acquire(blocking=False) and (
+                    not self._timeout or ((time.time() - self.startTime) * 1000) < self._timeout):
+                eventLoop = wx.GUIEventLoop()
+                eventLoop.Dispatch()
+            try:
+                return [self.exitcode, "".join([x.decode('gbk', errors='ignore') for x in self.outdata]),
+                        "".join([x.decode('gbk', errors='ignore') for x in self.errdata])]
+            except:
+                return [self.exitcode, "".join([x.decode() for x in self.outdata]),
+                        "".join([x.decode(errors='ignore') for x in self.errdata])]
+        else:
+            self.finishsem.acquire()
             return [self.exitcode, "".join([x.decode() for x in self.outdata]),
                     "".join([x.decode(errors='ignore') for x in self.errdata])]

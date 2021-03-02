@@ -1315,7 +1315,7 @@ class IDEFrame(wx.MDIParentFrame):
         MenuToolBar = self.Panes["MenuToolBar"]
         if self.Controler is not None:
             if USETAB:
-                elected = self.TabsOpened.GetSelection()
+                selected = self.TabsOpened.GetSelection()
                 if selected > -1:
                     window = self.TabsOpened.GetPage(selected)
                     undo, redo = window.GetBufferState()
