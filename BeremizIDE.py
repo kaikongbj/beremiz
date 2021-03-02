@@ -54,7 +54,7 @@ from IDEFrame import \
     IDEFrame, \
     AppendMenu, \
     EncodeFileSystemPath, \
-    DecodeFileSystemPath
+    DecodeFileSystemPath, USETAB
 from LogPseudoFile import LogPseudoFile
 from ProjectController import GetAddMenuItems, MATIEC_ERROR_MODEL, ProjectController, ITEM_CONFNODE
 from connectors import ConnectorFactory
@@ -572,16 +572,18 @@ class Beremiz(IDEFrame):
                 self.CTR.SaveProject()
             elif answer == wx.ID_CANCEL:
                 return False
-
-        for idx in self.ChildWindow():
-            window = idx
-            if window and isinstance(window.Children[0], (Viewer,
-                                                          TextViewer,
-                                                          ResourceEditor,
-                                                          ConfigurationEditor,
-                                                          DataTypeEditor)) and not window.Children[
-                0].CheckSaveBeforeClosing():
-                return False
+        if USETAB:
+            for idx in range(self.TabsOpened.GetPageCount()):
+                window = self.TabsOpened.GetPage(idx)
+                if not window.CheckSaveBeforeClosing():
+                    return False
+        else:
+            for idx in self.ChildWindow():
+                window = idx
+                if window and isinstance(window.Children[0], (
+                Viewer, TextViewer, ResourceEditor, ConfigurationEditor, DataTypeEditor)) and not window.Children[
+                    0].CheckSaveBeforeClosing():
+                    return False
 
         return True
 
@@ -655,33 +657,57 @@ class Beremiz(IDEFrame):
 
         MenuToolBar = self.Panes["MenuToolBar"]
         if self.CTR is not None:
-            selected = self.ActiveChild
-            if selected and isinstance(selected.Children[0], Viewer):
-                window = selected.Children[0]
-                is_viewer = isinstance(window, Viewer)
-                if is_viewer:
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected >= 0:
+                    window = self.TabsOpened.GetPage(selected)
                     viewer_is_modified = window.IsModified()
+                    is_viewer = isinstance(window, Viewer)
                 else:
                     viewer_is_modified = is_viewer = False
-            else:
-                viewer_is_modified = is_viewer = False
-            if len(self.ChildWindow()) > 0:
-                self.FileMenu.Enable(wx.ID_CLOSE, True)
-                self.FileMenu.Enable(wx.ID_FILE9, True)
-                if is_viewer:
-                    self.FileMenu.Enable(wx.ID_PREVIEW, True)
-                    self.FileMenu.Enable(wx.ID_PRINT, True)
-                    MenuToolBar.EnableTool(wx.ID_PRINT, True)
+                if self.TabsOpened.GetPageCount() > 0:
+                    self.FileMenu.Enable(wx.ID_CLOSE, True)
+                    if is_viewer:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, True)
+                        self.FileMenu.Enable(wx.ID_PRINT, True)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, True)
+                    else:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, False)
+                        self.FileMenu.Enable(wx.ID_PRINT, False)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, False)
                 else:
+                    self.FileMenu.Enable(wx.ID_CLOSE, False)
                     self.FileMenu.Enable(wx.ID_PREVIEW, False)
                     self.FileMenu.Enable(wx.ID_PRINT, False)
                     MenuToolBar.EnableTool(wx.ID_PRINT, False)
             else:
-                self.FileMenu.Enable(wx.ID_CLOSE, False)
-                self.FileMenu.Enable(wx.ID_FILE9, False)
-                self.FileMenu.Enable(wx.ID_PREVIEW, False)
-                self.FileMenu.Enable(wx.ID_PRINT, False)
-                MenuToolBar.EnableTool(wx.ID_PRINT, False)
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    window = selected.Children[0]
+                    is_viewer = isinstance(window, Viewer)
+                    if is_viewer:
+                        viewer_is_modified = window.IsModified()
+                    else:
+                        viewer_is_modified = is_viewer = False
+                else:
+                    viewer_is_modified = is_viewer = False
+                if len(self.ChildWindow()) > 0:
+                    self.FileMenu.Enable(wx.ID_CLOSE, True)
+                    self.FileMenu.Enable(wx.ID_FILE9, True)
+                    if is_viewer:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, True)
+                        self.FileMenu.Enable(wx.ID_PRINT, True)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, True)
+                    else:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, False)
+                        self.FileMenu.Enable(wx.ID_PRINT, False)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, False)
+                else:
+                    self.FileMenu.Enable(wx.ID_CLOSE, False)
+                    self.FileMenu.Enable(wx.ID_FILE9, False)
+                    self.FileMenu.Enable(wx.ID_PREVIEW, False)
+                    self.FileMenu.Enable(wx.ID_PRINT, False)
+                    MenuToolBar.EnableTool(wx.ID_PRINT, False)
             self.FileMenu.Enable(wx.ID_PAGE_SETUP, True)
             project_modified = self.CTR.ProjectTestModified() or viewer_is_modified
             self.FileMenu.Enable(wx.ID_SAVE, project_modified)
@@ -779,41 +805,75 @@ class Beremiz(IDEFrame):
             self.Panes["MenuToolBar"].EnableTool(wx.ID_COPY, True)
 
         if self.CTR is not None:
-            selected = self.ActiveChild
-            if selected and isinstance(selected.Children[0], Viewer):
-                panel = selected
-                window = panel.Children[0]
-            else:
-                panel = None
-            if panel != self.LastPanelSelected:
-                for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
-                    item = self.EditMenu.FindItemByPosition(self.EditMenuSize)
-                    if item is not None:
-                        if item.IsSeparator():
-                            self.EditMenu.Remove(item)
-                        else:
-                            self.EditMenu.Delete(item.GetId())
-                self.LastPanelSelected = panel
-                if panel is not None:
-                    if not hasattr(window, 'GetConfNodeMenuItems'):
-                        print(window)
-                    items = window.GetConfNodeMenuItems()
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected >= 0:
+                    panel = self.TabsOpened.GetPage(selected)
                 else:
-                    items = []
-                if len(items) > 0:
-                    self.EditMenu.AppendSeparator()
-                    self.GenerateMenuRecursive(items, self.EditMenu)
-            if panel is not None:
-                window.RefreshConfNodeMenu(self.EditMenu)
-        else:
-            for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
-                item = self.EditMenu.FindItemByPosition(i)
-                if item is not None:
-                    if item.IsSeparator():
-                        self.EditMenu.Remove(item)
+                    panel = None
+                if panel != self.LastPanelSelected:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(self.EditMenuSize)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.RemoveItem(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = panel
+                    if panel is not None:
+                        items = panel.GetConfNodeMenuItems()
                     else:
-                        self.EditMenu.Delete(item.GetId())
-            self.LastPanelSelected = None
+                        items = []
+                    if len(items) > 0:
+                        self.EditMenu.AppendSeparator()
+                        self.GenerateMenuRecursive(items, self.EditMenu)
+                if panel is not None:
+                    panel.RefreshConfNodeMenu(self.EditMenu)
+                else:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(i)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.RemoveItem(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = None
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    panel = selected
+                    window = panel.Children[0]
+                else:
+                    panel = None
+                if panel != self.LastPanelSelected:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(self.EditMenuSize)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.Remove(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = panel
+                    if panel is not None:
+                        if not hasattr(window, 'GetConfNodeMenuItems'):
+                            print(window)
+                        items = window.GetConfNodeMenuItems()
+                    else:
+                        items = []
+                    if len(items) > 0:
+                        self.EditMenu.AppendSeparator()
+                        self.GenerateMenuRecursive(items, self.EditMenu)
+                if panel is not None:
+                    window.RefreshConfNodeMenu(self.EditMenu)
+                else:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(i)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.Remove(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = None
         self.MenuBar.Refresh()
 
     def RefreshAll(self):
@@ -976,14 +1036,20 @@ class Beremiz(IDEFrame):
                 window.Children[0].Save()
 
     def OnSaveProjectMenu(self, event):
-        for selected in self.ChildWindow():
-            window = selected
-            if selected and isinstance(selected.Children[0], (Viewer,
-                                                              TextViewer,
-                                                              ResourceEditor,
-                                                              ConfigurationEditor,
-                                                              DataTypeEditor)):
-                window.Children[0].Save()
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                window.Save()
+        else:
+            for selected in self.ChildWindow():
+                window = selected
+                if selected and isinstance(selected.Children[0], (Viewer,
+                                                                  TextViewer,
+                                                                  ResourceEditor,
+                                                                  ConfigurationEditor,
+                                                                  DataTypeEditor)):
+                    window.Children[0].Save()
         if self.CTR is not None:
             self.CTR.SaveProject()
             self.RefreshAfterSave()
@@ -993,14 +1059,20 @@ class Beremiz(IDEFrame):
             self.CTR.PackageProject()
 
     def OnSaveProjectAsMenu(self, event):
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], (Viewer,
-                                                          TextViewer,
-                                                          ResourceEditor,
-                                                          ConfigurationEditor,
-                                                          DataTypeEditor)):
-            window = selected
-            window.Children[0].SaveAs()
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                window.SaveAs()
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], (Viewer,
+                                                              TextViewer,
+                                                              ResourceEditor,
+                                                              ConfigurationEditor,
+                                                              DataTypeEditor)):
+                window = selected
+                window.Children[0].SaveAs()
         if self.CTR is not None:
             self.CTR.SaveProjectAs()
             self.RefreshAfterSave()
@@ -1153,10 +1225,16 @@ class Beremiz(IDEFrame):
         config_name = self.Controler.GetProjectMainConfigurationName()
         if config_name is not None and infos[0] == ComputeConfigurationName(config_name):
             self.CTR._OpenView()
-            selected = self.ActiveChild
-            if selected and isinstance(selected.Children[0], Viewer):
-                viewer = selected
-                viewer.AddHighlight(infos[1:], start, end, highlight_type)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    viewer = self.TabsOpened.GetPage(selected)
+                    viewer.AddHighlight(infos[1:], start, end, highlight_type)
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    viewer = selected
+                    viewer.AddHighlight(infos[1:], start, end, highlight_type)
         else:
             IDEFrame.ShowHighlight(self, infos, start, end, highlight_type)
 

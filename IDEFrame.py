@@ -38,6 +38,7 @@ from controls.SearchResultPanel import SearchResultPanel
 from dialogs import ProjectDialog, PouDialog, PouTransitionDialog, PouActionDialog, FindInPouDialog, \
     SearchInProjectDialog
 from editors.DataTypeEditor import DataTypeEditor
+from editors.EditorPanel import EditorPanel
 from editors.LDViewer import LD_Viewer
 from editors.ResourceEditor import ConfigurationEditor, ResourceEditor
 from editors.SFCViewer import SFC_Viewer
@@ -811,8 +812,8 @@ class IDEFrame(wx.MDIParentFrame):
         self.AUIManager.UnInit()
         self.Destroy()
 
-    # def __del__(self):
-    #     self.FindDialog.Destroy()
+    def __del__(self):
+        self.FindDialog.Destroy()
 
     def InitFindDialog(self):
         self.FindDialog = FindInPouDialog(self)
@@ -977,15 +978,30 @@ class IDEFrame(wx.MDIParentFrame):
         try:
             for element in elements:
                 self.RefreshFunctions[element]()
-        except RuntimeError:
-            pass
+        except Exception as ex:
+            print(ex)
 
     def OnPageClose(self, event):
         """Callback function when AUINotebook Page closed with CloseButton
 
         :param event: AUINotebook Event.
         """
-        selected = self.ActiveChild
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+        if selected > -1:
+            window = self.TabsOpened.GetPage(selected)
+
+            if window.CheckSaveBeforeClosing():
+
+                # Refresh all window elements that have changed
+                wx.CallAfter(self._Refresh, TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, DISPLAYMENU)
+                wx.CallAfter(self.RefreshTabCtrlEvent)
+                wx.CallAfter(self.CloseFindInPouDialog)
+                event.Skip()
+            else:
+                event.Veto()
+        else:
+            selected = self.ActiveChild
         if selected and isinstance(selected.Children[0], Viewer):
             window = selected.Children[0]
 
@@ -1043,9 +1059,14 @@ class IDEFrame(wx.MDIParentFrame):
         return self.DrawingMode
 
     def RefreshScaling(self):
-        for i in self.ChildWindow():
-            editor = i.Children[0]
-            editor.RefreshScaling()
+        if USETAB:
+            for i in range(self.TabsOpened.GetPageCount()):
+                editor = self.TabsOpened.GetPage(i)
+                editor.RefreshScaling()
+        else:
+            for i in self.ChildWindow():
+                editor = i.Children[0]
+                editor.RefreshScaling()
 
     def EditProjectSettings(self):
         old_values = self.Controler.GetProjectProperties()
@@ -1068,16 +1089,24 @@ class IDEFrame(wx.MDIParentFrame):
         """Function that add a tab in Notebook, calling refresh for tab DClick event
         for wx.aui.AUINotebook.
 
-        :param window: Panel to display in tab.
-        :param text: title for the tab ctrl.
-        """
-        # self.TabsOpened.AddPage(window, text)
+    :param window: Panel to display in tab.
+    :param text: title for the tab ctrl.
+    """
+        if USETAB:
+            self.TabsOpened.AddPage(window, text)
         self.RefreshTabCtrlEvent()
 
     def DeletePage(self, window):
-        for idx in self.ChildWindow():
-            if idx.Children[0] == window:
-                idx.Close()
+        if USETAB:
+            for idx in range(self.TabsOpened.GetPageCount()):
+                if self.TabsOpened.GetPage(idx) == window:
+                    self.TabsOpened.DeletePage(idx)
+                    self.RefreshTabCtrlEvent()
+                    return
+        else:
+            for idx in self.ChildWindow():
+                if idx.Children[0] == window:
+                    idx.Close()
         self.RefreshTabCtrlEvent()
         return
 
@@ -1085,9 +1114,13 @@ class IDEFrame(wx.MDIParentFrame):
         """Function that fix difference in deleting all tabs between
         wx.Notebook and wx.aui.AUINotebook.
         """
-        for dummy in self.ChildWindow():
-            if not isinstance(dummy.Children[0], Webview):
-                dummy.Close()
+        if USETAB:
+            for dummy in range(self.TabsOpened.GetPageCount()):
+                self.TabsOpened.DeletePage(0)
+        else:
+            for dummy in self.ChildWindow():
+                if not isinstance(dummy.Children[0], Webview):
+                    dummy.Close()
         self.RefreshTabCtrlEvent()
 
     def SetPageBitmap(self, idx, bitmap):
@@ -1098,8 +1131,10 @@ class IDEFrame(wx.MDIParentFrame):
         :param bitmap: wx.Bitmap to define on tab.
         :returns: True if operation succeeded
         """
-        pass
-        # return self.TabsOpened.SetPageBitmap(idx, bitmap)
+        if USETAB:
+            return self.TabsOpened.SetPageBitmap(idx, bitmap)
+        else:
+            pass
 
     # -------------------------------------------------------------------------------
     #                         Dialog Message Functions
@@ -1117,8 +1152,9 @@ class IDEFrame(wx.MDIParentFrame):
     def CheckSaveBeforeClosing(self, title=_("Close Project")):
         """Function displaying an question dialog if project is not saved"
 
-        :returns: False if closing cancelled.
-        """
+    :returns: False if closing cancelled.
+    """
+
         if not self.Controler.ProjectIsSaved():
             dialog = wx.MessageDialog(self, _("There are changes, do you want to save?"), title,
                                       wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
@@ -1128,12 +1164,16 @@ class IDEFrame(wx.MDIParentFrame):
                 self.SaveProject()
             elif answer == wx.ID_CANCEL:
                 return False
-
-        for idx in self.ChildWindow():
-            window = idx
-            if not window.CheckSaveBeforeClosing():
-                return False
-
+            if USETAB:
+                for idx in range(self.TabsOpened.GetPageCount()):
+                    window = self.TabsOpened.GetPage(idx)
+                    if not window.CheckSaveBeforeClosing():
+                        return False
+            else:
+                for idx in self.ChildWindow():
+                    window = idx
+                    if not window.CheckSaveBeforeClosing():
+                        return False
         return True
 
     # -------------------------------------------------------------------------------
@@ -1155,13 +1195,19 @@ class IDEFrame(wx.MDIParentFrame):
         self.Controler = None
 
     def OnCloseTabMenu(self, event):
-        selected = self.ActiveChild
-        if selected:
-            selected.Close()
-            if len(self.ChildWindow()) > 0:
-                self.ActivateNext()
-                # new_index = min(selected, self.TabsOpened.GetPageCount() - 1)
-                # self.TabsOpened.SetSelection(new_index)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected >= 0:
+                self.TabsOpened.DeletePage(selected)
+                if self.TabsOpened.GetPageCount() > 0:
+                    new_index = min(selected, self.TabsOpened.GetPageCount() - 1)
+                    self.TabsOpened.SetSelection(new_index)
+        else:
+            selected = self.ActiveChild
+            if selected:
+                selected.Close()
+                if len(self.ChildWindow()) > 0:
+                    self.ActivateNext()
         # Refresh all window elements that have changed
         self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, DISPLAYMENU)
         self.RefreshTabCtrlEvent()
@@ -1174,45 +1220,86 @@ class IDEFrame(wx.MDIParentFrame):
         dialog.Destroy()
 
     def OnPreviewMenu(self, event):
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            window = selected.Children[0]
-            data = wx.PrintDialogData(self.PrintData)
-            properties = self.Controler.GetProjectProperties(window.IsDebugging())
-            page_size = list(map(int, properties["pageSize"]))
-            margins = (self.PageSetupData.GetMarginTopLeft(), self.PageSetupData.GetMarginBottomRight())
-            printout = GraphicPrintout(window, page_size, margins, True)
-            printout2 = GraphicPrintout(window, page_size, margins, True)
-            preview = wx.PrintPreview(printout, printout2, data)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                data = wx.PrintDialogData(self.PrintData)
+                properties = self.Controler.GetProjectProperties(window.IsDebugging())
+                page_size = map(int, properties["pageSize"])
+                margins = (self.PageSetupData.GetMarginTopLeft(), self.PageSetupData.GetMarginBottomRight())
+                printout = GraphicPrintout(window, page_size, margins, True)
+                printout2 = GraphicPrintout(window, page_size, margins, True)
+                preview = wx.PrintPreview(printout, printout2, data)
 
-            if preview.IsOk():
-                preview_frame = wx.PreviewFrame(preview, self, _("Print preview"),
-                                                style=wx.DEFAULT_FRAME_STYLE | wx.FRAME_FLOAT_ON_PARENT)
+                if preview.Ok():
+                    preview_frame = wx.PreviewFrame(preview, self, _("Print preview"),
+                                                    style=wx.DEFAULT_FRAME_STYLE | wx.FRAME_FLOAT_ON_PARENT)
 
-                preview_frame.Initialize()
+                    preview_frame.Initialize()
 
-                preview_canvas = preview.GetCanvas()
-                preview_canvas.SetMinSize(preview_canvas.GetVirtualSize())
-                preview_frame.Fit()
+                    preview_canvas = preview.GetCanvas()
+                    preview_canvas.SetMinSize(preview_canvas.GetVirtualSize())
+                    preview_frame.Fit()
 
-                preview_frame.Show(True)
+                    preview_frame.Show(True)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                window = selected.Children[0]
+                data = wx.PrintDialogData(self.PrintData)
+                properties = self.Controler.GetProjectProperties(window.IsDebugging())
+                page_size = list(map(int, properties["pageSize"]))
+                margins = (self.PageSetupData.GetMarginTopLeft(), self.PageSetupData.GetMarginBottomRight())
+                printout = GraphicPrintout(window, page_size, margins, True)
+                printout2 = GraphicPrintout(window, page_size, margins, True)
+                preview = wx.PrintPreview(printout, printout2, data)
+
+                if preview.IsOk():
+                    preview_frame = wx.PreviewFrame(preview, self, _("Print preview"),
+                                                    style=wx.DEFAULT_FRAME_STYLE | wx.FRAME_FLOAT_ON_PARENT)
+
+                    preview_frame.Initialize()
+
+                    preview_canvas = preview.GetCanvas()
+                    preview_canvas.SetMinSize(preview_canvas.GetVirtualSize())
+                    preview_frame.Fit()
+
+                    preview_frame.Show(True)
 
     def OnPrintMenu(self, event):
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            window = selected.Children[0]
-            dialog_data = wx.PrintDialogData(self.PrintData)
-            dialog_data.SetToPage(1)
-            properties = self.Controler.GetProjectProperties(window.IsDebugging())
-            page_size = list(map(int, properties["pageSize"]))
-            margins = (self.PageSetupData.GetMarginTopLeft(), self.PageSetupData.GetMarginBottomRight())
-            printer = wx.Printer(dialog_data)
-            printout = GraphicPrintout(window, page_size, margins)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                dialog_data = wx.PrintDialogData(self.PrintData)
+                dialog_data.SetToPage(1)
+                properties = self.Controler.GetProjectProperties(window.IsDebugging())
+                page_size = map(int, properties["pageSize"])
+                margins = (self.PageSetupData.GetMarginTopLeft(), self.PageSetupData.GetMarginBottomRight())
+                printer = wx.Printer(dialog_data)
+                printout = GraphicPrintout(window, page_size, margins)
 
-            if not printer.Print(self, printout, True) and printer.GetLastError() != wx.PRINTER_CANCELLED:
-                self.ShowErrorMessage(
-                    _("There was a problem printing.\nPerhaps your current printer is not set correctly?"))
-            printout.Destroy()
+                if not printer.Print(self, printout, True) and printer.GetLastError() != wx.PRINTER_CANCELLED:
+                    self.ShowErrorMessage(
+                        _("There was a problem printing.\nPerhaps your current printer is not set correctly?"))
+                printout.Destroy()
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                window = selected.Children[0]
+                dialog_data = wx.PrintDialogData(self.PrintData)
+                dialog_data.SetToPage(1)
+                properties = self.Controler.GetProjectProperties(window.IsDebugging())
+                page_size = list(map(int, properties["pageSize"]))
+                margins = (self.PageSetupData.GetMarginTopLeft(), self.PageSetupData.GetMarginBottomRight())
+                printer = wx.Printer(dialog_data)
+                printout = GraphicPrintout(window, page_size, margins)
+
+                if not printer.Print(self, printout, True) and printer.GetLastError() != wx.PRINTER_CANCELLED:
+                    self.ShowErrorMessage(
+                        _("There was a problem printing.\nPerhaps your current printer is not set correctly?"))
+                printout.Destroy()
 
     def OnPropertiesMenu(self, event):
         self.EditProjectSettings()
@@ -1227,54 +1314,98 @@ class IDEFrame(wx.MDIParentFrame):
     def RefreshEditMenu(self):
         MenuToolBar = self.Panes["MenuToolBar"]
         if self.Controler is not None:
-            selected = self.ActiveChild or False
-            if selected and isinstance(selected.Children[0], Viewer):
-                try:
-                    window = selected.Children[0]
+            if USETAB:
+                elected = self.TabsOpened.GetSelection()
+                if selected > -1:
+                    window = self.TabsOpened.GetPage(selected)
                     undo, redo = window.GetBufferState()
-                except Exception as ex:
-                    print(ex)
-                    print(traceback.format_exc())
-                    undo, redo = False, False
-            else:
-                undo, redo = self.Controler.GetBufferState()
-            self.EditMenu.Enable(wx.ID_UNDO, undo)
-            MenuToolBar.EnableTool(wx.ID_UNDO, undo)
-            self.EditMenu.Enable(wx.ID_REDO, redo)
-            MenuToolBar.EnableTool(wx.ID_REDO, redo)
-            # self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUENABLEUNDOREDO, True)
-            # self.EditMenu.Check(ID_PLCOPENEDITOREDITMENUENABLEUNDOREDO,
-            #                self.Controler.IsProjectBufferEnabled())
-            self.EditMenu.Enable(wx.ID_FIND, isinstance(selected, wx.MDIChildFrame))
-            self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUFINDNEXT,
-                                 isinstance(selected, wx.MDIChildFrame) and self.SearchParams is not None)
-            self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUFINDPREVIOUS,
-                                 isinstance(selected, wx.MDIChildFrame) and self.SearchParams is not None)
-            self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUSEARCHINPROJECT, True)
-            MenuToolBar.EnableTool(ID_PLCOPENEDITOREDITMENUSEARCHINPROJECT, True)
-            self.EditMenu.Enable(wx.ID_ADD, True)
-            self.EditMenu.Enable(wx.ID_DELETE, True)
-            self.EditMenu.Enable(wx.ID_FLOPPY, True)
-            if len(self.ChildWindow()) > 0:
-                self.EditMenu.Enable(wx.ID_CUT, True)
-                MenuToolBar.EnableTool(wx.ID_CUT, True)
-                self.EditMenu.Enable(wx.ID_COPY, True)
-                MenuToolBar.EnableTool(wx.ID_COPY, True)
-                if self.GetCopyBuffer() is not None:
-                    self.EditMenu.Enable(wx.ID_PASTE, True)
-                    MenuToolBar.EnableTool(wx.ID_PASTE, True)
                 else:
+                    undo, redo = self.Controler.GetBufferState()
+                self.EditMenu.Enable(wx.ID_UNDO, undo)
+                MenuToolBar.EnableTool(wx.ID_UNDO, undo)
+                self.EditMenu.Enable(wx.ID_REDO, redo)
+                MenuToolBar.EnableTool(wx.ID_REDO, redo)
+                # self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUENABLEUNDOREDO, True)
+                # self.EditMenu.Check(ID_PLCOPENEDITOREDITMENUENABLEUNDOREDO,
+                #                self.Controler.IsProjectBufferEnabled())
+                self.EditMenu.Enable(wx.ID_FIND, selected > -1)
+                self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUFINDNEXT,
+                                     selected > -1 and self.SearchParams is not None)
+                self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUFINDPREVIOUS,
+                                     selected > -1 and self.SearchParams is not None)
+                self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUSEARCHINPROJECT, True)
+                MenuToolBar.EnableTool(ID_PLCOPENEDITOREDITMENUSEARCHINPROJECT, True)
+                self.EditMenu.Enable(wx.ID_ADD, True)
+                self.EditMenu.Enable(wx.ID_DELETE, True)
+                if self.TabsOpened.GetPageCount() > 0:
+                    self.EditMenu.Enable(wx.ID_CUT, True)
+                    MenuToolBar.EnableTool(wx.ID_CUT, True)
+                    self.EditMenu.Enable(wx.ID_COPY, True)
+                    MenuToolBar.EnableTool(wx.ID_COPY, True)
+                    if self.GetCopyBuffer() is not None:
+                        self.EditMenu.Enable(wx.ID_PASTE, True)
+                        MenuToolBar.EnableTool(wx.ID_PASTE, True)
+                    else:
+                        self.EditMenu.Enable(wx.ID_PASTE, False)
+                        MenuToolBar.EnableTool(wx.ID_PASTE, False)
+                    self.EditMenu.Enable(wx.ID_SELECTALL, True)
+                else:
+                    self.EditMenu.Enable(wx.ID_CUT, False)
+                    MenuToolBar.EnableTool(wx.ID_CUT, False)
+                    self.EditMenu.Enable(wx.ID_COPY, False)
+                    MenuToolBar.EnableTool(wx.ID_COPY, False)
                     self.EditMenu.Enable(wx.ID_PASTE, False)
                     MenuToolBar.EnableTool(wx.ID_PASTE, False)
-                self.EditMenu.Enable(wx.ID_SELECTALL, True)
+                    self.EditMenu.Enable(wx.ID_SELECTALL, False)
             else:
-                self.EditMenu.Enable(wx.ID_CUT, False)
-                MenuToolBar.EnableTool(wx.ID_CUT, False)
-                self.EditMenu.Enable(wx.ID_COPY, False)
-                MenuToolBar.EnableTool(wx.ID_COPY, False)
-                self.EditMenu.Enable(wx.ID_PASTE, False)
-                MenuToolBar.EnableTool(wx.ID_PASTE, False)
-                self.EditMenu.Enable(wx.ID_SELECTALL, False)
+                selected = self.ActiveChild or False
+                if selected and isinstance(selected.Children[0], Viewer):
+                    try:
+                        window = selected.Children[0]
+                        undo, redo = window.GetBufferState()
+                    except Exception as ex:
+                        print(ex)
+                        print(traceback.format_exc())
+                        undo, redo = False, False
+                else:
+                    undo, redo = self.Controler.GetBufferState()
+                self.EditMenu.Enable(wx.ID_UNDO, undo)
+                MenuToolBar.EnableTool(wx.ID_UNDO, undo)
+                self.EditMenu.Enable(wx.ID_REDO, redo)
+                MenuToolBar.EnableTool(wx.ID_REDO, redo)
+                # self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUENABLEUNDOREDO, True)
+                # self.EditMenu.Check(ID_PLCOPENEDITOREDITMENUENABLEUNDOREDO,
+                #                self.Controler.IsProjectBufferEnabled())
+                self.EditMenu.Enable(wx.ID_FIND, isinstance(selected, wx.MDIChildFrame))
+                self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUFINDNEXT,
+                                     isinstance(selected, wx.MDIChildFrame) and self.SearchParams is not None)
+                self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUFINDPREVIOUS,
+                                     isinstance(selected, wx.MDIChildFrame) and self.SearchParams is not None)
+                self.EditMenu.Enable(ID_PLCOPENEDITOREDITMENUSEARCHINPROJECT, True)
+                MenuToolBar.EnableTool(ID_PLCOPENEDITOREDITMENUSEARCHINPROJECT, True)
+                self.EditMenu.Enable(wx.ID_ADD, True)
+                self.EditMenu.Enable(wx.ID_DELETE, True)
+                self.EditMenu.Enable(wx.ID_FLOPPY, True)
+                if len(self.ChildWindow()) > 0:
+                    self.EditMenu.Enable(wx.ID_CUT, True)
+                    MenuToolBar.EnableTool(wx.ID_CUT, True)
+                    self.EditMenu.Enable(wx.ID_COPY, True)
+                    MenuToolBar.EnableTool(wx.ID_COPY, True)
+                    if self.GetCopyBuffer() is not None:
+                        self.EditMenu.Enable(wx.ID_PASTE, True)
+                        MenuToolBar.EnableTool(wx.ID_PASTE, True)
+                    else:
+                        self.EditMenu.Enable(wx.ID_PASTE, False)
+                        MenuToolBar.EnableTool(wx.ID_PASTE, False)
+                    self.EditMenu.Enable(wx.ID_SELECTALL, True)
+                else:
+                    self.EditMenu.Enable(wx.ID_CUT, False)
+                    MenuToolBar.EnableTool(wx.ID_CUT, False)
+                    self.EditMenu.Enable(wx.ID_COPY, False)
+                    MenuToolBar.EnableTool(wx.ID_COPY, False)
+                    self.EditMenu.Enable(wx.ID_PASTE, False)
+                    MenuToolBar.EnableTool(wx.ID_PASTE, False)
+                    self.EditMenu.Enable(wx.ID_SELECTALL, False)
         else:
             self.EditMenu.Enable(wx.ID_UNDO, False)
             MenuToolBar.EnableTool(wx.ID_UNDO, False)
@@ -1298,12 +1429,18 @@ class IDEFrame(wx.MDIParentFrame):
             self.EditMenu.Enable(wx.ID_FLOPPY, False)
 
     def CloseTabsWithoutModel(self, refresh=True):
-        # idxs = list(range(self.TabsOpened.GetPageCount()))
-        # idxs.reverse()
-        for idx in self.ChildWindow():
-            window = idx.Children[0]
-            if not isinstance(window, Webview) and window.HasNoModel():
-                idx.Close()
+        if USETAB:
+            idxs = range(self.TabsOpened.GetPageCount())
+            idxs.reverse()
+            for idx in idxs:
+                window = self.TabsOpened.GetPage(idx)
+                if window.HasNoModel():
+                    self.TabsOpened.DeletePage(idx)
+        else:
+            for idx in self.ChildWindow():
+                window = idx.Children[0]
+                if not isinstance(window, Webview) and window.HasNoModel():
+                    idx.Close()
         if refresh:
             self.RefreshEditor()
 
@@ -1433,9 +1570,14 @@ class IDEFrame(wx.MDIParentFrame):
             self.FindDialog.FindPattern.SetFocus()
 
     def CloseFindInPouDialog(self):
-        selected = self.ActiveChild
-        if selected and self.FindDialog.IsShown():
-            self.FindDialog.Hide()
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected == -1 and self.FindDialog.IsShown():
+                self.FindDialog.Hide()
+        else:
+            selected = self.ActiveChild
+            if selected and self.FindDialog.IsShown():
+                self.FindDialog.Hide()
 
     def OnFindNextMenu(self, event):
         self.FindInPou(1)
@@ -1446,10 +1588,16 @@ class IDEFrame(wx.MDIParentFrame):
     def FindInPou(self, direction, search_params=None):
         if search_params is not None:
             self.SearchParams = search_params
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            window = selected.Children[0]
-            window.Find(direction, self.SearchParams)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    window = self.TabsOpened.GetPage(selected)
+                    window.Find(direction, self.SearchParams)
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    window = selected.Children[0]
+                    window.Find(direction, self.SearchParams)
 
     def OnSearchInProjectMenu(self, event):
         dialog = SearchInProjectDialog(self)
@@ -1467,25 +1615,44 @@ class IDEFrame(wx.MDIParentFrame):
 
     def RefreshDisplayMenu(self):
         if self.Controler is not None:
-            if len(self.ChildWindow()) > 0:
-                self.DisplayMenu.Enable(wx.ID_REFRESH, True)
-                selected = self.ActiveChild
-                if selected and isinstance(selected.Children[0], Viewer):
-                    window = selected.Children[0]
-                    if isinstance(window, Viewer):
-                        self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, True)
-                        zoommenu = self.DisplayMenu.FindItemById(wx.ID_ZOOM_FIT).GetSubMenu()
-                        zoomitem = zoommenu.FindItemByPosition(window.GetScale())
-                        zoomitem.Check(True)
+            if USETAB:
+                if self.TabsOpened.GetPageCount() > 0:
+                    self.DisplayMenu.Enable(wx.ID_REFRESH, True)
+                    selected = self.TabsOpened.GetSelection()
+                    if selected != -1:
+                        window = self.TabsOpened.GetPage(selected)
+                        if isinstance(window, Viewer):
+                            self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, True)
+                            zoommenu = self.DisplayMenu.FindItemById(wx.ID_ZOOM_FIT).GetSubMenu()
+                            zoomitem = zoommenu.FindItemByPosition(window.GetScale())
+                            zoomitem.Check(True)
+                        else:
+                            self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, False)
                     else:
                         self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, False)
                 else:
+                    self.DisplayMenu.Enable(wx.ID_REFRESH, False)
                     self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, False)
             else:
-                self.DisplayMenu.Enable(wx.ID_REFRESH, False)
-                self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, False)
-            if self.EnableDebug:
-                self.DisplayMenu.Enable(wx.ID_CLEAR, True)
+                if len(self.ChildWindow()) > 0:
+                    self.DisplayMenu.Enable(wx.ID_REFRESH, True)
+                    selected = self.ActiveChild
+                    if selected and isinstance(selected.Children[0], Viewer):
+                        window = selected.Children[0]
+                        if isinstance(window, Viewer):
+                            self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, True)
+                            zoommenu = self.DisplayMenu.FindItemById(wx.ID_ZOOM_FIT).GetSubMenu()
+                            zoomitem = zoommenu.FindItemByPosition(window.GetScale())
+                            zoomitem.Check(True)
+                        else:
+                            self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, False)
+                    else:
+                        self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, False)
+                else:
+                    self.DisplayMenu.Enable(wx.ID_REFRESH, False)
+                    self.DisplayMenu.Enable(wx.ID_ZOOM_FIT, False)
+        if self.EnableDebug:
+            self.DisplayMenu.Enable(wx.ID_CLEAR, True)
         else:
             self.DisplayMenu.Enable(wx.ID_REFRESH, False)
             if self.EnableDebug:
@@ -1500,12 +1667,21 @@ class IDEFrame(wx.MDIParentFrame):
 
     def GenerateZoomFunction(self, idx):
         def ZoomFunction(event):
-            selected = self.ActiveChild
-            if selected and isinstance(selected.Children[0], Viewer):
-                window = selected.Children[0]
-                window.SetScale(idx)
-                window.RefreshVisibleElements()
-                window.RefreshScrollBars()
+            if USETAB:
+
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    window = self.TabsOpened.GetPage(selected)
+                    window.SetScale(idx)
+                    window.RefreshVisibleElements()
+                    window.RefreshScrollBars()
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    window = selected.Children[0]
+                    window.SetScale(idx)
+                    window.RefreshVisibleElements()
+                    window.RefreshScrollBars()
             event.Skip()
 
         return ZoomFunction
@@ -1526,17 +1702,30 @@ class IDEFrame(wx.MDIParentFrame):
 
     def RefreshTabCtrlEvent(self):
         auitabctrl = []
-        for child in self.ChildWindow():
-            if isinstance(child, wx.aui.AuiTabCtrl):
-                auitabctrl.append(child)
-                if child not in self.AuiTabCtrl:
-                    child.Bind(wx.EVT_LEFT_DCLICK, self.GetTabsOpenedDClickFunction(child))
-        self.AuiTabCtrl = auitabctrl
-        if len(self.ChildWindow()) == 0:
-            # pane = self.AUIManager.GetPane(self.TabsOpened)
-            # if not pane.IsResizable():
-            #     self.AUIManager.RestorePane(pane)
-            self.AUIManager.Update()
+        if USETAB:
+            for child in self.TabsOpened.GetChildren():
+                if isinstance(child, wx.aui.AuiTabCtrl):
+                    auitabctrl.append(child)
+                    if child not in self.AuiTabCtrl:
+                        child.Bind(wx.EVT_LEFT_DCLICK, self.GetTabsOpenedDClickFunction(child))
+            self.AuiTabCtrl = auitabctrl
+            if self.TabsOpened.GetPageCount() == 0:
+                pane = self.AUIManager.GetPane(self.TabsOpened)
+                if pane.IsMaximized():
+                    self.AUIManager.RestorePane(pane)
+                self.AUIManager.Update()
+        else:
+            for child in self.ChildWindow():
+                if isinstance(child, wx.aui.AuiTabCtrl):
+                    auitabctrl.append(child)
+                    if child not in self.AuiTabCtrl:
+                        child.Bind(wx.EVT_LEFT_DCLICK, self.GetTabsOpenedDClickFunction(child))
+            self.AuiTabCtrl = auitabctrl
+            if len(self.ChildWindow()) == 0:
+                # pane = self.AUIManager.GetPane(self.TabsOpened)
+                # if not pane.IsResizable():
+                #     self.AUIManager.RestorePane(pane)
+                self.AUIManager.Update()
 
     def EnsureTabVisible(self, tab):
         notebook = tab.GetParent()
@@ -1557,27 +1746,47 @@ class IDEFrame(wx.MDIParentFrame):
         :param event:
         :return:
         '''
-        if event.Active:
-            try:
-                selected = self.ActiveChild
-                if selected and isinstance(selected.Children[0], Viewer):
-                    window = selected.Children[0]
-                    tagname = window.GetTagName()
-                    if not window.IsDebugging():
-                        self.SelectProjectTreeItem(tagname)
-                        self.PouInstanceVariablesPanel.SetPouType(tagname)
-                        window.RefreshView()
-                        self.EnsureTabVisible(self.LibraryPanel)
-                    else:
-                        instance_path = window.GetInstancePath()
-                        if tagname == "":
-                            instance_path = instance_path.rsplit(".", 1)[0]
-                            tagname = self.Controler.GetPouInstanceTagName(instance_path, self.EnableDebug)
-                        self.EnsureTabVisible(self.DebugVariablePanel)
-                        wx.CallAfter(self.PouInstanceVariablesPanel.SetPouType, tagname, instance_path)
-                wx.CallAfter(self._Refresh, FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
-            except Exception as ex:
-                print(traceback.format_exc())
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected >= 0:
+                window = self.TabsOpened.GetPage(selected)
+                tagname = window.GetTagName()
+                if not window.IsDebugging():
+                    self.SelectProjectTreeItem(tagname)
+                    self.PouInstanceVariablesPanel.SetPouType(tagname)
+                    window.RefreshView()
+                    self.EnsureTabVisible(self.LibraryPanel)
+                else:
+                    instance_path = window.GetInstancePath()
+                    if tagname == "":
+                        instance_path = instance_path.rsplit(".", 1)[0]
+                        tagname = self.Controler.GetPouInstanceTagName(instance_path, self.EnableDebug)
+                    self.EnsureTabVisible(self.DebugVariablePanel)
+                    wx.CallAfter(self.PouInstanceVariablesPanel.SetPouType, tagname, instance_path)
+            wx.CallAfter(self._Refresh, FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
+        else:
+            if event.Active:
+                try:
+                    selected = self.ActiveChild
+                    if selected and isinstance(selected.Children[0], Viewer):
+                        window = selected.Children[0]
+                        tagname = window.GetTagName()
+                        if not window.IsDebugging():
+                            self.SelectProjectTreeItem(tagname)
+                            self.PouInstanceVariablesPanel.SetPouType(tagname)
+                            window.RefreshView()
+                            self.EnsureTabVisible(self.LibraryPanel)
+                        else:
+                            instance_path = window.GetInstancePath()
+                            if tagname == "":
+                                instance_path = instance_path.rsplit(".", 1)[0]
+                                tagname = self.Controler.GetPouInstanceTagName(instance_path, self.EnableDebug)
+                            self.EnsureTabVisible(self.DebugVariablePanel)
+                            wx.CallAfter(self.PouInstanceVariablesPanel.SetPouType, tagname, instance_path)
+                    wx.CallAfter(self._Refresh, FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
+                except Exception as ex:
+                    print(traceback.format_exc())
+
         event.Skip()
 
     # def Destroy(self):
@@ -1588,28 +1797,56 @@ class IDEFrame(wx.MDIParentFrame):
     #     return super().Destroy()
 
     def RefreshEditor(self):
-        if self.ActiveChild and isinstance(self.ActiveChild, Viewer):
-            window = self.ActiveChild.Children[0]
-            tagname = window.GetTagName()
-            if not window.IsDebugging():
-                self.SelectProjectTreeItem(tagname)
-                self.PouInstanceVariablesPanel.SetPouType(tagname)
-            else:
-                instance_path = window.GetInstancePath()
-                if tagname == "":
-                    instance_path = instance_path.rsplit(".", 1)[0]
-                    tagname = self.Controler.GetPouInstanceTagName(instance_path, self.EnableDebug)
-                self.PouInstanceVariablesPanel.SetPouType(tagname, instance_path)
-            for child in self.ChildWindow():
-                window = child.Children[0]
-                window.RefreshView()
-            self._Refresh(FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected >= 0:
+                window = self.TabsOpened.GetPage(selected)
+                tagname = window.GetTagName()
+                if not window.IsDebugging():
+                    self.SelectProjectTreeItem(tagname)
+                    self.PouInstanceVariablesPanel.SetPouType(tagname)
+                else:
+                    instance_path = window.GetInstancePath()
+                    if tagname == "":
+                        instance_path = instance_path.rsplit(".", 1)[0]
+                        tagname = self.Controler.GetPouInstanceTagName(instance_path, self.EnableDebug)
+                    self.PouInstanceVariablesPanel.SetPouType(tagname, instance_path)
+                for child in self.TabsOpened.GetChildren():
+                    if isinstance(child, wx.aui.AuiTabCtrl):
+                        active_page = child.GetActivePage()
+                        if active_page >= 0:
+                            window = child.GetWindowFromIdx(active_page)
+                            window.RefreshView()
+                self._Refresh(FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
+        else:
+            if self.ActiveChild and isinstance(self.ActiveChild, Viewer):
+                window = self.ActiveChild.Children[0]
+                tagname = window.GetTagName()
+                if not window.IsDebugging():
+                    self.SelectProjectTreeItem(tagname)
+                    self.PouInstanceVariablesPanel.SetPouType(tagname)
+                else:
+                    instance_path = window.GetInstancePath()
+                    if tagname == "":
+                        instance_path = instance_path.rsplit(".", 1)[0]
+                        tagname = self.Controler.GetPouInstanceTagName(instance_path, self.EnableDebug)
+                    self.PouInstanceVariablesPanel.SetPouType(tagname, instance_path)
+                for child in self.ChildWindow():
+                    window = child.Children[0]
+                    window.RefreshView()
+                self._Refresh(FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
 
     def RefreshEditorNames(self, old_tagname, new_tagname):
-        for i in self.ChildWindow():
-            editor = i
-            if isinstance(i.Children[0], Viewer) and editor.Children[0].GetTagName() == old_tagname:
-                editor.Children[0].SetTagName(new_tagname)
+        if USETAB:
+            for i in range(self.TabsOpened.GetPageCount()):
+                editor = self.TabsOpened.GetPage(i)
+                if editor.GetTagName() == old_tagname:
+                    editor.SetTagName(new_tagname)
+        else:
+            for i in self.ChildWindow():
+                editor = i
+                if isinstance(i.Children[0], Viewer) and editor.Children[0].GetTagName() == old_tagname:
+                    editor.Children[0].SetTagName(new_tagname)
 
     def IsOpened_tab(self, tagname):
         for idx in range(self.TabsOpened.GetPageCount()):
@@ -1628,15 +1865,25 @@ class IDEFrame(wx.MDIParentFrame):
         for idx in self.ChildWindow():
             if idx.Children[0].IsViewing(tagname):
                 return idx
-        return self.IsOpened_tab(tagname)
+        if USETAB:
+            return self.IsOpened_tab(tagname)
+        return None
 
     def RefreshPageTitles(self):
-        for idx in self.ChildWindow():
-            window = idx
-            icon = window.GetIcon()
-            if icon is not None:
-                self.SetPageBitmap(idx, icon)
-            # self.SetPageText(idx, window.GetTitle())
+        if USETAB:
+            for idx in range(self.TabsOpened.GetPageCount()):
+                window = self.TabsOpened.GetPage(idx)
+                icon = window.GetIcon()
+                if icon is not None:
+                    self.SetPageBitmap(idx, icon)
+                self.TabsOpened.SetPageText(idx, window.GetTitle())
+        else:
+            for idx in self.ChildWindow():
+                window = idx
+                icon = window.GetIcon()
+                if icon is not None:
+                    self.SetPageBitmap(idx, icon)
+                # self.SetPageText(idx, window.GetTitle())
 
     def GetTabsOpenedDClickFunction(self, tabctrl):
         def OnTabsOpenedDClick(event):
@@ -1986,7 +2233,10 @@ class IDEFrame(wx.MDIParentFrame):
         new_window = None
         if self.Controler.GetEditedElement(tagname) is not None:
             new_window = None
-            win = wx.MDIChildFrame(self, -1, tagname)
+            if USETAB:
+                win = self.TabsOpened
+            else:
+                win = wx.MDIChildFrame(self, -1, tagname)
             if element == ITEM_CONFIGURATION:
                 new_window = ConfigurationEditor(win, tagname, self, self.Controler)
                 new_window.SetIcon(GetBitmap("CONFIGURATION"))
@@ -2022,21 +2272,48 @@ class IDEFrame(wx.MDIParentFrame):
             elif element == ITEM_DATATYPE:
                 new_window = DataTypeEditor(win, tagname, self, self.Controler)
                 new_window.SetIcon(GetBitmap("DATATYPE"))
-            new_window.RefreshView()
-            win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
-            win.Bind(wx.EVT_CLOSE, new_window.onClose)
-            win.Maximize()
-            win.Show(True)
+            if not USETAB:
+                new_window.RefreshView()
+                win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
+                win.Bind(wx.EVT_CLOSE, new_window.onClose)
+                win.Maximize()
+                win.Show(True)
 
         return new_window
 
     def EditProjectElement(self, element, tagname, onlyopened=False):
         openedidx = self.IsOpened(tagname)
         if openedidx is not None:
-            openedidx.Activate()
-            self._Refresh(FILEMENU, EDITMENU, EDITORTOOLBAR, PAGETITLES)
+            if USETAB:
+                old_selected = self.TabsOpened.GetSelection()
+                if old_selected != openedidx:
+                    if old_selected >= 0:
+                        self.TabsOpened.GetPage(old_selected).ResetBuffer()
+                    self.TabsOpened.SetSelection(openedidx)
+            else:
+                openedidx.Activate()
+                self._Refresh(FILEMENU, EDITMENU, EDITORTOOLBAR, PAGETITLES)
+
         elif not onlyopened:
-            new_window = self.GetProjectElementWindow(element, tagname)
+            if USETAB:
+                if isinstance(element, EditorPanel):
+                    new_window = element
+                else:
+                    new_window = self.GetProjectElementWindow(element, tagname)
+                if new_window is not None:
+                    self.AddPage(new_window, "")
+                    openedidx = self.IsOpened(tagname)
+                    old_selected = self.TabsOpened.GetSelection()
+                    if old_selected != openedidx:
+                        if old_selected >= 0:
+                            self.TabsOpened.GetPage(old_selected).ResetBuffer()
+                    for i in range(self.TabsOpened.GetPageCount()):
+                        window = self.TabsOpened.GetPage(i)
+                        if window == new_window:
+                            self.TabsOpened.SetSelection(i)
+                            window.SetFocus()
+            else:
+                new_window = self.GetProjectElementWindow(element, tagname)
             self.RefreshPageTitles()
             return new_window
 
@@ -2305,18 +2582,31 @@ class IDEFrame(wx.MDIParentFrame):
 
     def CloseObsoleteDebugTabs(self):
         if self.EnableDebug:
-            # idxs = list(range(self.TabsOpened.GetPageCount()))
-            # idxs.reverse()
-            for idx in self.ChildWindow():
-                editor = idx.Children[0]
-                if isinstance(editor, Viewer) and editor.IsDebugging():
-                    instance_infos = self.Controler.GetInstanceInfos(editor.GetInstancePath(), self.EnableDebug)
-                    if instance_infos is None:
-                        idx.Close()
-                    else:
+            if USETAB:
+                idxs = range(self.TabsOpened.GetPageCount())
+                idxs.reverse()
+                for idx in idxs:
+                    editor = self.TabsOpened.GetPage(idx)
+                    if isinstance(editor, Viewer) and editor.IsDebugging():
+                        instance_infos = self.Controler.GetInstanceInfos(editor.GetInstancePath(), self.EnableDebug)
+                        if instance_infos is None:
+                            self.TabsOpened.DeletePage(idx)
+                        else:
+                            editor.SubscribeAllDataConsumers()
+                    elif editor.IsDebugging() and hasattr(editor, 'SubscribeAllDataConsumers'):
                         editor.SubscribeAllDataConsumers()
-                elif editor.IsDebugging() and hasattr(editor, 'SubscribeAllDataConsumers'):
-                    editor.SubscribeAllDataConsumers()
+            else:
+                for idx in self.ChildWindow():
+                    editor = idx.Children[0]
+                    if isinstance(editor, Viewer) and editor.IsDebugging():
+                        instance_infos = self.Controler.GetInstanceInfos(editor.GetInstancePath(), self.EnableDebug)
+                        if instance_infos is None:
+                            idx.Close()
+                        else:
+                            editor.SubscribeAllDataConsumers()
+                    elif editor.IsDebugging() and hasattr(editor, 'SubscribeAllDataConsumers'):
+                        editor.SubscribeAllDataConsumers()
+
             self.DebugVariablePanel.SubscribeAllDataConsumers()
 
     def AddDebugVariable(self, iec_path, force=False, graph=False):
@@ -2367,13 +2657,25 @@ class IDEFrame(wx.MDIParentFrame):
 
     def RefreshEditorToolBar(self):
         menu = None
-        if self.ActiveChild and self.ActiveChild.Children and isinstance(self.ActiveChild.Children[0], Viewer):
-            window = self.ActiveChild.Children[0]
-            if isinstance(window, (Viewer, TextViewer)):
-                if not window.IsDebugging() and self.Controler:
-                    menu = self.Controler.GetEditedElementBodyType(window.GetTagName())
-                else:
-                    menu = "debug"
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            menu = None
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                if isinstance(window, (Viewer, TextViewer)):
+                    if not window.IsDebugging():
+                        menu = self.Controler.GetEditedElementBodyType(window.GetTagName())
+                    else:
+                        menu = "debug"
+        else:
+            if self.ActiveChild and self.ActiveChild.Children and isinstance(self.ActiveChild.Children[0], Viewer):
+                window = self.ActiveChild.Children[0]
+                if isinstance(window, (Viewer, TextViewer)):
+                    if not window.IsDebugging() and self.Controler:
+                        menu = self.Controler.GetEditedElementBodyType(window.GetTagName())
+                    else:
+                        menu = "debug"
+
         if menu is not None and menu != self.CurrentMenu:
             self.ResetEditorToolBar()
             self.CurrentMenu = menu
@@ -2403,10 +2705,17 @@ class IDEFrame(wx.MDIParentFrame):
     # -------------------------------------------------------------------------------
 
     def ResetCurrentMode(self):
-        selected = self.ActiveChild
-        if selected and selected.Children and isinstance(selected.Children[0], Viewer):
-            window = selected
-            window.Children[0].SetMode(MODE_SELECTION)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                window.SetMode(MODE_SELECTION)
+        else:
+            selected = self.ActiveChild
+            if selected and selected.Children and isinstance(selected.Children[0], Viewer):
+                window = selected
+                window.Children[0].SetMode(MODE_SELECTION)
+
         EditorToolBar = self.Panes["EditorToolBar"]
         if EditorToolBar:
             EditorToolBar.ToggleTool(ID_PLCOPENEDITOREDITORTOOLBARSELECTION, False)
@@ -2422,126 +2731,223 @@ class IDEFrame(wx.MDIParentFrame):
             selected.Children[0].SetMode(MODE_SELECTION)
 
     def OnMotionTool(self, event):
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_MOTION)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_SELECTION)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_MOTION)
 
     def OnCommentTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCOMMENT)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_COMMENT)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_COMMENT)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_COMMENT)
 
     def OnVariableTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARVARIABLE)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_VARIABLE)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_VARIABLE)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_VARIABLE)
 
     def OnBlockTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARBLOCK)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_BLOCK)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_BLOCK)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_BLOCK)
 
     def OnConnectionTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCONNECTION)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_CONNECTION)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_CONNECTION)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_CONNECTION)
 
     def OnPowerRailTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_POWERRAIL)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_POWERRAIL)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_POWERRAIL)
 
     def OnRungTool(self, event):
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].saveVari()
-            selected.Children[0].AddLadderRung()
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).AddLadderRung()
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].saveVari()
+                selected.Children[0].AddLadderRung()
+
         event.Skip()
 
     def OnCoilTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCOIL)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_COIL)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_COIL)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_COIL)
+
         event.Skip()
 
     def OnContactTool(self, event):
         if self.DrawingMode == FREEDRAWING_MODE:
             self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCONTACT)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            if self.DrawingMode == FREEDRAWING_MODE:
-                selected.Children[0].SetMode(MODE_CONTACT)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.DrawingMode == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_CONTACT)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddLadderContact()
             else:
-                selected.Children[0].saveVari()
-                selected.Children[0].AddLadderContact()
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.DrawingMode == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_CONTACT)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddLadderContact()
 
     def OnBranchTool(self, event):
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].saveVari()
-            selected.Children[0].AddLadderBranch()
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).AddLadderBranch()
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].saveVari()
+                selected.Children[0].AddLadderBranch()
 
     def OnInitialStepTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARINITIALSTEP)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_INITIALSTEP)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_INITIALSTEP)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_INITIALSTEP)
 
     def OnStepTool(self, event):
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARSTEP)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            if self.GetDrawingMode() == FREEDRAWING_MODE:
-                selected.Children[0].SetMode(MODE_STEP)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_STEP)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddStep()
             else:
-                selected.Children[0].saveVari()
-                selected.Children[0].AddStep()
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_STEP)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddStep()
 
     def OnActionBlockTool(self, event):
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARACTIONBLOCK)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            if self.GetDrawingMode() == FREEDRAWING_MODE:
-                selected.Children[0].SetMode(MODE_ACTION)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_ACTION)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddStepAction()
             else:
-                selected.Children[0].saveVari()
-                selected.Children[0].AddStepAction()
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_ACTION)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddStepAction()
 
     def OnTransitionTool(self, event):
         self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARTRANSITION)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            selected.Children[0].SetMode(MODE_TRANSITION)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_TRANSITION)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_TRANSITION)
 
     def OnDivergenceTool(self, event):
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARDIVERGENCE)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            if self.GetDrawingMode() == FREEDRAWING_MODE:
-                selected.Children[0].SetMode(MODE_DIVERGENCE)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_DIVERGENCE)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddDivergence()
             else:
-                selected.Children[0].saveVari()
-                selected.Children[0].AddDivergence()
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_DIVERGENCE)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddDivergence()
 
     def OnJumpTool(self, event):
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARJUMP)
-        selected = self.ActiveChild
-        if selected and isinstance(selected.Children[0], Viewer):
-            if self.GetDrawingMode() == FREEDRAWING_MODE:
-                selected.Children[0].SetMode(MODE_JUMP)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_JUMP)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddJump()
             else:
-                selected.Children[0].saveVari()
-                selected.Children[0].AddJump()
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_JUMP)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddJump()
 
     # -------------------------------------------------------------------------------
     #                         Add Project Elements Functions
@@ -2726,9 +3132,12 @@ class IDEFrame(wx.MDIParentFrame):
                 tagname = ComputePouName(name)
                 idx = self.IsOpened(tagname)
                 if idx is not None:
-                    idx.Close()
-                self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, PROJECTTREE, POUINSTANCEVARIABLESPANEL,
-                              LIBRARYTREE)
+                    if USETAB:
+                        self.TabsOpened.DeletePage(idx)
+                    else:
+                        idx.Close()
+            self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, PROJECTTREE, POUINSTANCEVARIABLESPANEL,
+                          LIBRARYTREE)
 
     def OnRemoveTransitionMenu(self, event):
         selected = self.ProjectTree.GetSelection()
@@ -2740,7 +3149,10 @@ class IDEFrame(wx.MDIParentFrame):
             tagname = ComputePouTransitionName(pou_name, transition)
             idx = self.IsOpened(tagname)
             if idx is not None:
-                idx.Close()
+                if USETAB:
+                    self.TabsOpened.DeletePage(idx)
+                else:
+                    idx.Close()
             self._Refresh(TITLE, FILEMENU, EDITMENU, PROJECTTREE)
 
     def OnRemoveActionMenu(self, event):
@@ -2753,7 +3165,10 @@ class IDEFrame(wx.MDIParentFrame):
             tagname = ComputePouActionName(pou_name, action)
             idx = self.IsOpened(tagname)
             if idx is not None:
-                idx.Close()
+                if USETAB:
+                    self.TabsOpened.DeletePage(idx)
+                else:
+                    idx.Close()
             self._Refresh(TITLE, FILEMENU, EDITMENU, PROJECTTREE)
 
     def OnRemoveConfigurationMenu(self, event):
@@ -2764,7 +3179,10 @@ class IDEFrame(wx.MDIParentFrame):
             tagname = ComputeConfigurationName(name)
             idx = self.IsOpened(tagname)
             if idx is not None:
-                idx.Close()
+                if USETAB:
+                    self.TabsOpened.DeletePage(idx)
+                else:
+                    idx.Close()
             self._Refresh(TITLE, FILEMENU, EDITMENU, PROJECTTREE, POUINSTANCEVARIABLESPANEL)
 
     def OnRemoveResourceMenu(self, event):
@@ -2777,7 +3195,10 @@ class IDEFrame(wx.MDIParentFrame):
             tagname = ComputeConfigurationResourceName(config_name, selected)
             idx = self.IsOpened(tagname)
             if idx is not None:
-                idx.Close()
+                if USETAB:
+                    self.TabsOpened.DeletePage(idx)
+                else:
+                    idx.Close()
             self._Refresh(TITLE, FILEMENU, EDITMENU, PROJECTTREE, POUINSTANCEVARIABLESPANEL)
 
     # -------------------------------------------------------------------------------
@@ -2792,10 +3213,16 @@ class IDEFrame(wx.MDIParentFrame):
             self.ProjectTree.Unselect()
         else:
             self.EditProjectElement(GetElementType(infos[0]), infos[0])
-            selected = self.ActiveChild
-            if selected and isinstance(selected.Children[0], Viewer):
-                viewer = selected
-                viewer.Children[0].AddHighlight(infos[1:], start, end, highlight_type)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    viewer = self.TabsOpened.GetPage(selected)
+                    viewer.AddHighlight(infos[1:], start, end, highlight_type)
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    viewer = selected
+                    viewer.Children[0].AddHighlight(infos[1:], start, end, highlight_type)
 
     def ShowError(self, infos, start, end):
         self.ShowHighlight(infos, start, end, ERROR_HIGHLIGHT)
@@ -2810,10 +3237,15 @@ class IDEFrame(wx.MDIParentFrame):
             self.Highlights = dict(
                 [(name, highlight) for name, highlight in self.Highlights.items() if highlight != highlight_type])
         self.RefreshProjectTree()
-        for i in self.ChildWindow():
-            viewer = i
-            if isinstance(i.Children[0], Viewer):
-                viewer.Children[0].ClearHighlights(highlight_type)
+        if USETAB:
+            for i in range(self.TabsOpened.GetPageCount()):
+                viewer = self.TabsOpened.GetPage(i)
+            viewer.ClearHighlights(highlight_type)
+        else:
+            for i in self.ChildWindow():
+                viewer = i
+                if isinstance(i.Children[0], Viewer):
+                    viewer.Children[0].ClearHighlights(highlight_type)
 
     def ClearErrors(self):
         self.ClearHighlights(ERROR_HIGHLIGHT)
