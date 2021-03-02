@@ -1082,7 +1082,8 @@ class Beremiz(IDEFrame):
         self.Close(True)
 
     def OnHelpMenu(self, event):
-        os.startfile("manual.chm")
+        if sys.platform=='win32':
+            os.startfile("manual.chm")
         # if not hasattr(self, 'help'):
         #     self.help = Html(self, "帮助")
         #     # self.SetTopWindow(h)
@@ -1245,7 +1246,8 @@ class Beremiz(IDEFrame):
         wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, wx.ID_EXIT))
 
     async def test(self):
-        self.OpenProject('d:\\danji_V30_20200530F')
+        prj=os.path.join(os.path.abspath(os.path.dirname(__file__)),'..','demo','progtest')
+        self.OpenProject(prj)
         self.CTR.CallMethod('_Build')
         ConnectorFactory('LOCAL://', self.CTR)
         self.Close()

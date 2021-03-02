@@ -1711,8 +1711,8 @@ class IDEFrame(wx.MDIParentFrame):
             self.AuiTabCtrl = auitabctrl
             if self.TabsOpened.GetPageCount() == 0:
                 pane = self.AUIManager.GetPane(self.TabsOpened)
-                if pane.IsMaximized():
-                    self.AUIManager.RestorePane(pane)
+                # if pane.IsMaximized():
+                #     self.AUIManager.RestorePane(pane)
                 self.AUIManager.Update()
         else:
             for child in self.ChildWindow():
@@ -3240,7 +3240,7 @@ class IDEFrame(wx.MDIParentFrame):
         if USETAB:
             for i in range(self.TabsOpened.GetPageCount()):
                 viewer = self.TabsOpened.GetPage(i)
-            viewer.ClearHighlights(highlight_type)
+                viewer.ClearHighlights(highlight_type)
         else:
             for i in self.ChildWindow():
                 viewer = i
