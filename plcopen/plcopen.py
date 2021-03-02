@@ -26,6 +26,7 @@
 
 
 import re
+import traceback
 from collections import OrderedDict
 
 from lxml import etree
@@ -291,10 +292,10 @@ def LoadProjectXML(project_xml):
 
             return tree, None
 
-        return tree, error
+        raise Exception(tree, error)
 
     except Exception as e:
-        print(e)
+        print(traceback.format_exc())
         return None, str(e)
 
 
