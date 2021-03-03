@@ -137,10 +137,12 @@ class ProcessLogger(object):
             popenargs["shell"] = False
 
         if timeout:
+            self._timeout = timeout
             self.timeout = Timer(timeout, self.endlog)
             self.timeout.start()
         else:
             self.timeout = None
+            self._timeout = None
 
         self.Proc = subprocess.Popen(self.Command, **popenargs)
 
