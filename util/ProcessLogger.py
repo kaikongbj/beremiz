@@ -25,6 +25,7 @@
 
 
 import ctypes
+import locale
 import os
 import signal
 import subprocess
@@ -35,7 +36,7 @@ from threading import Timer, Lock, Thread, Semaphore
 import wx
 
 _debug = os.path.exists("BEREMIZ_DEBUG")
-
+output_encoding = locale.getdefaultlocale()[1]
 class outputThread(Thread):
     """
     Thread is used to print the output of a command to the stdout
@@ -60,8 +61,8 @@ class outputThread(Thread):
             else:
                 self.retval = self.Proc.returncode
 
-            outchunk = self.fd.readline().decode('gbk', errors='ignore').encode('utf-8')
-            if self.callback:
+            outchunk = self.fd.readline()
+            if outchunk != b'' and self.callback:
                 self.callback(outchunk)
         while outchunk != b'' and not self.killed:
             outchunk = self.fd.readline()
@@ -162,13 +163,13 @@ class ProcessLogger(object):
         self.startTime = time.time()
 
     def output(self, v):
-        if v and self.output_encoding:
-            v = v.decode(self.output_encoding)
+        # if v and self.output_encoding:
+        v = v.decode(self.output_encoding)
         self.outdata.append(v)
         self.outlen += 1
         if not self.no_stdout:
             self.logger.write(v)
-        if (self.keyword and v.find(self.keyword.encode()) != -1) or (self.outlimit and self.outlen > self.outlimit):
+        if (self.keyword and v.find(self.keyword) != -1) or (self.outlimit and self.outlen > self.outlimit):
             self.endlog()
 
     def errors(self, v):
@@ -238,12 +239,11 @@ class ProcessLogger(object):
                 eventLoop = wx.GUIEventLoop()
                 eventLoop.Dispatch()
             try:
-                return [self.exitcode, "".join([x.decode('gbk', errors='ignore') for x in self.outdata]),
-                        "".join([x.decode('gbk', errors='ignore') for x in self.errdata])]
+                return [self.exitcode, "".join([x for x in self.outdata]),
+                        "".join([x for x in self.errdata])]
             except:
-                return [self.exitcode, "".join([x.decode() for x in self.outdata]),
-                        "".join([x.decode(errors='ignore') for x in self.errdata])]
+                return [self.exitcode, "".join([x for x in self.outdata]),
+                        "".join([x for x in self.errdata])]
         else:
             self.finishsem.acquire()
-            return [self.exitcode, "".join([x.decode() for x in self.outdata]),
-                    "".join([x.decode(errors='ignore') for x in self.errdata])]
+            return [self.exitcode, "".join(self.outdata), "".join(self.errdata)]

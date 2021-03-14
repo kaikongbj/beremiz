@@ -27,6 +27,7 @@
 # from __future__ import absolute_import
 
 import hashlib
+import locale
 import operator
 import os
 import re
@@ -190,11 +191,11 @@ class toolchain_gcc(object):
                         relink = True
 
                         self.CTRInstance.logger.write("   [CC]  " + bn + " -> " + obn + "\n")
-
+                        output_encoding = locale.getdefaultlocale()[1]
                         status, _result, _err_result = ProcessLogger(
                             self.CTRInstance.logger,
                             "\"%s\" -c \"%s\" -o \"%s\" -O2 %s %s" %
-                            (self.compiler, CFile, objectfilename, Builder_CFLAGS, CFLAGS)
+                            (self.compiler, CFile, objectfilename, Builder_CFLAGS, CFLAGS), output_encoding='utf-8'
                         ).spin()
 
                         if status:
@@ -217,14 +218,14 @@ class toolchain_gcc(object):
             ALLldflags = ' '.join(self.getBuilderLDFLAGS())
 
             self.CTRInstance.logger.write("   [CC]  " + ' '.join(obns) + " -> " + self.exe + "\n")
-
+            output_encoding = locale.getdefaultlocale()[1]
             status, _result, _err_result = ProcessLogger(
                 self.CTRInstance.logger,
                 "\"%s\" %s -o \"%s\" %s" %
                 (self.linker,
                  listobjstring,
                  self.exe_path,
-                 ALLldflags)
+                 ALLldflags), output_encoding='utf-8'
             ).spin()
 
             if status:

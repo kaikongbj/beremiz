@@ -37,7 +37,7 @@ from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
 
 sys.path.append('.')
 
-from APPVersion import appversion, appchannel
+from APPVersion import appversion
 from alpha import alpha_test
 from util import paths
 
@@ -229,8 +229,7 @@ class BeremizIDELauncher(object):
 
     def Start(self):
         self.PreStart()
-        if appchannel != 'alpha':
-            self.InstallExceptionHandler()
+        self.InstallExceptionHandler()
         self.MainLoop()
 
 

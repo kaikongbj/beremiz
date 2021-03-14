@@ -21,6 +21,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+import locale
+
 from targets.toolchain_gcc import toolchain_gcc
 
 
@@ -33,9 +35,10 @@ class Xenomai_target(toolchain_gcc):
         xeno_config = self.CTRInstance.GetTarget().getcontent().getXenoConfig()
         if xeno_config:
             from util.ProcessLogger import ProcessLogger
+            output_encoding = locale.getdefaultlocale()[1]
             status, result, _err_result = ProcessLogger(self.CTRInstance.logger,
                                                         xeno_config + " --skin=native --" + flagsname,
-                                                        no_stdout=True).spin()
+                                                        no_stdout=True, output_encoding='utf-8').spin()
             if status:
                 self.CTRInstance.logger.write_error(_("Unable to get Xenomai's %s \n") % flagsname)
             return [result.strip()]

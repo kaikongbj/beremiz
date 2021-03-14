@@ -1,6 +1,24 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+import logging
+import os
+import pickle
+import random
+import shutil
+import sys
+import tempfile
+import traceback
+from asyncio import get_event_loop
+from concurrent.futures import CancelledError
+from queue import Empty
+
+import aioprocessing
+import wx.lib.buttons
+import wx.lib.statbmp
+import wx.stc
+
+import Beremiz_version
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -22,24 +40,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-import logging
-import os
-import pickle
-import random
-import shutil
-import sys
-import tempfile
-import traceback
-from asyncio import get_event_loop
-from concurrent.futures import CancelledError
-from queue import Empty
-
-import aioprocessing
-import wx.lib.buttons
-import wx.lib.statbmp
-import wx.stc
-
-import Beremiz_version
+import locale
 from APPVersion import appchannel
 from IDEFrame import \
     TITLE, \
@@ -489,12 +490,13 @@ class Beremiz(IDEFrame):
                     self.runtime_port,
                     {False: "-x 0", True: "-x 1"}[taskbaricon],
                     self.local_runtime_tmpdir)
+            output_encoding = locale.getdefaultlocale()[1]
             self.local_runtime = ProcessLogger(
                 self.Log,
                 cmdd,
                 no_gui=True,
                 timeout=500, keyword=self.local_runtime_tmpdir,
-                cwd=self.local_runtime_tmpdir)
+                cwd=self.local_runtime_tmpdir, output_encoding='utf-8')
             self.local_runtime.spin()
             self.Log.write(_('Beremiz_service Started.'))
         return self.runtime_port

@@ -46,6 +46,7 @@ import wx
 
 import connectors
 import features
+import locale
 import targets
 import util.paths as paths
 from ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
@@ -178,9 +179,10 @@ class Iec2CSettings(object):
         try:
             # Invoke compiler.
             # Output files are listed to stdout, errors to stderr
+            output_encoding = locale.getdefaultlocale()[1]
             _status, result, _err_result = ProcessLogger(logger, buildcmd,
                                                          no_stdout=True,
-                                                         no_stderr=True).spin()
+                                                         no_stderr=True, output_encoding='utf-8').spin()
         except Exception:
             return buildopt
 
@@ -845,9 +847,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         try:
             # Invoke compiler.
             # Output files are listed to stdout, errors to stderr
+            output_encoding = locale.getdefaultlocale()[1]
             status, result, err_result = ProcessLogger(self.logger, buildcmd,
                                                        no_stdout=True,
-                                                       no_stderr=True, encoding='gbk').spin()
+                                                       no_stderr=True, output_encoding='utf-8').spin()
         except Exception as e:
             print(traceback.format_exc())
             self.logger.write_error(buildcmd + "\n")
