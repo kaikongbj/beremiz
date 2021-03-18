@@ -239,6 +239,7 @@ class VariableTable(CustomTable):
                         grid.SetReadOnly(row, col, True)
 
                 if editor:
+                    editor.IncRef()
                     grid.SetCellEditor(row, col, editor)
                 grid.SetCellRenderer(row, col, renderer)
 
