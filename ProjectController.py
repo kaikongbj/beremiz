@@ -2033,6 +2033,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     async def _coConnect(self):
         # don't accept re-connetion if already connected
+        rte_latest = None
         self.logger.flush()
         try:
             target = self.GetTarget().getcontent().getLocalTag()
@@ -2047,9 +2048,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.logger.write_error(_("PLC Board Unknown"))
                 self.rts = model.prog_boot
                 self.dtr = model.prog_reset
+                rte_latest = board.get_latest_rte_version()
             if self._connector is not None:
-                self.logger.write_error(
-                    _("Already connected. Please disconnect\n"))
+                self.logger.write_error(_("Already connected. Please disconnect\n"))
                 return
         except Exception as ex:
             self.logger.write_error(str(ex))
@@ -2114,9 +2115,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if self.previous_plcstate in ["Started", "Stopped", "Empty","Error"]:
                 try:
                     ver = await self._connector.GetRteVer()
-                    self.logger.write(_('Firmware sn:%X , Version:%d.%d.%d') % (
-                        int.from_bytes(ver[0:3], "little"), int.from_bytes(ver[4:7], "little"),
-                        int.from_bytes(ver[8:11], "little"), int.from_bytes(ver[12:15], "little")))
+                    rte = "%d.%d.%d" % (int.from_bytes(ver[4:7], "little"), int.from_bytes(ver[8:11], "little"),
+                                        int.from_bytes(ver[12:15], "little"))
+                    self.logger.write(_('Firmware sn:%X , Version:%s') % (int.from_bytes(ver[0:3], "little"), rte))
+                    if rte_latest and rte_latest > rte:
+                        self.logger.write("固件最新版本是%s,请更新固件" % rte_latest)
                     if await self.CompareLocalAndRemotePLC() and self.GetIECProgramsAndVariables():
                         await self._connect_debug()
                     else:

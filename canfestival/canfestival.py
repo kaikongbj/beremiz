@@ -39,6 +39,9 @@ import util.paths as paths
 base_folder = paths.AbsParentDir(__file__, 2)  # noqa
 CanFestivalPath = os.path.join(base_folder, "CanFestival-3")  # noqa
 sys.path.append(os.path.join(CanFestivalPath, "objdictgen"))  # noqa
+
+print("CanFestivalPath=%s\n" % CanFestivalPath)
+
 from ConfigTreeNode import ConfigTreeNode
 from plcopen.types_enums import \
     LOCATION_CONFNODE, \

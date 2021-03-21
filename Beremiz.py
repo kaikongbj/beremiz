@@ -32,7 +32,6 @@ import wx
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 
 from BeremizIDE import Beremiz
-from oem import oem
 from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
 
 sys.path.append('.')
@@ -44,6 +43,7 @@ from util import paths
 
 class BeremizIDELauncher(object):
     def __init__(self):
+        self.Title = "Beremiz"
         self.app = None
         self.frame = None
         self.updateinfo_url = None
@@ -55,7 +55,6 @@ class BeremizIDELauncher(object):
         self.projectOpen = None
         self.buildpath = None
         self.splash = None
-        self.splashPath = self.Bpath("images", oem.logo)
         self.modules = ["BeremizIDE"]
         self.debug = os.path.exists("BEREMIZ_DEBUG")
         self.handle_exception = None
@@ -121,7 +120,7 @@ class BeremizIDELauncher(object):
                 return True
 
         self.app = BeremizApp()
-        self.app.SetAppName(oem.title)
+        self.app.SetAppName(self.title)
 
     @alpha_test
     def ShowSplashScreen(self):
@@ -194,7 +193,7 @@ class BeremizIDELauncher(object):
         self.handle_exception = util.ExceptionHandler.AddExceptHook(appversion)
 
     def CreateUI(self):
-        self.frame = Beremiz(self.app, self.projectOpen, self.buildpath)
+        self.frame = Beremiz(self.app, self.projectOpen, self.buildpath, title=self.title)
         self.app.SetTopWindow(self.frame)
 
     def CloseSplash(self):

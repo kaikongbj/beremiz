@@ -1348,6 +1348,10 @@ class PLCControler(object):
             result = project.getdataType(typename)
             if result is not None:
                 return result
+        for standardlibrary in list(StdBlckLibs.values()):
+            result = standardlibrary.getdataType(typename)
+            if result is not None:
+                return result
         for confnodetype in self.ConfNodeTypes:
             result = confnodetype["types"].getdataType(typename)
             if result is not None:

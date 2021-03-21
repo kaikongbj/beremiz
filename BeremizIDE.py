@@ -1,24 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-import logging
-import os
-import pickle
-import random
-import shutil
-import sys
-import tempfile
-import traceback
-from asyncio import get_event_loop
-from concurrent.futures import CancelledError
-from queue import Empty
-
-import aioprocessing
-import wx.lib.buttons
-import wx.lib.statbmp
-import wx.stc
-
-import Beremiz_version
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -41,6 +23,24 @@ import Beremiz_version
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import locale
+import logging
+import os
+import pickle
+import random
+import shutil
+import sys
+import tempfile
+import traceback
+from asyncio import get_event_loop
+from concurrent.futures import CancelledError
+from queue import Empty
+
+import aioprocessing
+import wx.lib.buttons
+import wx.lib.statbmp
+import wx.stc
+
+import Beremiz_version
 from APPVersion import appchannel
 from IDEFrame import \
     TITLE, \
@@ -72,7 +72,6 @@ from editors.Viewer import Viewer
 if sys.platform=='win32':
     from mywork.qtbase.appUpdaterClient import startcoUpdater
 from mywork.qtbase.configini import configini
-from oem import oem
 from plcopen.types_enums import LOCATION_CONFNODE, LOCATION_MODULE, LOCATION_GROUP, LOCATION_VAR_INPUT, \
     LOCATION_VAR_OUTPUT, LOCATION_VAR_MEMORY, ITEM_RESOURCE, ITEM_PROJECT, ComputeConfigurationName
 from util import paths as paths
@@ -387,8 +386,9 @@ class Beremiz(IDEFrame):
             # found here.
             os.environ["PATH"] = os.getcwd() + ';' + os.environ["PATH"]
 
-    def __init__(self, parent, projectOpen=None, buildpath=None, ctr=None, debug=True):
+    def __init__(self, parent, projectOpen=None, buildpath=None, ctr=None, debug=True, title="Bremiz"):
         # Add beremiz's icon in top left corner of the frame
+        self.title = title
         self.parent = parent
         self.icon = wx.Icon(Bpath("images", "brz.ico"), wx.BITMAP_TYPE_ICO)
         self.__init_execute_path()
@@ -461,7 +461,7 @@ class Beremiz(IDEFrame):
         self.app.cleanup()
 
     def RefreshTitle(self):
-        name = oem.title
+        name = self.title
         if self.CTR is not None:
             projectname = self.CTR.GetProjectName()
             if self.CTR.ProjectTestModified():
@@ -1093,6 +1093,7 @@ class Beremiz(IDEFrame):
 
     def OnAboutMenu(self, event):
         info = Beremiz_version.GetAboutDialogInfo()
+        info.Name = self.Title
         ShowAboutDialog(self, info)
 
     def OnProjectTreeItemBeginEdit(self, event):

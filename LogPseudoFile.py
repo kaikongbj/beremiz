@@ -76,7 +76,11 @@ class LogPseudoFile(object):
                 if style is None:
                     style = self.black_white
                 if style != self.black_white:
-                    self.output.StartStyling(self.output.GetLength(), 0xff)
+                    if wx.version() >= "4.1.1":
+                        self.output.StartStyling(0)
+                        self.output.SetStyling(self.output.GetLength(), 0xff)
+                    else:
+                        self.output.StartStyling(self.output.GetLength(), 0xff)
 
                 # Temporary deactivate read only mode on StyledTextCtrl for
                 # adding text. It seems that text modifications, even

@@ -216,7 +216,11 @@ class TextViewer(EditorPanel):
         self.Editor.Colourise(start, end)
 
     def StartStyling(self, pos, mask):
-        self.Editor.StartStyling(pos, mask)
+        if wx.version() < "4.1.1":
+            self.Editor.StartStyling(pos, mask)
+        else:
+            self.Editor.StartStyling(0)
+            self.Editor.SetStyling(pos, mask)
 
     def SetStyling(self, length, style):
         self.Editor.SetStyling(length, style)
