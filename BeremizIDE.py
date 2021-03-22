@@ -123,7 +123,7 @@ class Html(wx.Frame):
         wx.Frame.__init__(self, parent, -1, title, size=(1024, 960))
         btnSizer = wx.BoxSizer(wx.HORIZONTAL)
         self.browser_panel = Webview(self, "help")
-        self.browser_panel.load_url('http://localhost:65000')
+        self.browser_panel.load_url('http://localhost:65000/home')
         btnSizer.Add(self.browser_panel, flag=wx.EXPAND)
         self.Bind(wx.EVT_CLOSE, self._on_close)
 

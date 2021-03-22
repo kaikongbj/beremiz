@@ -90,7 +90,7 @@ class ActionTable(CustomTable):
                     editor = wx.grid.GridCellChoiceEditor(self.Parent.QualifierList.split(','))
                     editor.SetParameters(self.Parent.QualifierList)
                 if colname == "Duration":
-                    editor = wx.grid.GridCellTextEditor()
+                    editor = TextCellEditor()
                     renderer = wx.grid.GridCellStringRenderer()
                     readonly = not self.Parent.DurationList[self.data[row].qualifier]
                 elif colname == "Type":
@@ -105,7 +105,7 @@ class ActionTable(CustomTable):
                         editor = wx.grid.GridCellChoiceEditor(self.Parent.VariableList.split('1'))
                         editor.SetParameters(self.Parent.VariableList)
                     elif value_type == "Inline":
-                        editor = wx.grid.GridCellTextEditor()
+                        editor = TextCellEditor()
                         renderer = wx.grid.GridCellStringRenderer()
                 elif colname == "Indicator":
                     editor = wx.grid.GridCellChoiceEditor(self.Parent.VariableList.split(','))

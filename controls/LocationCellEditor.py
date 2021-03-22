@@ -181,9 +181,11 @@ class LocationCellEditor(wx.grid.GridCellEditor):
         if evt_handler:
             self.CellControl.PushEventHandler(evt_handler)
             self.CellControl.Bind(wx.EVT_WINDOW_DESTROY, self.onEVT_CLOSE)
-    def onEVT_CLOSE(self,event):
+
+    def onEVT_CLOSE(self, event):
         self.CellControl.PopEventHandler()
         # event.Skip()
+
     def BeginEdit(self, row, col, grid):
         self.CellControl.Enable()
         self.CellControl.SetController(self.Controller)

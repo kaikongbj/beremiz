@@ -30,7 +30,9 @@ import wx.grid
 import wx.lib.buttons
 
 from controls import CustomTable, CustomGrid
+from controls.CellNumberEditor import NumberCellEditor
 from controls.DurationCellEditor import DurationCellEditor
+from controls.SelectionCellEditor import SelectionCellEditor
 from dialogs.DurationEditorDialog import IEC_TIME_MODEL
 from editors.EditorPanel import EditorPanel
 from graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
@@ -81,9 +83,6 @@ def GetTaskTriggeringOptions():
     return [_("Interrupt"), _("Cyclic")]
 
 
-TASKTRIGGERINGOPTIONS_DICT = dict([(_(option), option) for option in GetTaskTriggeringOptions()])
-
-
 def SingleCellEditor(*x):
     return wx.grid.GridCellChoiceEditor([])
 
@@ -107,6 +106,8 @@ class ResourceTable(CustomTable):
         CustomTable.__init__(self, parent, data, colnames)
         self.ColAlignements = []
         self.ColSizes = []
+        self.TASKTRIGGERINGOPTIONS_DICT = dict([(_(option), option)
+                                                for option in GetTaskTriggeringOptions()])
 
     def GetColAlignements(self):
         return self.ColAlignements
@@ -132,7 +133,7 @@ class ResourceTable(CustomTable):
         if col < len(self.colnames):
             colname = self.GetColLabelValue(col, False)
             if colname == "Triggering":
-                value = TASKTRIGGERINGOPTIONS_DICT[value]
+                value = self.TASKTRIGGERINGOPTIONS_DICT.get(value)
             self.data[row][colname] = value
 
     def _updateColAttrs(self, grid, row=None):
@@ -158,10 +159,12 @@ class ResourceTable(CustomTable):
                 colname = self.GetColLabelValue(col, False)
                 grid.SetReadOnly(row, col, False)
                 if colname == "Name":
-                    editor = wx.grid.GridCellTextEditor()
+                    # editor = TextCellEditor(self)
+                    # editor.IncRef()
                     renderer = wx.grid.GridCellStringRenderer()
                 elif colname == "Interval":
                     editor = DurationCellEditor(self, colname)
+                    editor.IncRef()
                     renderer = wx.grid.GridCellStringRenderer()
                     if self.GetValueByName(row, "Triggering") != "Cyclic":
                         grid.SetReadOnly(row, col, True)
@@ -169,28 +172,37 @@ class ResourceTable(CustomTable):
                     if interval != "" and IEC_TIME_MODEL.match(interval.upper()) is None:
                         error = True
                 elif colname == "Single":
-                    editor = SingleCellEditor(self, colname)
-                    editor.SetParameters(self.Parent.VariableList)
+                    editor = SelectionCellEditor(self, row, colname, self.Parent.VariableList.split(','))
+                    # editor.SetParameters(self.Parent.VariableList)
+                    editor.IncRef()
+                    renderer = wx.grid.GridCellStringRenderer()
                     if self.GetValueByName(row, "Triggering") != "Interrupt":
                         grid.SetReadOnly(row, col, True)
                     single = self.GetValueByName(row, colname)
                     if single != "" and not CheckSingle(single, self.Parent.VariableList):
                         error = True
                 elif colname == "Triggering":
-                    editor = wx.grid.GridCellChoiceEditor(GetTaskTriggeringOptions())
-                    editor.SetParameters(",".join(map(_, GetTaskTriggeringOptions())))
+                    editor = SelectionCellEditor(self, row, colname, list(map(_, GetTaskTriggeringOptions())))
+                    # editor.SetParameters(",".join(map(_, GetTaskTriggeringOptions())))
+                    editor.IncRef()
+                    # renderer = wx.grid.GridCellStringRenderer()
                 elif colname == "Type":
-                    editor = wx.grid.GridCellChoiceEditor(self.Parent.TypeList.split(','))
+                    editor = SelectionCellEditor(self, row, colname, self.Parent.TypeList.split(','))
                     # editor.SetParameters(self.Parent.TypeList)
+                    editor.IncRef()
+                    renderer = wx.grid.GridCellStringRenderer()
                 elif colname == "Priority":
-                    editor = wx.grid.GridCellNumberEditor()
-                    editor.SetParameters("0,65535")
+                    editor = NumberCellEditor(self)
+                    editor.IncRef()
+                    editor.SetParameters(0, 65535)
                 elif colname == "Task":
-                    editor = wx.grid.GridCellChoiceEditor(self.Parent.TaskList.split(','))
+                    editor = SelectionCellEditor(self, row, colname, self.Parent.TaskList.split(','))
                     # editor.SetParameters(self.Parent.TaskList)
+                    editor.IncRef()
+                    renderer = wx.grid.GridCellStringRenderer()
 
                 if editor:
-                    editor.IncRef()
+                    # editor.IncRef()
                     grid.SetCellEditor(row, col, editor)
                 grid.SetCellRenderer(row, col, renderer)
 

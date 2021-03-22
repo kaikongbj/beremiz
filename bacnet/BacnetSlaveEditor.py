@@ -327,14 +327,14 @@ class BinaryObject(ObjectProperties):
     ColumnAlignments = [wx.ALIGN_RIGHT, wx.ALIGN_LEFT, wx.ALIGN_LEFT]
     ColumnSizes = [40, 80, 80]
     PropertyConfig = {
-        "Object Identifier": {"GridCellEditor": wx.grid.GridCellNumberEditor,
+        "Object Identifier": {"GridCellEditor": NumberCellEditor,
                               "GridCellRenderer": wx.grid.GridCellNumberRenderer,
                               # syntax for GridCellNumberEditor -> "min,max"
                               # ObjectID (22 bits ID + 10 bits type) => max = 2^22-1
                               "GridCellEditorParam": "0,4194302"},
-        "Object Name": {"GridCellEditor": wx.grid.GridCellTextEditor,
+        "Object Name": {"GridCellEditor": TextCellEditor,
                         "GridCellRenderer": wx.grid.GridCellStringRenderer},
-        "Description": {"GridCellEditor": wx.grid.GridCellTextEditor,
+        "Description": {"GridCellEditor": TextCellEditor,
                         "GridCellRenderer": wx.grid.GridCellStringRenderer}
     }
 
@@ -355,12 +355,12 @@ class AnalogObject(ObjectProperties):
         wx.ALIGN_RIGHT, wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_LEFT]
     ColumnSizes = [40, 80, 80, 200]
     PropertyConfig = {
-        "Object Identifier": {"GridCellEditor": wx.grid.GridCellNumberEditor,
+        "Object Identifier": {"GridCellEditor": NumberCellEditor,
                               "GridCellRenderer": wx.grid.GridCellNumberRenderer,
                               "GridCellEditorParam": "0,4194302"},
-        "Object Name": {"GridCellEditor": wx.grid.GridCellTextEditor,
+        "Object Name": {"GridCellEditor": TextCellEditor,
                         "GridCellRenderer": wx.grid.GridCellStringRenderer},
-        "Description": {"GridCellEditor": wx.grid.GridCellTextEditor,
+        "Description": {"GridCellEditor": TextCellEditor,
                         "GridCellRenderer": wx.grid.GridCellStringRenderer},
         "Engineering Units": {"GridCellEditor": wx.grid.GridCellChoiceEditor,
                               # use string renderer with choice editor!
@@ -386,17 +386,17 @@ class MultiSObject(ObjectProperties):
         wx.ALIGN_RIGHT, wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_CENTER]
     ColumnSizes = [40, 80, 80, 120]
     PropertyConfig = {
-        "Object Identifier": {"GridCellEditor": wx.grid.GridCellNumberEditor,
+        "Object Identifier": {"GridCellEditor": NumberCellEditor,
                               "GridCellRenderer": wx.grid.GridCellNumberRenderer,
                               "GridCellEditorParam": "0,4194302"},
-        "Object Name": {"GridCellEditor": wx.grid.GridCellTextEditor,
+        "Object Name": {"GridCellEditor": TextCellEditor,
                         "GridCellRenderer": wx.grid.GridCellStringRenderer},
-        "Description": {"GridCellEditor": wx.grid.GridCellTextEditor,
+        "Description": {"GridCellEditor": TextCellEditor,
                         "GridCellRenderer": wx.grid.GridCellStringRenderer},
         # MultiState Values are encoded in unsigned integer
         # (in BACnet => uint8_t), and can not be 0.
         # See ASHRAE 135-2016, section 12.20.4
-        "Number of States": {"GridCellEditor": wx.grid.GridCellNumberEditor,
+        "Number of States": {"GridCellEditor": NumberCellEditor,
                              "GridCellRenderer": wx.grid.GridCellNumberRenderer,
                              # syntax for GridCellNumberEditor -> "min,max"
                              "GridCellEditorParam": "1,255"}

@@ -114,16 +114,16 @@ class ElementsTable(CustomTable):
                 if col != 0:
                     grid.SetReadOnly(row, col, False)
                     if colname == "Name":
-                        editor = wx.grid.GridCellTextEditor()
+                        editor = TextCellEditor()
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "Initial Value":
-                        editor = wx.grid.GridCellTextEditor()
+                        editor = TextCellEditor()
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "documentation":
-                        editor = wx.grid.GridCellTextEditor()
+                        editor = TextCellEditor()
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "Type":
-                        editor = wx.grid.GridCellTextEditor()
+                        editor = TextCellEditor()
                 else:
                     grid.SetReadOnly(row, col, True)
 

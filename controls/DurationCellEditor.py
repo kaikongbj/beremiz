@@ -23,18 +23,18 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 import wx
 import wx.grid
 
 from dialogs.DurationEditorDialog import DurationEditorDialog
 
-class DurationCellControl(wx.Control):
 
+class DurationCellControl(wx.Control):
     '''
     Custom cell editor control with a text box and a button that launches
     the DurationEditorDialog.
     '''
+
     def __init__(self, parent):
         wx.Control.__init__(self, parent)
 
@@ -58,6 +58,11 @@ class DurationCellControl(wx.Control):
         self.SetSizer(main_sizer)
 
         self.Default = None
+        self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
+
+    def onEVT_MOUSE_CAPTURE_LOST(self, event):
+        if self.HasCapture():
+            self.ReleaseMouse()
 
     def SetValue(self, value):
         self.Default = value
@@ -78,6 +83,7 @@ class DurationCellControl(wx.Control):
             self.Duration.SetValue(dialog.GetDuration())
         dialog.Destroy()
 
+        wx.CallAfter(self.Parent.Parent.CloseEditControl)
         self.Duration.SetFocus()
 
     def OnDurationChar(self, event):
@@ -101,6 +107,7 @@ class DurationCellEditor(wx.grid.GridCellEditor):
     '''
     Grid cell editor that uses DurationCellControl to display an edit button.
     '''
+
     def __init__(self, table, colname):
         wx.grid.GridCellEditor.__init__(self)
 
@@ -115,22 +122,27 @@ class DurationCellEditor(wx.grid.GridCellEditor):
         self.SetControl(self.CellControl)
         if evt_handler:
             self.CellControl.PushEventHandler(evt_handler)
+            self.CellControl.Bind(wx.EVT_WINDOW_DESTROY, self.onEVT_CLOSE)
+
+    def onEVT_CLOSE(self, event):
+        self.CellControl.PopEventHandler()
 
     def BeginEdit(self, row, col, grid):
         self.CellControl.Enable()
         self.CellControl.SetValue(self.Table.GetValueByName(row, self.Colname))
         self.CellControl.SetFocus()
 
-    def EndEditInternal(self, row, col, grid, old_duration):
+    def EndEdit(self, row, col, grid, oldval):
         duration = self.CellControl.GetValue()
-        changed = duration != old_duration
+        changed = duration != oldval
         if changed:
             self.Table.SetValueByName(row, self.Colname, duration)
         self.CellControl.Disable()
         return changed
 
-    def EndEdit(self, row, col, grid, oldval):
-        return self.EndEditInternal(row, col, grid, oldval)
+    def ApplyEdit(self, row, col, grid):
+        loc = self.CellControl.GetValue()
+        self.Table.SetValueByName(row, 'Interval', loc)
 
     def SetSize(self, rect):
         self.CellControl.SetSize(rect.x + 1, rect.y,
@@ -139,7 +151,3 @@ class DurationCellEditor(wx.grid.GridCellEditor):
 
     def Clone(self):
         return DurationCellEditor(self.Table, self.Colname)
-
-    def ApplyEdit(self, row, col, grid):
-        loc = self.CellControl.GetValue()
-        self.Table.SetValueByName(row, 'Interval', loc)

@@ -32,6 +32,7 @@ from PLCControler import VARIABLE_NAME_SUFFIX_MODEL
 from controls.CustomGrid import CustomGrid
 from controls.CustomTable import CustomTable
 from controls.LocationCellEditor import LocationCellEditor
+from controls.SelectionCellEditor import SelectionCellEditor
 from graphics.GraphicCommons import ERROR_HIGHLIGHT
 from plcopen.VariableInfoCollector import _VariableInfos
 from plcopen.structures import LOCATIONDATATYPES, TestIdentifier, IEC_KEYWORDS, DefaultType
@@ -198,8 +199,8 @@ class VariableTable(CustomTable):
                                                                                                                 "Input",
                                                                                                                 "Output"])
                         if len(options) > 1:
-                            editor = wx.grid.GridCellChoiceEditor(options)
-                            editor.SetParameters(",".join(map(_, options)))
+                            editor = SelectionCellEditor(self, row, colname, list(map(_, options)))
+                            # editor.SetParameters(",".join(map(_, options)))
                         else:
                             grid.SetReadOnly(row, col, True)
                     elif col != 0 and self._GetRowEdit(row):
@@ -210,10 +211,10 @@ class VariableTable(CustomTable):
                         elif colname == "Initial Value":
                             if var_class not in ["External", "InOut"]:
                                 if self.Parent.Controler.IsEnumeratedType(var_type):
-                                    editor = wx.grid.GridCellChoiceEditor(
-                                        self.Parent.Controler.GetEnumeratedDataValues(var_type))
-                                    editor.SetParameters(
-                                        ",".join([""] + self.Parent.Controler.GetEnumeratedDataValues(var_type)))
+                                    editor = SelectionCellEditor(self, row, colname, list(
+                                        [""] + self.Parent.Controler.GetEnumeratedDataValues(var_type)))
+                                    # editor.SetParameters(
+                                    #     ",".join([""] + self.Parent.Controler.GetEnumeratedDataValues(var_type)))
                                 # else:
                                 #     editor = CellTextEditor()
                                 renderer = wx.grid.GridCellStringRenderer()
@@ -229,12 +230,13 @@ class VariableTable(CustomTable):
                             if len(self.Parent.ClassList) == 1:
                                 grid.SetReadOnly(row, col, True)
                             else:
-                                editor = wx.grid.GridCellChoiceEditor(self.Parent.ClassList)
                                 excluded = []
                                 if self.Parent.IsFunctionBlockType(var_type):
                                     excluded.extend(["Local", "Temp"])
-                                editor.SetParameters(
-                                    ",".join([_(choice) for choice in self.Parent.ClassList if choice not in excluded]))
+                                editor = SelectionCellEditor(self, row, colname, list(
+                                    [_(choice) for choice in self.Parent.ClassList if choice not in excluded]))
+                                # editor.SetParameters(
+                                #     ",".join([_(choice) for choice in self.Parent.ClassList if choice not in excluded]))
                     elif colname != "Documentation":
                         grid.SetReadOnly(row, col, True)
 
