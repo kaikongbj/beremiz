@@ -163,7 +163,7 @@ class DurationEditorDialog(wx.Dialog):
                 float(control.GetValue())
             except ValueError:
                 errors.append(name)
-        if len(errors) > 0:
+        if len(errors) > 0 or float(control.GetValue())<=0.0:
             if len(errors) == 1:
                 message = _("Field %s hasn't a valid value!") % errors[0]
             else:

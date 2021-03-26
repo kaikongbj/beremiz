@@ -163,10 +163,10 @@ class ProcessLogger(object):
         self.startTime = time.time()
 
     def output(self, v):
-        # if v and self.output_encoding:
-        v = v.decode(self.output_encoding)
-        self.outdata.append(v)
-        self.outlen += 1
+        if v and self.output_encoding:
+            v = v.decode(self.output_encoding)
+            self.outdata.append(v)
+            self.outlen += 1
         if not self.no_stdout:
             self.logger.write(v)
         if (self.keyword and v.find(self.keyword) != -1) or (self.outlimit and self.outlen > self.outlimit):
@@ -175,8 +175,8 @@ class ProcessLogger(object):
     def errors(self, v):
         if v and self.output_encoding:
             v = v.decode(self.output_encoding)
-        self.errdata.append(v)
-        self.errlen += 1
+            self.errdata.append(v)
+            self.errlen += 1
         if not self.no_stderr:
             self.logger.write_warning(v)
         if self.errlimit and self.errlen > self.errlimit:
@@ -242,7 +242,7 @@ class ProcessLogger(object):
                 return [self.exitcode, "".join([x for x in self.outdata]),
                         "".join([x for x in self.errdata])]
             except:
-                return [self.exitcode, "".join([x for x in self.outdata]),
+                return [self.exitcode, "".join([x  for x in self.outdata]),
                         "".join([x for x in self.errdata])]
         else:
             self.finishsem.acquire()

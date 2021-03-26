@@ -694,12 +694,7 @@ class IDEFrame(wx.MDIParentFrame):
             self.DebugVariablePanel = DebugVariablePanel(self.RightNoteBook, self.Controler, self)
             self.MainTabs["DebugVariablePanel"] = (self.DebugVariablePanel, _("Debugger"))
             self.RightNoteBook.AddPage(*self.MainTabs["DebugVariablePanel"])
-        if appchannel == 'alpha':
-            win = wx.MDIChildFrame(self, -1, _("HomePage"))
-            self.homePage = Webview(win, "HomePage")
-            self.homePage.load_url('http://localhost:65000')
-            win.Maximize()
-            win.Show(True)
+
         self.AUIManager.Update()
 
     def onMaximizeAuiPane(self, event):

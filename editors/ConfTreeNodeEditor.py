@@ -118,7 +118,7 @@ class GenStaticBitmap(wx.StaticBitmap):
 
         bitmap = GetBitmap(bitmapname)
         if bitmap is None:
-            bitmap = wx.Bitmap(0, 0)
+            bitmap = wx.Bitmap(24, 24)
 
         wx.StaticBitmap.__init__(self, parent, ID,
                                  bitmap,
@@ -205,7 +205,14 @@ class ConfTreeNodeEditor(EditorPanel):
             self.ConfNodeNoteBook = None
             self.Editor = None
 
-
+        for title, create_func_name in self.CONFNODEEDITOR_TABS:
+            editor = getattr(self, create_func_name)(parent)
+            if self.ConfNodeNoteBook is not None:
+                self.ConfNodeNoteBook.AddPage(editor, title)
+            elif self.SHOW_BASE_PARAMS:
+                self.MainSizer.AddWindow(editor, 1, flag=wx.GROW)
+            else:
+                self.Editor = editor
 
         if self.SHOW_PARAMS and len(self.Controler.GetParamsAttributes()) > 0:
 
@@ -236,14 +243,7 @@ class ConfTreeNodeEditor(EditorPanel):
                 self.Editor = self.ParamsEditor
         else:
             self.ParamsEditor = None
-        for title, create_func_name in self.CONFNODEEDITOR_TABS:
-            editor = getattr(self, create_func_name)(parent)
-            if self.ConfNodeNoteBook is not None:
-                self.ConfNodeNoteBook.AddPage(editor, title)
-            elif self.SHOW_BASE_PARAMS:
-                self.MainSizer.Add(editor, 1, flag=wx.GROW)
-            else:
-                self.Editor = editor
+
     def __init__(self, parent, controler, window, tagname=""):
         EditorPanel.__init__(self, parent, tagname, window, controler)
 

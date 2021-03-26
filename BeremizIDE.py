@@ -118,26 +118,6 @@ else:
 
 
 
-class Html(wx.Frame):
-    def __init__(self, parent, title):
-        wx.Frame.__init__(self, parent, -1, title, size=(1024, 960))
-        btnSizer = wx.BoxSizer(wx.HORIZONTAL)
-        self.browser_panel = Webview(self, "help")
-        self.browser_panel.load_url('http://localhost:65000/home')
-        btnSizer.Add(self.browser_panel, flag=wx.EXPAND)
-        self.Bind(wx.EVT_CLOSE, self._on_close)
-
-    def _on_close(self, event):
-        self.Hide()
-        event.Veto()
-
-    def __del__(self):
-        pass
-        # self.browser_panel.Close()
-
-        # self.Destroy()
-
-
 class Beremiz(IDEFrame):
     running = True
 
