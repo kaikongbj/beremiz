@@ -31,30 +31,25 @@ from asyncio.events import get_event_loop
 import wx
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 
-from BeremizIDE import Beremiz
 from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
 
 sys.path.append('.')
 
-from APPVersion import appversion
-from alpha import alpha_test
 from util import paths
 
 
 class BeremizIDELauncher(object):
     def __init__(self):
-        self.Title = "Beremiz"
+        self.title = "Beremiz"
         self.app = None
         self.frame = None
         self.updateinfo_url = None
         self.extensions = []
         self.app_dir = paths.AbsDir(__file__)
-        # if hasattr(sys, 'frozen'):
-        #     self.app_dir = os.path.join(self.app_dir, '..')
-        # print(self.app_dir)
         self.projectOpen = None
         self.buildpath = None
         self.splash = None
+        self.splashPath = self.Bpath("images", "splash.png")
         self.modules = ["BeremizIDE"]
         self.debug = os.path.exists("BEREMIZ_DEBUG")
         self.handle_exception = None
@@ -122,7 +117,6 @@ class BeremizIDELauncher(object):
         self.app = BeremizApp()
         self.app.SetAppName(self.title)
 
-    @alpha_test
     def ShowSplashScreen(self):
         class Splash(AdvancedSplash):
             Painted = False
@@ -138,11 +132,9 @@ class BeremizIDELauncher(object):
 
     def BackgroundInitialization(self):
         self.InitI18n()
-        # self.CheckUpdates()
+        self.CheckUpdates()
         self.LoadExtensions()
-        # self.ImportModules()
-        # if appchannel == 'alpha':
-        #     self.alpha = alphaView()
+        self.ImportModules()
 
     def InitI18n(self):
         from util.misc import InstallLocalRessources
@@ -189,11 +181,12 @@ class BeremizIDELauncher(object):
             setattr(self, modname, mod)
 
     def InstallExceptionHandler(self):
+        import version
         import util.ExceptionHandler
-        self.handle_exception = util.ExceptionHandler.AddExceptHook(appversion)
+        self.handle_exception = util.ExceptionHandler.AddExceptHook(version.app_version)
 
     def CreateUI(self):
-        self.frame = Beremiz(self.app, self.projectOpen, self.buildpath, title=self.title)
+        self.frame = self.BeremizIDE.Beremiz(None, self.projectOpen, self.buildpath)
         self.app.SetTopWindow(self.frame)
 
     def CloseSplash(self):
@@ -208,13 +201,21 @@ class BeremizIDELauncher(object):
         self.CreateApplication()
 
     def AppStart(self):
-        self.BackgroundInitialization()
-        self.CreateUI()
-        self.CloseSplash()
-        self.ShowUI()
-        if self.test:
-            StartCoroutine(self.frame.test, self.frame)
-            self.app.ExitMainLoop()
+        try:
+            self.BackgroundInitialization()
+            self.CreateUI()
+            self.CloseSplash()
+            self.ShowUI()
+            if self.test:
+                StartCoroutine(self.frame.test, self.frame)
+                self.app.ExitMainLoop()
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except Exception:
+            if self.handle_exception is not None:
+                self.handle_exception(*sys.exc_info(), exit=True)
+            else:
+                raise
 
     def MainLoop(self):
         import sys
@@ -223,8 +224,6 @@ class BeremizIDELauncher(object):
             wx.lib.inspection.InspectionTool().Show()
         loop = get_event_loop()
         loop.run_until_complete(self.app.MainLoop())
-        # if appchannel == 'alpha':
-        #     self.alpha.shutdown()
 
     def Start(self):
         self.PreStart()
