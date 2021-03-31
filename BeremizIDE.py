@@ -1,6 +1,24 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+import logging
+import os
+import pickle
+import random
+import shutil
+import sys
+import tempfile
+import traceback
+from asyncio import get_event_loop
+from concurrent.futures import CancelledError
+from queue import Empty
+
+import aioprocessing
+import wx.lib.buttons
+import wx.lib.statbmp
+import wx.stc
+
+import Beremiz_version
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -23,24 +41,6 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import locale
-import logging
-import os
-import pickle
-import random
-import shutil
-import sys
-import tempfile
-import traceback
-from asyncio import get_event_loop
-from concurrent.futures import CancelledError
-from queue import Empty
-
-import aioprocessing
-import wx.lib.buttons
-import wx.lib.statbmp
-import wx.stc
-
-import Beremiz_version
 from APPVersion import appchannel
 from IDEFrame import \
     TITLE, \
@@ -78,7 +78,6 @@ from util import paths as paths
 from util.BitmapLibrary import GetBitmap
 from util.MiniTextControler import MiniTextControler
 from util.ProcessLogger import ProcessLogger
-from webviewcef import Webview
 from wxasync.src.wxasync import StartCoroutine, AsyncBind
 
 beremiz_dir = paths.AbsDir(__file__)
@@ -311,8 +310,8 @@ class Beremiz(IDEFrame):
         self.ProgressStatusBar.Hide()
         self.btnUpdate.Hide()
         self.SetStatusBar(self.ConnectionStatusBar)
-        if sys.platform=='win32':
-            self.startUpdater(self.mpUpdater)
+        # if sys.platform=='win32':
+        #     self.startUpdater(self.mpUpdater)
 
     def startUpdater(self, mpUpdater):
         queueCmd = aioprocessing.AioQueue()
