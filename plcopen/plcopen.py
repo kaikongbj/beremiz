@@ -33,6 +33,7 @@ from lxml import etree
 
 from util import paths
 from xmlclass import *
+from xsd import XSD_NAME
 
 #: Dictionary that makes the relation between var names
 #: in plcopen and displayed values
@@ -162,7 +163,7 @@ def TextMatched(str1, str2):
     return str1 and str2 and (str1.upper() == str2.upper())
 
 
-PLCOpenParser = GenerateParserFromXSD(paths.AbsNeighbourFile(__file__, "tc6_xml_v201.xsd"))
+PLCOpenParser = GenerateParserFromXSD(XSD_NAME)
 
 
 def PLCOpen_XPath(xpath):

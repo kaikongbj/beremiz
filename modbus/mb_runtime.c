@@ -29,7 +29,42 @@
 #include <stdio.h>
 #include "MB_%(locstr)s.h"
 #include <string.h> /* required for memcpy() */
+#define LOG_LEVELS 4
+#define LOG_CRITICAL 0
+#define LOG_WARNING 1
+#define LOG_INFO 2
+#define LOG_DEBUG 3
+void delay(u32);
+extern "C" void Log(u8 level, const char *format, ...);
+int mb_master_connect(client_node_t *);
 
+int mb_master_close(client_node_t *);
+int mb_slave_and_master_init(int nd_count_tcp, int nd_count_rtu, int nd_count_ascii);
+
+int mb_slave_and_master_done(void);
+int mb_request_init(client_request_t *);
+
+int mb_request_lock(client_request_t *);
+
+int mb_request_unlock(client_request_t *);
+
+int mb_request_close(client_request_t *);
+int mb_slave_init(server_node_t*);
+/* Shut down the Modbus Library */
+int mb_slave_done(void);
+
+/* Create a new slave/server...
+ *
+ * This function creates a new node used to:
+ *   - accept connection requests (TCP version)
+ *   - receive frames from masters (RTU and ASCII versions)
+ *
+ * The type of address (naf_tcp, naf_rtu, naf_ascii) will specify the lower
+ * layer of modbus that will be used by the newly opened node.
+ */
+int mb_slave_new(node_addr_t node_addr);
+/* close a node crreated by mb_slave_new() */
+int mb_slave_close(server_node_t*);
 #define __LOCATED_VAR(type, name, lt, lsz, io_proto, ...) \
 	extern type *name;
 #include "LOCATED_VARIABLES.h"
@@ -79,7 +114,7 @@ int __init_%(locstr)s()
 	 *  will result in memory being allocated. All subsequent calls (by other MB_xx,c files) will be ignored
 	 *  by the mb_slave_and_master_init() funtion, as long as they are called with the same arguments.
 	 */
-		if (plc_rte->mb_abi->mb_slave_and_master_init(TOTAL_TCPNODE_COUNT, TOTAL_RTUNODE_COUNT, TOTAL_ASCNODE_COUNT) < 0)
+		if (mb_slave_and_master_init(TOTAL_TCPNODE_COUNT, TOTAL_RTUNODE_COUNT, TOTAL_ASCNODE_COUNT) < 0)
 		{
 			Log(LOG_CRITICAL, "Modbus plugin: Error starting modbus library\n");
 			// return imediately. Do NOT goto error_exit, as we did not get to
@@ -91,7 +126,7 @@ int __init_%(locstr)s()
 		/* Must be done _before_ launching the client threads!! */
 		for (index = 0; index < NUMBER_OF_CLIENT_REQTS; index++)
 		{
-			if (plc_rte->mb_request_abi->mb_request_init(&(client_requests[index])))
+			if (mb_request_init(&(client_requests[index])))
 			{
 				goto error_exit;
 			}
@@ -104,7 +139,7 @@ int __init_%(locstr)s()
 		for (index = 0; index < NUMBER_OF_CLIENT_NODES; index++)
 		{
 			/* establish client connection */
-			client_nodes[index].mb_nd = plc_rte->mb_master_abi->mb_master_connect(&client_nodes[index]);
+			client_nodes[index].mb_nd = mb_master_connect(&client_nodes[index]);
 			if (client_nodes[index].mb_nd < 0)
 			{
 				Log(LOG_CRITICAL, "Modbus plugin: Error creating modbus client node %%s\n", client_nodes[index].location);
@@ -123,7 +158,7 @@ int __init_%(locstr)s()
 		for (index = 0; index < NUMBER_OF_SERVER_NODES; index++)
 		{
 			/* create the modbus server */
-			server_nodes[index].mb_nd = plc_rte->mb_slave_abi->mb_slave_init(&server_nodes[index]);
+			server_nodes[index].mb_nd = mb_slave_init(&server_nodes[index]);
 			if (server_nodes[index].mb_nd < 0)
 			{
 				Log(LOG_CRITICAL, "Modbus plugin: Error creating modbus server node %%s\n", server_nodes[index].location);
@@ -151,13 +186,13 @@ void __publish_%(locstr)s()
 		/*just do the output requests */
 		if (client_requests[index].req_type == req_output)
 		{
-				if (plc_rte->mb_request_abi->mb_request_lock(&(client_requests[index])) == 1)
+				if (mb_request_lock(&(client_requests[index])) == 1)
 				{
 					// copy from plcv_buffer to coms_buffer
 					memcpy((void *)client_requests[index].coms_buffer /* destination */,
 						   (void *)client_requests[index].plcv_buffer /* source */,
 						   client_requests[index].count * sizeof(uint16_t) /* size in bytes */);
-					plc_rte->mb_request_abi->mb_request_unlock(&(client_requests[index]));
+					mb_request_unlock(&(client_requests[index]));
 				}
 			}
 		}
@@ -171,13 +206,13 @@ void __retrieve_%(locstr)s()
 		/*just do the input requests */
 		if (client_requests[index].req_type == req_input)
 		{
-				if (plc_rte->mb_request_abi->mb_request_lock(&(client_requests[index])) == 1)
+				if (mb_request_lock(&(client_requests[index])) == 1)
 				{
 					// copy from coms_buffer to plcv_buffer
 					memcpy((void *)client_requests[index].plcv_buffer /* destination */,
 						   (void *)client_requests[index].coms_buffer /* source */,
 						   client_requests[index].count * sizeof(uint16_t) /* size in bytes */);
-					plc_rte->mb_request_abi->mb_request_unlock(&(client_requests[index]));
+					mb_request_unlock(&(client_requests[index]));
 				}
 			}
 		}
@@ -197,7 +232,7 @@ int __cleanup_%(locstr)s()
 			{
 				// thread was launched, so we try to cancel it!
 				client_nodes[index].init_state = 0xaa;
-				plc_rte->delay(1100);
+				delay(1100);
 				close = 0;
 				 if (close < 0)
 				Log(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus client %%s\n", client_nodes[index].location);
@@ -208,7 +243,7 @@ int __cleanup_%(locstr)s()
 			if (client_nodes[index].init_state >= 1)
 			{
 				// modbus client node was created, so we try to close it!
-				close = plc_rte->mb_master_abi->mb_master_close(&client_nodes[index]);
+				close = mb_master_close(&client_nodes[index]);
 				if (close < 0)
 				{
 					Log(LOG_CRITICAL, "Modbus plugin: Error closing modbus client node %%s\n", client_nodes[index].location);
@@ -227,9 +262,9 @@ int __cleanup_%(locstr)s()
 			if (server_nodes[index].init_state >= 2)
 			{
 				client_nodes[index].init_state = 0xaa;
-				plc_rte->delay(1100);
+				delay(1100);
 				close = 0;
-				close = plc_rte->mb_slave_abi->mb_slave_close(&server_nodes[index]);
+				close = mb_slave_close(&server_nodes[index]);
 				if (close < 0)
 				Log(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus server %%s\n", server_nodes[index].location);
 		}
@@ -239,7 +274,7 @@ int __cleanup_%(locstr)s()
 			if (server_nodes[index].init_state >= 1)
 			{
 				// modbus server node was created, so we try to close it!
-				close = plc_rte->mb_slave_abi->mb_slave_close(&server_nodes[index]);
+				close = mb_slave_close(&server_nodes[index]);
 				if (close < 0)
 				{
 					Log(LOG_CRITICAL, "Modbus plugin: Error closing node for modbus server %%s (%%d)\n", server_nodes[index].location, server_nodes[index].mb_nd);
@@ -254,7 +289,7 @@ int __cleanup_%(locstr)s()
 		/* destroy the mutex of each client request */
 		for (index = 0; index < NUMBER_OF_CLIENT_REQTS; index++)
 		{
-			if (plc_rte->mb_request_abi->mb_request_close(&(client_requests[index])))
+			if (mb_request_close(&(client_requests[index])))
 			{
 				Log(LOG_CRITICAL, "Modbus plugin: Error destroying request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
 				// We try to shut down as much as possible, so we do not return noW!
@@ -264,7 +299,7 @@ int __cleanup_%(locstr)s()
 
 		/* modbus library close */
 		Log(LOG_INFO, "Shutting down modbus library...\n");
-		if (plc_rte->mb_abi->mb_slave_and_master_done() < 0)
+		if (mb_slave_and_master_done() < 0)
 		{
 			Log(LOG_CRITICAL, "Modbus plugin: Error shutting down modbus library\n");
 			res |= -1;

@@ -27,6 +27,7 @@
 Beremiz Project Controller
 """
 import asyncio
+import locale
 import logging
 import os
 import re
@@ -46,7 +47,6 @@ import wx
 
 import connectors
 import features
-import locale
 import targets
 import util.paths as paths
 from ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
@@ -940,20 +940,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self._builder = targetclass(self)
         return self._builder
 
-    def ResetBuildMD5(self):
-        builder = self.GetBuilder()
-        if builder is not None:
-            builder.ResetBinaryCodeMD5()
-        self.EnableMethod("_Transfer", False)
-
-    #
-    def GetLastBuildMD5(self):
-        builder = self.GetBuilder()
-        if builder is not None:
-            return builder.GetBinaryCodeMD5()
-        else:
-            return None
-
     #
     #                C CODE GENERATION METHODS
     #
@@ -1188,7 +1174,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # If IEC code gen fail, bail out.
         if not IECGenRes:
             self.logger.write_error(_("PLC code generation failed !\n"))
-            self.ResetBuildMD5()
             return False
 
         # Reset variable and program list that are parsed from
@@ -1204,7 +1189,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         builder = self.GetBuilder()
         if builder is None:
             self.logger.write_error(_("Fatal : cannot get builder.\n"))
-            self.ResetBuildMD5()
             return False
 
         # Build
@@ -1214,9 +1198,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self._builder = None
                 return False
         except Exception as ex:
+            builder.ResetBinaryMD5()
             self.logger.write_error(str(ex))
             print(traceback.format_exc())
-            self.ResetBuildMD5()
             self._builder = None
             return False
 
@@ -1245,7 +1229,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.logger.write_error(
                 _("Runtime library extensions C code generation failed !\n"))
             print(traceback.format_exc())
-            self.ResetBuildMD5()
             return False
 
         # Generate C code and compilation params from liraries
@@ -1261,7 +1244,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 _("Runtime IO extensions C code generation failed !\n"))
             self.logger.write_error(str(ex))
             print(traceback.format_exc())
-            self.ResetBuildMD5()
             return False
 
         self.LocationCFilesAndCFLAGS = LibCFilesAndCFLAGS + CTNLocationCFilesAndCFLAGS
@@ -1311,7 +1293,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             except Exception:
                 self.logger.write_error(name + _(" generation failed !\n"))
                 print(traceback.format_exc())
-                self.ResetBuildMD5()
                 return False
         self.logger.write(_("C code generated successfully.\n"))
         return True

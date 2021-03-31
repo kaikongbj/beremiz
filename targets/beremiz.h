@@ -27,9 +27,6 @@ static inline int LogMessage(uint8_t level, char* buf, uint32_t size)
 	return 0;
 }
 #else
-#ifdef __cplusplus
-extern "C"
-#endif
 int	LogMessage(uint8_t level, char *buf, uint32_t size);
 #endif
 

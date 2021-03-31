@@ -24,12 +24,13 @@
 
 #define DEF_REQ_SEND_RETRIES 0
 #define DEF_CLOSE_ON_SILENCE 1
-#include "plc_abi.h"
+//#include "plc_abi.h"
 #if defined(PLC_IS_APP) && !defined(PLC_WIN)
 #else
-#include <iec_types_all.h>
+#include <iec_types.h>
 #include "mb_tcp_private.h"
 #include "mb_master_private.h"
+#include "plc_mb_addr.h"
 #ifdef ARDUINO
 #include <STM32FreeRTOS.h>
 #include "semphr.h"

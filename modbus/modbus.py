@@ -1126,7 +1126,7 @@ class RootClass(object):
                 for subchild in child.IECSortedChildren():
                     new_req, buf = GetClientRequestPrinted(
                         self, subchild, client_nodeid)
-                    endian = GetCTVal(child, 9)
+                    # endian = GetCTVal(child, 9)
                     if new_req is None:
                         return [], "", False, []
                     client_request_list.append(new_req)
