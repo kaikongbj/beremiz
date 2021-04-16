@@ -26,6 +26,7 @@
 from types import FunctionType
 
 from future.builtins import round
+
 from xmlclass.xmlclass import *
 
 
@@ -1117,7 +1118,7 @@ def GenerateParserFromXSD(filepath):
     This function opens the xsd file and generate a xml parser with class lookup from
     the xml tree
     """
-    xsdfile = open(filepath, 'r')
+    xsdfile = open(filepath, 'r', encoding='utf-8')
     xsdstring = xsdfile.read()
     xsdfile.close()
     cwd = os.getcwd()

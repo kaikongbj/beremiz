@@ -18,22 +18,28 @@
 
 extern unsigned long long common_ticktime__;
 
+
+#ifdef __cplusplus
+extern "C"{
+#endif
 #ifdef TARGET_LOGGING_DISABLE
 static inline int LogMessage(uint8_t level, char* buf, uint32_t size)
 {
-	(void)level;
-	(void)buf;
-	(void)size;
-	return 0;
+    (void)level;
+    (void)buf;
+    (void)size;
+    return 0;
 }
 #else
-int	LogMessage(uint8_t level, char *buf, uint32_t size);
+
+int LogMessage(uint8_t level, char *buf, uint32_t size);
+
 #endif
+
+long AtomicCompareExchange(long *atomicvar, long compared, long exchange);
 
 #ifdef __cplusplus
-extern "C"
+}
 #endif
-long	AtomicCompareExchange(long *atomicvar, long compared, long exchange);
-
 
 #endif

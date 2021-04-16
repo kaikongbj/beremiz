@@ -459,7 +459,7 @@ class PLCControler(object):
                 self.NextCompiledProject = self.Copy(self.Project)
                 program_text = "".join([item[0] for item in self.ProgramChunks])
                 if filepath is not None:
-                    programfile = open(filepath, "w", encoding='utf-8')
+                    programfile = open(filepath, "w+", encoding='utf-8')
                     programfile.write(program_text)
                     programfile.close()
                     self.ProgramFilePath = filepath

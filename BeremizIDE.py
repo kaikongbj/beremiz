@@ -1,6 +1,20 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+import os
+import pickle
+import random
+import shutil
+import sys
+import tempfile
+import traceback
+from asyncio import get_event_loop
+
+import wx.lib.buttons
+import wx.lib.statbmp
+import wx.stc
+
+import Beremiz_version
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -23,24 +37,6 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import locale
-import logging
-import os
-import pickle
-import random
-import shutil
-import sys
-import tempfile
-import traceback
-from asyncio import get_event_loop
-from concurrent.futures import CancelledError
-from queue import Empty
-
-import aioprocessing
-import wx.lib.buttons
-import wx.lib.statbmp
-import wx.stc
-
-import Beremiz_version
 from APPVersion import appchannel
 from IDEFrame import \
     TITLE, \
@@ -70,16 +66,14 @@ from editors.TextViewer import TextViewer
 from editors.Viewer import Viewer
 
 if sys.platform=='win32':
-    from mywork.qtbase.appUpdaterClient import startcoUpdater
-from mywork.qtbase.configini import configini
+    pass
 from plcopen.types_enums import LOCATION_CONFNODE, LOCATION_MODULE, LOCATION_GROUP, LOCATION_VAR_INPUT, \
     LOCATION_VAR_OUTPUT, LOCATION_VAR_MEMORY, ITEM_RESOURCE, ITEM_PROJECT, ComputeConfigurationName
 from util import paths as paths
 from util.BitmapLibrary import GetBitmap
 from util.MiniTextControler import MiniTextControler
 from util.ProcessLogger import ProcessLogger
-from webviewcef import Webview
-from wxasync.src.wxasync import StartCoroutine, AsyncBind
+from wxasync.src.wxasync import AsyncBind
 
 beremiz_dir = paths.AbsDir(__file__)
 '''
@@ -281,11 +275,6 @@ class Beremiz(IDEFrame):
         self.BottomNoteBook.AddPage(*self.MainTabs["LogViewer"])
         # self.BottomNoteBook.Split(self.BottomNoteBook.GetPageIndex(self.LogViewer), wx.RIGHT)
         # sel = configini().get('Version', 'updateChannel', appchannel)
-        # if sel=='alpha':
-        #     self.alpha= WebView.New(self)
-        #     self.alpha.LoadURL('file://d:/kvpac/dist/index.html')
-        #     self.MainTabs["AlphaViewer"] = (self.alpha, _("AlphaViewer"))
-        #     self.BottomNoteBook.AddPage(*self.MainTabs["AlphaViewer"])
 
         StatusToolBar = wx.ToolBar(self, -1, wx.DefaultPosition, wx.DefaultSize,
                                    wx.TB_FLAT | wx.TB_NODIVIDER | wx.NO_BORDER)
@@ -311,48 +300,7 @@ class Beremiz(IDEFrame):
         self.ProgressStatusBar.Hide()
         self.btnUpdate.Hide()
         self.SetStatusBar(self.ConnectionStatusBar)
-        if sys.platform=='win32':
-            self.startUpdater(self.mpUpdater)
 
-    def startUpdater(self, mpUpdater):
-        queueCmd = aioprocessing.AioQueue()
-        queueData = aioprocessing.AioQueue()
-        self.updater = aioprocessing.AioProcess(name='updater', target=startcoUpdater, args=(queueCmd, queueData))
-        self.updater.start()
-        StartCoroutine(mpUpdater(self.updater, queueCmd, queueData), self)
-        return queueCmd, queueData
-
-    async def mpUpdater(self, mp, queueCmd, queueData):
-        self.updateCmd = queueCmd
-        self.queueData = queueData
-        while self.running:
-            try:
-                result = await queueData.coro_get(timeout=1)
-                if result['st'] == 'noupdate':
-                    self.ConnectionStatusBar.SetStatusText(result['version'], 1)
-                    sel = configini().get('Version', 'updateChannel', appchannel)
-                    queueCmd.put({'act': 'CheckForUpdates', 'arg': sel})
-                elif result['st'] == 'new':
-                    self.ConnectionStatusBar.SetStatusText('Found New Version:%s' % result['version'], 1)
-                    self.btnUpdate.Show(True)
-                elif result['st'] == 'Downing':
-                    self.btnUpdate.Show(False)
-                    self.ConnectionStatusBar.SetStatusText('Downing %s%%' % result['per'], 1)
-                elif result['st'] == 'restart':
-                    wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, wx.ID_EXIT))
-                    break
-                elif result['st'] == 'msg':
-                    self.ConnectionStatusBar.SetStatusText(result['msg'], 1)
-            except Empty as ex:
-                pass
-            except CancelledError as ex:
-                pass
-            except Exception as ex:
-                print(ex)
-                print(traceback.format_exc())
-        queueCmd.put('exit')
-        await mp.coro_join()
-        logging.info('mpUpdater Quited .')
 
     def execUpdate(self, event):
         self.updateCmd.put({'act': 'update'})

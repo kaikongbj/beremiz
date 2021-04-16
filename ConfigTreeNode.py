@@ -53,6 +53,15 @@ _BaseParamsParser = GenerateParserFromXSDstring("""<?xml version="1.0" encoding=
               <xsd:attribute name="Name" type="xsd:string" use="optional" default="__unnamed__"/>
               <xsd:attribute name="IEC_Channel" type="xsd:integer" use="required"/>
               <xsd:attribute name="Enabled" type="xsd:boolean" use="optional" default="true"/>
+              <xsd:attribute name="RxPDO" type="xsd:string" use="optional" default="None"/>
+              <xsd:attribute name="TxPDO" type="xsd:string" use="optional" default="None"/>
+              <xsd:attribute name="DC_Enable" type="xsd:boolean" use="optional" default="false"/>
+              <xsd:attribute name="DC_Desc" type="xsd:string" use="optional" default="None"/>
+              <xsd:attribute name="DC_Assign_Activate" type="xsd:string" use="optional" default="None"/>
+              <xsd:attribute name="DC_Sync0_Cycle_Time" type="xsd:string" use="optional" default="None"/>
+              <xsd:attribute name="DC_Sync0_Shift_Time" type="xsd:string" use="optional" default="None"/>
+              <xsd:attribute name="DC_Sync1_Cycle_Time" type="xsd:string" use="optional" default="None"/>
+              <xsd:attribute name="DC_Sync1_Shift_Time" type="xsd:string" use="optional" default="None"/>
             </xsd:complexType>
           </xsd:element>
         </xsd:schema>""")
@@ -278,7 +287,7 @@ class ConfigTreeNode(object):
         self.GetCTRoot().logger.write_warning(".".join(map(str, self.GetCurrentLocation())) + " -> Nothing to do\n")
         return [], "", False, []
 
-    def _Generate_C(self, buildpath, locations):
+    def _Generate_C(self, buildpath: str, locations: []) -> (list, str, list, list or bool):
         # Generate confnodes [(Cfiles, CFLAGS)], LDFLAGS, DoCalls, extra_files
         # extra_files = [(fname,fobject), ...]
         gen_result = self.CTNGenerate_C(buildpath, locations)
@@ -305,7 +314,7 @@ class ConfigTreeNode(object):
             new_location = CTNChild.GetCurrentLocation()
             # How deep are we in the tree ?
             depth = len(new_location)
-            _LocationCFilesAndCFLAGS, _LDFLAGS, _lib, _extra_files = \
+            _LocationCFilesAndCFLAGS, _LDFLAGS, _extra_files, _lib = \
                 CTNChild._Generate_C(
                     # keep the same path
                     buildpath,
@@ -314,10 +323,11 @@ class ConfigTreeNode(object):
             # stack the result
             LocationCFilesAndCFLAGS += _LocationCFilesAndCFLAGS
             LDFLAGS += _LDFLAGS
-            extra_files += _extra_files
+            if len(_extra_files) > 0:
+                extra_files += _extra_files
             libs += _lib
             libs = list(set(libs))
-        return LocationCFilesAndCFLAGS, LDFLAGS, libs, extra_files
+        return LocationCFilesAndCFLAGS, LDFLAGS, extra_files, libs
 
     def IterChildren(self):
         for _CTNType, Children in list(self.Children.items()):
@@ -653,7 +663,7 @@ class ConfigTreeNode(object):
         # Get the base xml tree
         if self.MandatoryParams:
             try:
-                basexmlfile = open(self.ConfNodeBaseXmlFilePath(CTNName), 'r')
+                basexmlfile = open(self.ConfNodeBaseXmlFilePath(CTNName), 'r', encoding='utf-8')
                 self.BaseParams, error = _BaseParamsParser.LoadXMLString(basexmlfile.read())
                 if error is not None:
                     (fname, lnum, src) = ((ConfNodeName + " BaseParams",) + error)

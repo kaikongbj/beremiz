@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-# This file is part of beremiz.
+# This file is part of Beremiz.
 # See COPYING file for copyrights details.
 
 from lxml import etree

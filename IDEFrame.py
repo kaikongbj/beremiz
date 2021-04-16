@@ -50,7 +50,6 @@ from graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT
 from plcopen.types_enums import *
 from util.BitmapLibrary import GetBitmap
 from util.ProcessLogger import ProcessLogger
-from webviewcef import Webview
 from wxasync.src.wxasync import AsyncBind
 
 if sys.platform == 'win32':
@@ -1115,7 +1114,7 @@ class IDEFrame(wx.MDIParentFrame):
                 self.TabsOpened.DeletePage(0)
         else:
             for dummy in self.ChildWindow():
-                if not isinstance(dummy.Children[0], Webview):
+                if not isinstance(dummy.Children[0], ):
                     dummy.Close()
         self.RefreshTabCtrlEvent()
 
@@ -1435,7 +1434,7 @@ class IDEFrame(wx.MDIParentFrame):
         else:
             for idx in self.ChildWindow():
                 window = idx.Children[0]
-                if not isinstance(window, Webview) and window.HasNoModel():
+                if not isinstance(window, ) and window.HasNoModel():
                     idx.Close()
         if refresh:
             self.RefreshEditor()

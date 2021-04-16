@@ -26,6 +26,7 @@
 #include <Arduino.h>
 #include <core_debug.h>
 #endif
+#include<iec_app.h>
 #include <stdio.h>
 #include "MB_%(locstr)s.h"
 #include <string.h> /* required for memcpy() */
@@ -35,7 +36,7 @@
 #define LOG_INFO 2
 #define LOG_DEBUG 3
 void delay(u32);
-extern "C" void Log(u8 level, const char *format, ...);
+extern "C" void LogMessage(u8 level, const char *format, ...);
 int mb_master_connect(client_node_t *);
 
 int mb_master_close(client_node_t *);
@@ -116,7 +117,7 @@ int __init_%(locstr)s()
 	 */
 		if (mb_slave_and_master_init(TOTAL_TCPNODE_COUNT, TOTAL_RTUNODE_COUNT, TOTAL_ASCNODE_COUNT) < 0)
 		{
-			Log(LOG_CRITICAL, "Modbus plugin: Error starting modbus library\n");
+			LogMessage(LOG_CRITICAL, "Modbus plugin: Error starting modbus library\n");
 			// return imediately. Do NOT goto error_exit, as we did not get to
 			//  start the modbus library!
 			return -1;
@@ -142,7 +143,7 @@ int __init_%(locstr)s()
 			client_nodes[index].mb_nd = mb_master_connect(&client_nodes[index]);
 			if (client_nodes[index].mb_nd < 0)
 			{
-				Log(LOG_CRITICAL, "Modbus plugin: Error creating modbus client node %%s\n", client_nodes[index].location);
+				LogMessage(LOG_CRITICAL, "Modbus plugin: Error creating modbus client node %%s\n", client_nodes[index].location);
 				goto error_exit;
 			}
 			client_nodes[index].init_state = 1; // we have created the node
@@ -161,7 +162,7 @@ int __init_%(locstr)s()
 			server_nodes[index].mb_nd = mb_slave_init(&server_nodes[index]);
 			if (server_nodes[index].mb_nd < 0)
 			{
-				Log(LOG_CRITICAL, "Modbus plugin: Error creating modbus server node %%s\n", server_nodes[index].location);
+				LogMessage(LOG_CRITICAL, "Modbus plugin: Error creating modbus server node %%s\n", server_nodes[index].location);
 				goto error_exit;
 			}
 			server_nodes[index].init_state = 1; // we have created the node
@@ -191,7 +192,7 @@ void __publish_%(locstr)s()
 					// copy from plcv_buffer to coms_buffer
 					memcpy((void *)client_requests[index].coms_buffer /* destination */,
 						   (void *)client_requests[index].plcv_buffer /* source */,
-						   client_requests[index].count * sizeof(uint16_t) /* size in bytes */);
+						   client_requests[index].count * sizeof(u16) /* size in bytes */);
 					mb_request_unlock(&(client_requests[index]));
 				}
 			}
@@ -211,7 +212,7 @@ void __retrieve_%(locstr)s()
 					// copy from coms_buffer to plcv_buffer
 					memcpy((void *)client_requests[index].plcv_buffer /* destination */,
 						   (void *)client_requests[index].coms_buffer /* source */,
-						   client_requests[index].count * sizeof(uint16_t) /* size in bytes */);
+						   client_requests[index].count * sizeof(u16) /* size in bytes */);
 					mb_request_unlock(&(client_requests[index]));
 				}
 			}
@@ -235,7 +236,7 @@ int __cleanup_%(locstr)s()
 				delay(1100);
 				close = 0;
 				 if (close < 0)
-				Log(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus client %%s\n", client_nodes[index].location);
+				LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus client %%s\n", client_nodes[index].location);
 			}
 			res |= close;
 
@@ -246,7 +247,7 @@ int __cleanup_%(locstr)s()
 				close = mb_master_close(&client_nodes[index]);
 				if (close < 0)
 				{
-					Log(LOG_CRITICAL, "Modbus plugin: Error closing modbus client node %%s\n", client_nodes[index].location);
+					LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing modbus client node %%s\n", client_nodes[index].location);
 					// We try to shut down as much as possible, so we do not return noW!
 				}
 				client_nodes[index].mb_nd = -1;
@@ -266,7 +267,7 @@ int __cleanup_%(locstr)s()
 				close = 0;
 				close = mb_slave_close(&server_nodes[index]);
 				if (close < 0)
-				Log(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus server %%s\n", server_nodes[index].location);
+				LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus server %%s\n", server_nodes[index].location);
 		}
 		res |= close;
 
@@ -277,7 +278,7 @@ int __cleanup_%(locstr)s()
 				close = mb_slave_close(&server_nodes[index]);
 				if (close < 0)
 				{
-					Log(LOG_CRITICAL, "Modbus plugin: Error closing node for modbus server %%s (%%d)\n", server_nodes[index].location, server_nodes[index].mb_nd);
+					LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing node for modbus server %%s (%%d)\n", server_nodes[index].location, server_nodes[index].mb_nd);
 					// We try to shut down as much as possible, so we do not return noW!
 				}
 				server_nodes[index].mb_nd = -1;
@@ -291,17 +292,17 @@ int __cleanup_%(locstr)s()
 		{
 			if (mb_request_close(&(client_requests[index])))
 			{
-				Log(LOG_CRITICAL, "Modbus plugin: Error destroying request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
+				LogMessage(LOG_CRITICAL, "Modbus plugin: Error destroying request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
 				// We try to shut down as much as possible, so we do not return noW!
 				res |= -1;
 			}
 		}
 
 		/* modbus library close */
-		Log(LOG_INFO, "Shutting down modbus library...\n");
+		LogMessage(LOG_INFO, "Shutting down modbus library...\n");
 		if (mb_slave_and_master_done() < 0)
 		{
-			Log(LOG_CRITICAL, "Modbus plugin: Error shutting down modbus library\n");
+			LogMessage(LOG_CRITICAL, "Modbus plugin: Error shutting down modbus library\n");
 			res |= -1;
 		}
 

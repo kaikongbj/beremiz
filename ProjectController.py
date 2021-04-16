@@ -27,7 +27,6 @@
 Beremiz Project Controller
 """
 import asyncio
-import locale
 import logging
 import os
 import re
@@ -47,6 +46,7 @@ import wx
 
 import connectors
 import features
+import locale
 import targets
 import util.paths as paths
 from ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
@@ -1158,7 +1158,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         buildpath = self._getBuildPath()
 
-        os.system("rd /s /q %s" % buildpath)
+        for root, dirs, files in os.walk(buildpath):
+            for file in files:
+                path = os.path.join(root, file)
+                os.remove(path)
 
         # Eventually create build dir
         if not os.path.exists(buildpath):
@@ -1233,7 +1236,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # Generate C code and compilation params from liraries
         try:
-            CTNLocationCFilesAndCFLAGS, CTNLDFLAGS, Libs, CTNExtraFiles = self._Generate_C(
+            CTNLocationCFilesAndCFLAGS, CTNLDFLAGS, CTNExtraFiles, Libs = self._Generate_C(
                 buildpath,
                 self.PLCGeneratedLocatedVars)
         # except UserAddressedException as e:
