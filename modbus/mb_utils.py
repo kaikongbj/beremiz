@@ -181,11 +181,11 @@ def GetClientRequestPrinted(self, child, nodeid):
     return: None - if any definition error found
             The string that should be added on C code - if everything goes allright
     """
-    client_request_buffer = 'static uint16_t plcv_buffer%(locreqstr)s[%(count)s],com_buffer%(locreqstr)s[%(count)s];'
+    client_request_buffer = 'static u16 plcv_buffer%(locreqstr)s[%(count)s],com_buffer%(locreqstr)s[%(count)s];'
     req_init_template = '''/*request %(locreqstr)s*/
 {"%(locreqstr)s", %(nodeid)s, %(slaveid)s,{naf_rtu, {.rtu = {NULL, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}}, %(iotype)s, %(func_nr)s, %(address)s , %(count)s,
 DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* timeout */,
-(uint16_t *)plcv_buffer%(locreqstr)s, (uint16_t *)com_buffer%(locreqstr)s,NULL,1,%(coms_period)s}'''
+(u16 *)plcv_buffer%(locreqstr)s, (u16 *)com_buffer%(locreqstr)s,NULL,1,%(coms_period)s}'''
 
     timeout = int(GetCTVal(child, 8))
 

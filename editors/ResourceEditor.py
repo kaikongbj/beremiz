@@ -73,14 +73,10 @@ class ConfigurationEditor(EditorPanel):
 #                            Resource Editor class
 # -------------------------------------------------------------------------------
 
-def GetTasksTableColnames():
-    _ = NoTranslate
-    return [_("Name"), _("Triggering"), _("Single"), _("Interval"), _("Priority")]
 
 
-def GetTaskTriggeringOptions():
-    _ = NoTranslate
-    return [_("Interrupt"), _("Cyclic")]
+
+
 
 
 def SingleCellEditor(*x):
@@ -101,13 +97,17 @@ class ResourceTable(CustomTable):
     A custom wx.grid.Grid Table using user supplied data
     """
 
+    def GetTaskTriggeringOptions(self):
+        _ = NoTranslate
+        return [_("Interrupt"), _("Cyclic")]
+
     def __init__(self, parent, data, colnames):
         # The base class must be initialized *first*
         CustomTable.__init__(self, parent, data, colnames)
         self.ColAlignements = []
         self.ColSizes = []
         self.TASKTRIGGERINGOPTIONS_DICT = dict([(_(option), option)
-                                                for option in GetTaskTriggeringOptions()])
+                                                for option in self.GetTaskTriggeringOptions()])
 
     def GetColAlignements(self):
         return self.ColAlignements
@@ -182,7 +182,7 @@ class ResourceTable(CustomTable):
                     if single != "" and not CheckSingle(single, self.Parent.VariableList):
                         error = True
                 elif colname == "Triggering":
-                    editor = SelectionCellEditor(self, row, colname, list(map(_, GetTaskTriggeringOptions())))
+                    editor = SelectionCellEditor(self, row, colname, list(map(_, self.GetTaskTriggeringOptions())))
                     # editor.SetParameters(",".join(map(_, GetTaskTriggeringOptions())))
                     editor.IncRef()
                     # renderer = wx.grid.GridCellStringRenderer()
@@ -238,6 +238,10 @@ class ResourceTable(CustomTable):
 
 class ResourceEditor(EditorPanel):
     VARIABLE_PANEL_TYPE = "resource"
+
+    def GetTasksTableColnames(self):
+        _ = NoTranslate
+        return [_("Name"), _("Triggering"), _("Single"), _("Interval"), _("Priority")]
 
     def _init_Editor(self, parent):
         self.Editor = wx.Panel(parent, style=wx.SUNKEN_BORDER | wx.TAB_TRAVERSAL)
@@ -318,7 +322,7 @@ class ResourceEditor(EditorPanel):
 
         self.TasksDefaultValue = {"Name": "task0", "Triggering": "Cyclic",
                                   "Single": "", "Interval": "T#200ms", "Priority": 0}
-        self.TasksTable = ResourceTable(self, [], GetTasksTableColnames())
+        self.TasksTable = ResourceTable(self, [], self.GetTasksTableColnames())
         self.TasksTable.SetColAlignements([wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT])
         self.TasksTable.SetColSizes([200, 100, 100, 150, 100])
         self.TasksGrid.SetTable(self.TasksTable)

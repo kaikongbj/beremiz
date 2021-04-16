@@ -280,11 +280,6 @@ class Beremiz(IDEFrame):
         self.BottomNoteBook.AddPage(*self.MainTabs["LogViewer"])
         # self.BottomNoteBook.Split(self.BottomNoteBook.GetPageIndex(self.LogViewer), wx.RIGHT)
         # sel = configini().get('Version', 'updateChannel', appchannel)
-        # if sel=='alpha':
-        #     self.alpha= WebView.New(self)
-        #     self.alpha.LoadURL('file://d:/kvpac/dist/index.html')
-        #     self.MainTabs["AlphaViewer"] = (self.alpha, _("AlphaViewer"))
-        #     self.BottomNoteBook.AddPage(*self.MainTabs["AlphaViewer"])
 
         StatusToolBar = wx.ToolBar(self, -1, wx.DefaultPosition, wx.DefaultSize,
                                    wx.TB_FLAT | wx.TB_NODIVIDER | wx.NO_BORDER)
@@ -310,48 +305,7 @@ class Beremiz(IDEFrame):
         self.ProgressStatusBar.Hide()
         self.btnUpdate.Hide()
         self.SetStatusBar(self.ConnectionStatusBar)
-        # if sys.platform=='win32':
-        #     self.startUpdater(self.mpUpdater)
 
-    def startUpdater(self, mpUpdater):
-        queueCmd = aioprocessing.AioQueue()
-        queueData = aioprocessing.AioQueue()
-        self.updater = aioprocessing.AioProcess(name='updater', target=startcoUpdater, args=(queueCmd, queueData))
-        self.updater.start()
-        StartCoroutine(mpUpdater(self.updater, queueCmd, queueData), self)
-        return queueCmd, queueData
-
-    async def mpUpdater(self, mp, queueCmd, queueData):
-        self.updateCmd = queueCmd
-        self.queueData = queueData
-        while self.running:
-            try:
-                result = await queueData.coro_get(timeout=1)
-                if result['st'] == 'noupdate':
-                    self.ConnectionStatusBar.SetStatusText(result['version'], 1)
-                    sel = configini().get('Version', 'updateChannel', appchannel)
-                    queueCmd.put({'act': 'CheckForUpdates', 'arg': sel})
-                elif result['st'] == 'new':
-                    self.ConnectionStatusBar.SetStatusText('Found New Version:%s' % result['version'], 1)
-                    self.btnUpdate.Show(True)
-                elif result['st'] == 'Downing':
-                    self.btnUpdate.Show(False)
-                    self.ConnectionStatusBar.SetStatusText('Downing %s%%' % result['per'], 1)
-                elif result['st'] == 'restart':
-                    wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, wx.ID_EXIT))
-                    break
-                elif result['st'] == 'msg':
-                    self.ConnectionStatusBar.SetStatusText(result['msg'], 1)
-            except Empty as ex:
-                pass
-            except CancelledError as ex:
-                pass
-            except Exception as ex:
-                print(ex)
-                print(traceback.format_exc())
-        queueCmd.put('exit')
-        await mp.coro_join()
-        logging.info('mpUpdater Quited .')
 
     def execUpdate(self, event):
         self.updateCmd.put({'act': 'update'})

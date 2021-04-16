@@ -32,9 +32,9 @@ from plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY, LOCATION
 base_folder = os.path.split(os.path.dirname(os.path.realpath(__file__)))[0]
 base_folder = os.path.join(base_folder, "..")
 ModbusPath = os.path.join(base_folder, "Modbus")
-IEC_C = {"UINT": "uint16_t", "REAL": "float", "INT": "int16_t", "BOOL": "uint8_t", "SINT": "int8_t", "USINT": "uint8_t",
+IEC_C = {"UINT": "u16", "REAL": "float", "INT": "int16_t", "BOOL": "uint8_t", "SINT": "int8_t", "USINT": "uint8_t",
          "DINT": "int32_t", "UDINT": "uint32_t", "LREAL": "double", "LINT": "int64_t", "ULINT": "uint64_t",
-         "WORD": "uint16_t", "BYTE": "uint8_t", "LWORD": "uint64_t"}
+         "WORD": "u16", "BYTE": "uint8_t", "LWORD": "uint64_t"}
 
 
 #
@@ -254,15 +254,15 @@ class _RequestPlug(object):
                         lis = list(modbus_function_dict.keys())
                         lis.sort()
                         child["type"] = lis
-                    if child["name"] == "Baud_Rate":
+                    elif child["name"] == "Baud_Rate":
                         child["type"] = modbus_serial_baudrate_list
-                    if child["name"] == "Data_Bits":
+                    elif child["name"] == "Data_Bits":
                         child["type"] = modbus_serial_databits_list
-                    if child["name"] == "Stop_Bits":
+                    elif child["name"] == "Stop_Bits":
                         child["type"] = modbus_serial_stopbits_list
-                    if child["name"] == "Parity":
+                    elif child["name"] == "Parity":
                         child["type"] = list(modbus_serial_parity_dict.keys())
-                    if child["name"] == "endian":
+                    elif child["name"] == "endian":
                         child["type"] = ["default-1234", 'lit-4321', 'lar-2143', 'lit-3412']
         return infos
 
@@ -530,17 +530,17 @@ class _ModbusTCPserverPlug(object):
     def GetParamsAttributes(self, path=None):
         infos = ConfigTreeNode.GetParamsAttributes(self, path=path)
         for element in infos:
-            if element["name"] == "ModbusRTUslave":
+            if element["name"] == 'ModbusServerNode':
                 for child in element["children"]:
                     if child["name"] == "Baud_Rate":
                         child["type"] = modbus_serial_baudrate_list
-                    if child["name"] == "Data_Bits":
+                    elif child["name"] == "Data_Bits":
                         child["type"] = modbus_serial_databits_list
-                    if child["name"] == "Stop_Bits":
+                    elif child["name"] == "Stop_Bits":
                         child["type"] = modbus_serial_stopbits_list
-                    if child["name"] == "Parity":
+                    elif child["name"] == "Parity":
                         child["type"] = list(modbus_serial_parity_dict.keys())
-                    if child["name"] == "endian":
+                    elif child["name"] == "endian":
                         child["type"] = ["default-1234", 'lit-4321', 'lar-2143', 'lit-3412']
         return infos
 
@@ -636,11 +636,11 @@ class _ModbusRTUclientPlug(object):
                 for child in element["children"]:
                     if child["name"] == "Baud_Rate":
                         child["type"] = modbus_serial_baudrate_list
-                    if child["name"] == "Data_Bits":
+                    elif child["name"] == "Data_Bits":
                         child["type"] = modbus_serial_databits_list
-                    if child["name"] == "Stop_Bits":
+                    elif child["name"] == "Stop_Bits":
                         child["type"] = modbus_serial_stopbits_list
-                    if child["name"] == "Parity":
+                    elif child["name"] == "Parity":
                         child["type"] = list(modbus_serial_parity_dict.keys())
         return infos
 
@@ -721,13 +721,13 @@ class _ModbusRTUslavePlug(object):
                 for child in element["children"]:
                     if child["name"] == "Baud_Rate":
                         child["type"] = modbus_serial_baudrate_list
-                    if child["name"] == "Data_Bits":
+                    elif child["name"] == "Data_Bits":
                         child["type"] = modbus_serial_databits_list
-                    if child["name"] == "Stop_Bits":
+                    elif child["name"] == "Stop_Bits":
                         child["type"] = modbus_serial_stopbits_list
-                    if child["name"] == "Parity":
+                    elif child["name"] == "Parity":
                         child["type"] = list(modbus_serial_parity_dict.keys())
-                    if child["name"] == "endian":
+                    elif child["name"] == "endian":
                         child["type"] = ["default-1234", 'lit-4321', 'lar-2143', 'lit-3412']
         return infos
 
@@ -768,7 +768,7 @@ class RootClass(object):
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
       <xsd:element name="ModbusRoot">
         <xsd:complexType>
-          <xsd:attribute name="MaxRemoteTCPclients" use="optional" default="10">
+          <xsd:attribute name="MaxRemoteTCPclients" use="optional" default="1">
             <xsd:simpleType>
                 <xsd:restriction base="xsd:integer">
                     <xsd:minInclusive value="0"/>
@@ -948,7 +948,7 @@ class RootClass(object):
                     memarea = modbus_memtype_dict[function][1] + str(inx)
                     m = subchild.MemoryArea
                     Nr_of_Channels = int(m.get('Nr_of_Channels', 1))
-                    buffer += '\tuint16_t %s[%d];\n' % (memarea, Nr_of_Channels)
+                    buffer += '\tu16 %s[%d];\n' % (memarea, Nr_of_Channels)
                     start_address = int(GetCTVal(subchild, 2))
                     name = subchild.BaseParams.getName()
                     self.checkRanger(name, function[1], start_address, Nr_of_Channels)
@@ -971,9 +971,9 @@ class RootClass(object):
                                 method = {'lit-4321': "s4321", 'lar-2143': "s2143", 'lit-3412': "s3412",
                                           "default-1234": "s1234"}
                                 if endian == "default-1234" or iecvar['SIZE'] in ['X', 'B']:
-                                    loc_vars.append(
-                                        str(iecvar["IEC_TYPE"]) + " *" + str(iecvar["NAME"]) + " =(%s *) &%s[%d];" % (
-                                            str(iecvar["IEC_TYPE"]), memarea, relative_addr))
+                                    # loc_vars.append(
+                                    #     str(iecvar["IEC_TYPE"]) + " *" + str(iecvar["NAME"]) + " =(%s *) &%s[%d];" % (
+                                    #         str(iecvar["IEC_TYPE"]), memarea, relative_addr))
                                     loc_vars_list.append(str(iecvar["NAME"]))
                                     modbus_memtype_dict[function][2] = modbus_memtype_dict[function][2] + 1
                                 else:
@@ -1056,7 +1056,7 @@ class RootClass(object):
                     memarea = modbus_memtype_dict[function][1] + str(IEC_Channel) + str(inx)
                     m = subchild.MemoryArea
                     Nr_of_Channels = int(m.get('Nr_of_Channels', 1))
-                    buffer += '\tuint16_t %s[%d];\n' % (memarea, Nr_of_Channels)
+                    buffer += '\tu16 %s[%d];\n' % (memarea, Nr_of_Channels)
                     start_address = int(GetCTVal(subchild, 2))
                     name = subchild.BaseParams.getName()
                     self.checkRanger(name, function[1], start_address, Nr_of_Channels)
@@ -1126,7 +1126,7 @@ class RootClass(object):
                 for subchild in child.IECSortedChildren():
                     new_req, buf = GetClientRequestPrinted(
                         self, subchild, client_nodeid)
-                    endian = GetCTVal(child, 9)
+                    # endian = GetCTVal(child, 9)
                     if new_req is None:
                         return [], "", False, []
                     client_request_list.append(new_req)
@@ -1138,9 +1138,9 @@ class RootClass(object):
                         if relative_addr in range(int(GetCTVal(subchild, 6))):
                             if str(iecvar["NAME"]) not in loc_vars_list:
                                 # loc_vars.append("extern %s *%s;" % (IEC_C[iecvar['IEC_TYPE']], str(iecvar["NAME"])))
-                                loc_vars.append(
-                                    "uint16_t *" + str(iecvar["NAME"]) + " = &client_requests[%d].plcv_buffer[%d];" % (
-                                        client_requestid, relative_addr))
+                                # loc_vars.append(
+                                #     "u16 *" + str(iecvar["NAME"]) + " = &client_requests[%d].plcv_buffer[%d];" % (
+                                #         client_requestid, relative_addr))
                                 loc_vars_list.append(str(iecvar["NAME"]))
                     client_requestid += 1
                 tcpclient_node_count += 1

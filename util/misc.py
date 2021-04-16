@@ -25,6 +25,7 @@
 """
 Misc definitions
 """
+import locale
 import os
 from functools import reduce
 
@@ -64,5 +65,5 @@ def InstallLocalRessources(CWD):
     # Internationalization
     AddCatalog(os.path.join(CWD, "locale"))
     ## windows7环境下，执行代码报ValueError: embedded null byte时，在原代码前面加一行代码：locale.setlocale(locale.LC_ALL,'en')即可解决
-    # locale.setlocale(locale.LC_ALL, 'en_US.GBK')
-    # locale.setlocale(locale.LC_CTYPE, 'zh_CN.GBK')
+    locale.setlocale(locale.LC_ALL, 'zh_CN')
+    locale.setlocale(locale.LC_CTYPE, 'zh_CN')

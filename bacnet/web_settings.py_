@@ -26,7 +26,7 @@ import ctypes
 import json
 import os
 
-from formless import annotate, webform
+from formless import annotate
 
 import runtime.NevowServer as NS
 
@@ -140,16 +140,16 @@ def _CheckBacnetWebConfiguration(BACnetConfig):
 
     # check the port number
     if not _CheckBacnetPortnumber(BACnetConfig["port_number"]):
+        res = False
         raise annotate.ValidateError(
             {"port_number": "Invalid port number: " + str(BACnetConfig["port_number"])},
             _("BACnet configuration error:"))
-        res = False
-    
+
     if not _CheckBacnetDeviceID(BACnetConfig["device_id"]):
+        res = False
         raise annotate.ValidateError(
             {"device_id": "Invalid device ID: " + str(BACnetConfig["device_id"])},
             _("BACnet configuration error:"))
-        res = False
 
     return res
 

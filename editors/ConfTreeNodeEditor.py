@@ -32,7 +32,6 @@ from IDEFrame import TITLE, FILEMENU, PROJECTTREE, PAGETITLES
 from controls import TextCtrlAutoComplete
 from dialogs import BrowseValuesLibraryDialog, UriEditor
 from editors.EditorPanel import EditorPanel
-
 from util.BitmapLibrary import GetBitmap
 
 if wx.Platform == '__WXMSW__':
@@ -210,7 +209,7 @@ class ConfTreeNodeEditor(EditorPanel):
             if self.ConfNodeNoteBook is not None:
                 self.ConfNodeNoteBook.AddPage(editor, title)
             elif self.SHOW_BASE_PARAMS:
-                self.MainSizer.AddWindow(editor, 1, flag=wx.GROW)
+                self.MainSizer.Add(editor, 1, flag=wx.GROW)
             else:
                 self.Editor = editor
 
