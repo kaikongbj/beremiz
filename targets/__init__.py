@@ -33,18 +33,21 @@ Beremiz Targets
 - Target class may inherit from a toolchain_(toolchainname)
 - The target folder's name must match to name define in the XSD for TargetType
 """
-import sys
+import os
 from os import listdir, path
 
-import util.paths as paths
+from .Generic import Generic_target
+from .Linux import Linux_target
+from .Win32 import Win32_target
+from .Xenomai import Xenomai_target
 
-_base_path = paths.AbsDir(__file__)
-sys.path.append(_base_path)
+_base_path = os.path.dirname(__file__)
+
+t_target = {'Generic': Generic_target, 'Linux': Linux_target, 'Win32': Win32_target, 'Xenomai': Xenomai_target}
 
 
 def _GetLocalTargetClassFactory(name):
-    m = __import__(name, globals(), locals())
-    return lambda: getattr(m, name + "_target")
+    return t_target[name]
 
 
 targets = dict([(name, {"xsd": path.join(_base_path, name, "XSD"),
@@ -57,7 +60,8 @@ targets = dict([(name, {"xsd": path.join(_base_path, name, "XSD"),
                 if (path.isdir(path.join(_base_path, name)) and
                     not name.startswith("__"))])
 
-toolchains = {"gcc": path.join(_base_path, "XSD_toolchain_gcc"),               "makefile": path.join(_base_path, "XSD_toolchain_makefile")}
+toolchains = {"gcc": path.join(_base_path, "XSD_toolchain_gcc"),
+              "makefile": path.join(_base_path, "XSD_toolchain_makefile")}
 
 
 def GetBuilder(targetname):

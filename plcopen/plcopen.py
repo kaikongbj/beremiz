@@ -22,18 +22,16 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-
-
+import os
 import re
 import traceback
 from collections import OrderedDict
 
+from loguru import logger
 from lxml import etree
 
-from util import paths
-from xmlclass import *
-from xsd import XSD_NAME
+from ..xmlclass import *
+from ..xsd import XSD_NAME
 
 #: Dictionary that makes the relation between var names
 #: in plcopen and displayed values
@@ -163,6 +161,7 @@ def TextMatched(str1, str2):
     return str1 and str2 and (str1.upper() == str2.upper())
 
 
+logger.debug("load xsd=%s" % XSD_NAME)
 PLCOpenParser = GenerateParserFromXSD(XSD_NAME)
 
 
@@ -204,7 +203,7 @@ def LOAD_POU_INSTANCES_PROJECT_TEMPLATE(body_type):
 </pou>""" % locals()
 
 
-PLCOpen_v1_file = open(paths.AbsNeighbourFile(__file__, "TC6_XML_V10_B.xsd"))
+PLCOpen_v1_file = open(os.path.join(os.path.dirname(__file__), "TC6_XML_V10_B.xsd"))
 PLCOpen_v1_xml = PLCOpen_v1_file.read()
 PLCOpen_v1_file.close()
 PLCOpen_v1_xml = PLCOpen_v1_xml.replace(

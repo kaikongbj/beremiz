@@ -32,6 +32,7 @@ import wx
 import wx.lib.mixins.listctrl as listmix
 from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses
 
+service_type = '_Beremiz._tcp.local.'
 
 class AutoWidthListCtrl(wx.ListCtrl, listmix.ListCtrlAutoWidthMixin):
     def __init__(self, parent, id, name, pos=wx.DefaultPosition,
@@ -105,11 +106,11 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self._init_sizers()
         self.Fit()
 
-    def __init__(self, parent,service_type='_Beremiz._udp.local.'):
+    def __init__(self, parent, service_type=service_type):
         wx.Panel.__init__(self, parent)
 
         self.parent = parent
-        self.service_type=service_type
+        self.service_type = service_type
 
         self._init_list_ctrl()
         listmix.ColumnSorterMixin.__init__(self, 4)
@@ -197,14 +198,14 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
             svcname, scheme, host, port = \
                 list(map(lambda col: self.getColumnText(self.LatestSelection, col),
                          range(4)))
-            return ("%s:%s#%s" % (host, port, svcname)) \
+            return ("%s://%s:%s#%s" % (scheme, host, port, svcname)) \
                 if scheme[-1] == "S" \
-                else ("%s:%s" % (host, port))
+                else ("%s://%s:%s" % (scheme, host, port))
             # else:
             #     svcname = self.getColumnText(self.LatestSelection, 0)
             #     connect_type = self.getColumnText(self.LatestSelection, 1)
             #     return str("MDNS://%s" % svcname)
-        return "#"
+        return None
 
     def GetLoc(self):
         return self.GetURI()
@@ -239,7 +240,7 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         if info is None:
             return
         svcname = name.split(".")[0]
-        typename = info.properties.get("protocol", 'HTTP')
+        typename = info.properties.get(b"protocol", None).decode()
         ip = str(socket.inet_ntoa(info.addresses[0]))
         port = info.port
 

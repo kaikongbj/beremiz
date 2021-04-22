@@ -23,20 +23,19 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 import re
 from functools import reduce
 
 import wx
 import wx.stc
 
-from controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos
-from editors.EditorPanel import EditorPanel
+from .EditorPanel import EditorPanel
+from ..controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos
 # -------------------------------------------------------------------------------
 #                         Textual programs Viewer class
 # -------------------------------------------------------------------------------
-from graphics.GraphicCommons import SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
-from plcopen.structures import ST_BLOCK_START_KEYWORDS, IEC_BLOCK_START_KEYWORDS, LOCATIONDATATYPES
+from ..graphics.GraphicCommons import SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
+from ..plcopen.structures import ST_BLOCK_START_KEYWORDS, IEC_BLOCK_START_KEYWORDS, LOCATIONDATATYPES
 
 # from six.moves import range
 

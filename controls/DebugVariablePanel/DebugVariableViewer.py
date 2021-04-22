@@ -22,16 +22,11 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-
-from __future__ import absolute_import
-from __future__ import division
 from collections import OrderedDict
 from functools import reduce
 
 import wx
 from matplotlib.backends.backend_wxagg import _convert_agg_to_wx_bitmap
-
-
 
 # Viewer highlight types
 [HIGHLIGHT_NONE,

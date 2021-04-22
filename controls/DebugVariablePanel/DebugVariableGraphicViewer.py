@@ -30,29 +30,30 @@ from time import time as gettime
 import matplotlib
 import matplotlib.pyplot
 import numpy
+import wx
 from cycler import cycler
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.backends.backend_wxagg import FigureCanvasWxAgg as FigureCanvas
 from matplotlib.backends.backend_wxagg import _convert_agg_to_wx_bitmap
 from mpl_toolkits.mplot3d import Axes3D
 
-from controls.DebugVariablePanel.DebugVariableViewer import *
-from controls.DebugVariablePanel.GraphButton import GraphButton
-from editors.DebugViewer import REFRESH_PERIOD
+# Graph variable display type
+from .DebugVariableViewer import DebugVariableViewer, HIGHLIGHT_RESIZE, \
+    HIGHLIGHT_NONE, HIGHLIGHT_LEFT, HIGHLIGHT_RIGHT, HIGHLIGHT_BEFORE, HIGHLIGHT_AFTER, HIGHLIGHT
+from .GraphButton import GraphButton
+from ...editors.DebugViewer import REFRESH_PERIOD
 
 # from six.moves import range
 
-
-# Graph variable display type
 GRAPH_PARALLEL, GRAPH_ORTHOGONAL = range(2)
 
 # Canvas height
 [SIZE_MINI, SIZE_MIDDLE, SIZE_MAXI] = [0, 100, 200]
 
 CANVAS_BORDER = (30., 20.)  # Border height on at bottom and top of graph
-CANVAS_PADDING = 8.5        # Border inside graph where no label is drawn
-VALUE_LABEL_HEIGHT = 17.    # Height of variable label in graph
-AXES_LABEL_HEIGHT = 12.75   # Height of variable value in graph
+CANVAS_PADDING = 8.5  # Border inside graph where no label is drawn
+VALUE_LABEL_HEIGHT = 17.  # Height of variable label in graph
+AXES_LABEL_HEIGHT = 12.75  # Height of variable value in graph
 
 # Colors used cyclically for graph curves
 COLOR_CYCLE = ['r', 'b', 'g', 'm', 'y', 'k']

@@ -27,7 +27,7 @@
 # from __future__ import absolute_import
 import wx
 
-from plcopen.plcopen import *
+from ..plcopen.plcopen import *
 
 
 class FindInPouDialog(wx.Dialog):

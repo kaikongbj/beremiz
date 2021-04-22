@@ -23,15 +23,14 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 import wx
 import wx.grid
 import wx.lib.buttons
 
-from controls import CustomGrid, CustomTable
-from plcopen.BlockInstanceCollector import _ActionInfos
-from util.BitmapLibrary import GetBitmap
-from util.TranslationCatalogs import NoTranslate
+from ..controls import CustomGrid, CustomTable
+from ..plcopen.BlockInstanceCollector import _ActionInfos
+from ..util.BitmapLibrary import GetBitmap
+from ..util.TranslationCatalogs import NoTranslate
 
 
 # -------------------------------------------------------------------------------

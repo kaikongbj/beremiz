@@ -26,8 +26,8 @@
 # from __future__ import absolute_import
 import wx
 
-from dialogs.BlockPreviewDialog import BlockPreviewDialog
-from graphics.SFC_Objects import SFC_Transition
+from .BlockPreviewDialog import BlockPreviewDialog
+from ..graphics.SFC_Objects import SFC_Transition
 
 
 # -------------------------------------------------------------------------------

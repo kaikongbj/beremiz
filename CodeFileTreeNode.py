@@ -30,11 +30,11 @@ from copy import deepcopy
 
 from lxml import etree
 
-from ConfigTreeNode import XSDSchemaErrorMessage
-from PLCControler import UndoBuffer
-from editors.CodeFileEditor import GetSectionsText
-from plcopen.plcopen import TestTextElement
-from xmlclass import GenerateParserFromXSDstring
+from .ConfigTreeNode import XSDSchemaErrorMessage
+from .PLCControler import UndoBuffer
+from .editors.CodeFileEditor import GetSectionsText
+from .plcopen.plcopen import TestTextElement
+from .xmlclass import GenerateParserFromXSDstring
 
 CODEFILE_XSD = """<?xml version="1.0" encoding="utf-8" ?>
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
@@ -126,7 +126,7 @@ class CodeFile(object):
             except Exception as exc:
                 msg = _("Couldn't load confnode parameters {a1} :\n {a2}").format(a1=self.CTNName(), a2=str(exc))
                 self.GetCTRoot().logger.write_error(msg)
-                print(traceback.format_exc())
+                logger.debug(traceback.format_exc())
                 raise Exception
         else:
             self.CodeFile = self.CodeFileParser.CreateRoot()

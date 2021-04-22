@@ -25,8 +25,8 @@
 
 import os
 
-from CodeFileTreeNode import CodeFile
-from c_ext.CFileEditor import CFileEditor
+from .CFileEditor import CFileEditor
+from ..CodeFileTreeNode import CodeFile
 
 
 class CFile(CodeFile):

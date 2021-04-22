@@ -31,11 +31,12 @@ from asyncio.events import get_event_loop
 import wx
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 
+from Beremiz.util import ExceptionHandler
 from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
-
-sys.path.append('.')
-
-from util import paths
+from . import BeremizIDE
+from . import version
+from .util.BitmapLibrary import AddBitmapFolder
+from .util.TranslationCatalogs import AddCatalog
 
 
 class BeremizIDELauncher(object):
@@ -45,12 +46,12 @@ class BeremizIDELauncher(object):
         self.frame = None
         self.updateinfo_url = None
         self.extensions = []
-        self.app_dir = paths.AbsDir(__file__)
+        self.app_dir = os.path.dirname(__file__)
         self.projectOpen = None
         self.buildpath = None
         self.splash = None
         self.splashPath = self.Bpath("images", "splash.png")
-        self.modules = ["BeremizIDE"]
+        self.modules = [BeremizIDE]
         self.debug = os.path.exists("BEREMIZ_DEBUG")
         self.handle_exception = None
         self.test = False
@@ -137,7 +138,7 @@ class BeremizIDELauncher(object):
         self.ImportModules()
 
     def InitI18n(self):
-        from util.misc import InstallLocalRessources
+        from .util.misc import InstallLocalRessources
         InstallLocalRessources(self.app_dir)
 
     def globals(self):
@@ -149,8 +150,6 @@ class BeremizIDELauncher(object):
 
     def LoadExtensions(self):
         for extfilename in self.extensions:
-            from util.TranslationCatalogs import AddCatalog
-            from util.BitmapLibrary import AddBitmapFolder
             extension_folder = os.path.split(os.path.realpath(extfilename))[0]
             sys.path.append(extension_folder)
             AddCatalog(os.path.join(extension_folder, "locale"))
@@ -177,13 +176,11 @@ class BeremizIDELauncher(object):
 
     def ImportModules(self):
         for modname in self.modules:
-            mod = __import__(modname)
-            setattr(self, modname, mod)
+            # mod = __import__(modname)
+            setattr(self, str(modname), modname)
 
     def InstallExceptionHandler(self):
-        import version
-        import util.ExceptionHandler
-        self.handle_exception = util.ExceptionHandler.AddExceptHook(version.app_version)
+        self.handle_exception = ExceptionHandler.AddExceptHook(version.app_version)
 
     def CreateUI(self):
         self.frame = self.BeremizIDE.Beremiz(None, self.projectOpen, self.buildpath)

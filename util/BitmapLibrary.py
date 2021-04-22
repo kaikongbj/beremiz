@@ -26,10 +26,10 @@
 import os
 
 import wx
-
 # -------------------------------------------------------------------------------
 #                            Library Structures
 # -------------------------------------------------------------------------------
+from loguru import logger
 
 BitmapLibrary = {}
 BitmapFolders = []
@@ -87,6 +87,6 @@ def GetBitmap(bmp_name1, bmp_name2=None, size=None):
     if bmp is not None:
         BitmapLibrary[(bmp_name1, bmp_name2, size)] = bmp
     else:
-        print('not found %s.png with %s' % (bmp_name1, BitmapFolders))
+        logger.debug('not found %s.png with %s' % (bmp_name1, BitmapFolders))
 
     return bmp

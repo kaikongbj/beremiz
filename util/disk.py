@@ -8,7 +8,7 @@ def sh(command, print_msg=True):
         command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     result = p.stdout.read().decode('gbk')
     if print_msg:
-        print(result)
+        logger.debug(result)
     return result
 
 
@@ -28,4 +28,4 @@ def usbpath():
 
 
 if __name__ == '__main__':
-    print(usbpath())
+    logger.debug(usbpath())

@@ -27,7 +27,7 @@
 
 import wx
 
-from plcopen.structures import TestIdentifier, IEC_KEYWORDS
+from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 
 
 # -------------------------------------------------------------------------------

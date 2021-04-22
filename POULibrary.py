@@ -28,7 +28,7 @@ from weakref import ref
 
 class POULibrary(object):
     def __init__(self, CTR, LibName, TypeStack):
-        from PLCControler import PLCControler
+        from .PLCControler import PLCControler
         self.CTR = ref(CTR)
         self.LibName = LibName
         self.LibraryControler = PLCControler()

@@ -26,7 +26,7 @@
 import wx
 import wx.grid
 
-from plcopen.VariableInfoCollector import _VariableInfos
+from ..plcopen.VariableInfoCollector import _VariableInfos
 
 if wx.Platform == '__WXMSW__':
     ROW_HEIGHT = 20

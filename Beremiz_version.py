@@ -27,7 +27,6 @@ import os
 import subprocess
 import sys
 
-import util.paths as paths
 from APPVersion import appversion
 
 
@@ -46,7 +45,7 @@ def GetCommunityHelpMsg():
 
 def GetAppRevision():
     rev = None
-    app_dir = paths.AbsDir(__file__)
+    app_dir = os.path.dirname(__file__)
     try:
         pipe = subprocess.Popen(
             ["git", "pull"],
@@ -118,7 +117,7 @@ def GetAboutDialogInfo():
     )
 
     # read license file
-    path = paths.AbsDir(__file__)
+    path = os.path.dirname(__file__)
     license_path = os.path.join(path, "COPYING")
     # if os.path.exists(license_path):
     #     with open(license_path) as f:

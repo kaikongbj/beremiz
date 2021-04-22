@@ -27,7 +27,7 @@ from __future__ import absolute_import
 
 import wx
 
-from controls.VariablePanel import VariablePanel
+from ..controls.VariablePanel import VariablePanel
 
 
 class EditorPanel(wx.SplitterWindow):

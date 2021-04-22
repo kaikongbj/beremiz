@@ -25,9 +25,9 @@
 
 import os
 
-from ConfigTreeNode import ConfigTreeNode
-from modbus.mb_utils import *
-from plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY, LOCATION_VAR_OUTPUT, LOCATION_VAR_INPUT
+from .mb_utils import *
+from ..ConfigTreeNode import ConfigTreeNode
+from ..plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY, LOCATION_VAR_OUTPUT, LOCATION_VAR_INPUT
 
 base_folder = os.path.split(os.path.dirname(os.path.realpath(__file__)))[0]
 base_folder = os.path.join(base_folder, "..")

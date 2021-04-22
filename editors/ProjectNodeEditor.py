@@ -25,14 +25,13 @@
 
 import wx
 
-from controls import ProjectPropertiesPanel
-from controls.VariablePanel import VariablePanel
-from editors.ConfTreeNodeEditor import ConfTreeNodeEditor
-from plcopen.types_enums import ComputeConfigurationName
+from .ConfTreeNodeEditor import ConfTreeNodeEditor
+from ..controls import ProjectPropertiesPanel
+from ..controls.VariablePanel import VariablePanel
+from ..plcopen.types_enums import ComputeConfigurationName
 
 
 class ProjectNodeEditor(ConfTreeNodeEditor):
-
     SHOW_BASE_PARAMS = False
     ENABLE_REQUIRED = True
     CONFNODEEDITOR_TABS = [

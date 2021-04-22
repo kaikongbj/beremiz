@@ -31,19 +31,20 @@ but using Pre Shared Keys instead of Certificates
 from __future__ import absolute_import
 from __future__ import print_function
 
-import socket
 import re
+import socket
 import ssl
+
 import Pyro
 from Pyro.core import PyroURI
-from Pyro.protocol import _connect_socket, TCPConnection, PYROAdapter
 from Pyro.errors import ConnectionDeniedError, ProtocolError
+from Pyro.protocol import _connect_socket, TCPConnection, PYROAdapter
 from Pyro.util import Log
 
 try:
     import sslpsk
 except ImportError as e:
-    print(str(e))
+    logger.debug(str(e))
     sslpsk = None
 
 

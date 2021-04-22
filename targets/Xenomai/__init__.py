@@ -23,7 +23,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import locale
 
-from targets.toolchain_gcc import toolchain_gcc
+from ..toolchain_gcc import toolchain_gcc
 
 
 class Xenomai_target(toolchain_gcc):
@@ -34,7 +34,7 @@ class Xenomai_target(toolchain_gcc):
         """ Get xeno-config from target parameters """
         xeno_config = self.CTRInstance.GetTarget().getcontent().getXenoConfig()
         if xeno_config:
-            from util.ProcessLogger import ProcessLogger
+            from ...util.ProcessLogger import ProcessLogger
             output_encoding = locale.getdefaultlocale()[1]
             status, result, _err_result = ProcessLogger(self.CTRInstance.logger,
                                                         xeno_config + " --skin=native --" + flagsname,

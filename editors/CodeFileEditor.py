@@ -30,14 +30,14 @@ import wx.grid
 import wx.lib.buttons
 import wx.stc as stc
 
-from controls import CustomGrid, CustomTable
-from controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos, NAVIGATION_KEYS
-from editors.ConfTreeNodeEditor import ConfTreeNodeEditor
-from graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD
-from plcopen.plcopen import TestTextElement
-from plcopen.structures import TestIdentifier, IEC_KEYWORDS, DefaultType
-from util.BitmapLibrary import GetBitmap
-from util.TranslationCatalogs import NoTranslate
+from .ConfTreeNodeEditor import ConfTreeNodeEditor
+from ..controls import CustomGrid, CustomTable
+from ..controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos, NAVIGATION_KEYS
+from ..graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD
+from ..plcopen.plcopen import TestTextElement
+from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS, DefaultType
+from ..util.BitmapLibrary import GetBitmap
+from ..util.TranslationCatalogs import NoTranslate
 
 [STC_CODE_ERROR, STC_CODE_SEARCH_RESULT,
  STC_CODE_SECTION] = range(15, 18)

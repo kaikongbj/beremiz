@@ -33,32 +33,26 @@ import wx
 # from gnosis.xml.pickle.util import setParanoia  # pylint: disable=import-error
 from xml_marshaller.xml_marshaller import dump
 
-import canfestival_config
-import util.paths as paths
-
-base_folder = paths.AbsParentDir(__file__, 2)  # noqa
-CanFestivalPath = os.path.join(base_folder, "CanFestival-3")  # noqa
-sys.path.append(os.path.join(CanFestivalPath, "objdictgen"))  # noqa
-
-print("CanFestivalPath=%s\n" % CanFestivalPath)
-
-from ConfigTreeNode import ConfigTreeNode
-from plcopen.types_enums import \
+from ..ConfigTreeNode import ConfigTreeNode
+from ..plcopen.types_enums import \
     LOCATION_CONFNODE, \
     LOCATION_VAR_MEMORY
-from canfestival import config_utils
-from util.TranslationCatalogs import AddCatalog
+from ..util.TranslationCatalogs import AddCatalog
+
+base_folder = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))  # noqa
+CanFestivalPath = os.path.join(base_folder, "CanFestival3")  # noqa
+sys.path.append(os.path.join(CanFestivalPath, "objdictgen"))  # noqa
 
 # pylint: disable=wrong-import-position
-from nodelist import NodeList
-from nodemanager import NodeManager
-import gen_cfile
-import eds_utils
-from commondialogs import CreateNodeDialog
-from subindextable import IECTypeConversion, SizeConversion
+from CanFestival3.objdictgen.nodelist import NodeList
+from CanFestival3.objdictgen.nodemanager import NodeManager
+from CanFestival3.objdictgen import gen_cfile
+from CanFestival3.objdictgen import eds_utils
+from CanFestival3.objdictgen.commondialogs import CreateNodeDialog
+from CanFestival3.objdictgen.subindextable import IECTypeConversion, SizeConversion
+from . import config_utils
 from .SlaveEditor import SlaveEditor, MasterViewer
 from .NetworkEditor import NetworkEditor
-
 
 AddCatalog(os.path.join(CanFestivalPath, "objdictgen", "locale"))
 
@@ -616,7 +610,7 @@ class RootClass(object):
             format_dict["nodes_close"] += 'NODE_CLOSE(%s)\n    ' % (nodename)
             format_dict["nodes_stop"] += 'NODE_STOP(%s)\n    ' % (nodename)
 
-        filename = paths.AbsNeighbourFile(__file__, "cf_runtime.c")
+        filename = os.path.join(os.path.dirname(__file__), "cf_runtime.c")
         cf_main = open(filename).read() % format_dict
         cf_main_path = os.path.join(buildpath, "CF_%(locstr)s.c" % format_dict)
         f = open(cf_main_path, 'w', encoding='utf-8')

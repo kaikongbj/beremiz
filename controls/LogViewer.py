@@ -29,11 +29,10 @@ from weakref import proxy
 import numpy
 import wx
 
-from controls.CustomToolTip import CustomToolTip, TOOLTIP_WAIT_PERIOD
-from editors.DebugViewer import DebugViewer, REFRESH_PERIOD
-
-from runtime.loglevels import LogLevels, LogLevelsCount
-from util.BitmapLibrary import GetBitmap
+from .CustomToolTip import CustomToolTip, TOOLTIP_WAIT_PERIOD
+from ..editors.DebugViewer import DebugViewer, REFRESH_PERIOD
+from ..runtime.loglevels import LogLevels, LogLevelsCount
+from ..util.BitmapLibrary import GetBitmap
 
 THUMB_SIZE_RATIO = 1. / 8.
 

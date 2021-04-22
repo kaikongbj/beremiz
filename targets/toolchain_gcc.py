@@ -31,9 +31,13 @@ import locale
 import operator
 import os
 import re
+import sys
 from functools import reduce
 
-from util.ProcessLogger import ProcessLogger
+from loguru import logger
+
+logger.debug(sys.path)
+from ..util.ProcessLogger import ProcessLogger
 
 includes_re = re.compile(r'\s*#include\s*["<]([^">]*)[">].*')
 

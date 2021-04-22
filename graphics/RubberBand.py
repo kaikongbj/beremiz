@@ -27,7 +27,7 @@ from __future__ import absolute_import
 
 import wx
 
-from graphics.GraphicCommons import GetScaledEventPosition
+from .GraphicCommons import GetScaledEventPosition
 
 
 # -------------------------------------------------------------------------------

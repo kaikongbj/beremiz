@@ -26,18 +26,17 @@
 
 import os
 
-import util.paths as paths
-from POULibrary import POULibrary
-from py_ext.PythonFileCTNMixin import PythonFileCTNMixin
+from .PythonFileCTNMixin import PythonFileCTNMixin
+from ..POULibrary import POULibrary
 
 
 class PythonLibrary(POULibrary):
     def GetLibraryPath(self):
-        return paths.AbsNeighbourFile(__file__, "pous.xml")
+        return os.path.join(os.path.dirname(__file__), "pous.xml")
 
     def Generate_C(self, buildpath, varlist, IECCFLAGS):
 
-        plc_python_filepath = paths.AbsNeighbourFile(__file__, "plc_python.c")
+        plc_python_filepath = os.path.join(os.path.dirname(__file__), "plc_python.c")
         plc_python_file = open(plc_python_filepath, 'r')
         plc_python_code = plc_python_file.read()
         plc_python_file.close()

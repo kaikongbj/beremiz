@@ -23,8 +23,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import wx
 
-from editors.TextViewer import TextViewer
-from plcopen.plcopen import TestTextElement
+from .TextViewer import TextViewer
+from ..plcopen.plcopen import TestTextElement
 
 
 class IECCodeViewer(TextViewer):

@@ -35,7 +35,6 @@ from past.builtins import execfile
 import runtime
 from Beremiz_version import app_version
 from runtime import LogMessageAndException, PlcStatus
-
 from runtime.PyroServer import PyroServer
 from runtime.Stunnel import ensurePSK
 from runtime.xenomai import TryPreloadXenomai
@@ -47,12 +46,12 @@ except ImportError:
 
 
 def version():
-    print("Beremiz_service: ", app_version)
+    logger.debug("Beremiz_service: ", app_version)
 
 
 def usage():
     version()
-    print("""
+    logger.debug("""
 Usage of Beremiz PLC execution service :\n
 %s {[-n servicename] [-i IP] [-p port] [-x enabletaskbar] [-a autostart]|-h|--help} working_dir
   -n  service name (default:None, zeroconf discovery disabled)
@@ -219,7 +218,7 @@ if enablewx:
 
         havewx = True
     except ImportError:
-        print("Wx unavailable !")
+        logger.debug("Wx unavailable !")
         havewx = False
 
     if havewx:
@@ -420,7 +419,7 @@ if enabletwisted:
 
             havetwisted = True
         except ImportError:
-            print(_("Twisted unavailable."))
+            logger.debug(_("Twisted unavailable."))
             havetwisted = False
 
 pyruntimevars = {}
@@ -605,7 +604,7 @@ if havetwisted or havewx:
 
     # Wait for ui thread to be effective
     ui_thread_started.acquire()
-    print("UI thread started successfully.")
+    logger.debug("UI thread started successfully.")
 
 try:
     runtime.MainWorker.runloop(

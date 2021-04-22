@@ -29,8 +29,8 @@ import locale
 import os
 from functools import reduce
 
-from util.BitmapLibrary import AddBitmapFolder
-from util.TranslationCatalogs import AddCatalog
+from .BitmapLibrary import AddBitmapFolder
+from .TranslationCatalogs import AddCatalog
 
 
 def CheckPathPerm(path):
@@ -51,7 +51,7 @@ def GetClassImporter(classpath):
     if isinstance(classpath, str):
         def fac():
             # on-demand import, only when using class
-            mod = __import__(classpath.rsplit('.', 1)[0])
+            mod = classpath()  # __import__(classpath.rsplit('.', 1)[0])
             return reduce(getattr, classpath.split('.')[1:], mod)
         return fac
     else:

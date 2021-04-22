@@ -27,7 +27,7 @@
 # from __future__ import absolute_import
 import wx
 
-from controls.ProjectPropertiesPanel import ProjectPropertiesPanel
+from ..controls.ProjectPropertiesPanel import ProjectPropertiesPanel
 
 
 class ProjectDialog(wx.Dialog):

@@ -27,7 +27,7 @@
 Beremiz Project Controller
 """
 import asyncio
-import logging
+import locale
 import os
 import re
 import shutil
@@ -39,40 +39,36 @@ from datetime import datetime
 from distutils.dir_util import copy_tree
 from functools import reduce
 from os.path import exists
-from threading import Timer, Lock
+from threading import Lock
 from weakref import WeakKeyDictionary
 
 import wx
+from loguru import logger
 
-import connectors
-import features
-import locale
-import targets
-import util.paths as paths
-from ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
-from PLCControler import PLCControler
-from dialog.FwExport import UCopyEditor
-from dialog.Packager import PackageDialog
-from dialog.ProgEditor import ProgEditor
-from dialogs import UriEditor, IDManager
-from editors.DebugViewer import DebugViewer, REFRESH_PERIOD
-from editors.FileManagementPanel import FileManagementPanel
-from editors.IECCodeViewer import IECCodeViewer
-from editors.ProjectNodeEditor import ProjectNodeEditor
-from features import catalog, libraries, file_editors
-from plcopen.structures import IEC_KEYWORDS
-from plcopen.types_enums import ComputeConfigurationResourceName, ITEM_CONFNODE
-from runtime import PlcStatus
-from runtime.typemapping import DebugTypesSize, UnpackDebugBuffer
-from util.BitmapLibrary import GetBitmap
-from util.MiniTextControler import MiniTextControler
-from util.ProcessLogger import ProcessLogger
-from util.TranslationCatalogs import NoTranslate
-from util.misc import CheckPathPerm, GetClassImporter
 from wxasync.src.wxasync import StartCoroutine
+from . import connectors
+from . import features
+from . import targets
+from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
+from .PLCControler import PLCControler
+from .dialogs import UriEditor, IDManager
+from .editors.DebugViewer import DebugViewer, REFRESH_PERIOD
+from .editors.FileManagementPanel import FileManagementPanel
+from .editors.IECCodeViewer import IECCodeViewer
+from .editors.ProjectNodeEditor import ProjectNodeEditor
+from .plcopen.structures import IEC_KEYWORDS
+from .plcopen.types_enums import ComputeConfigurationResourceName, ITEM_CONFNODE
+from .runtime import PlcStatus
+from .runtime.typemapping import DebugTypesSize, UnpackDebugBuffer
+from .util.BitmapLibrary import GetBitmap
+from .util.MiniTextControler import MiniTextControler
+from .util.ProcessLogger import ProcessLogger
+from .util.TranslationCatalogs import NoTranslate
+from .util.misc import CheckPathPerm, GetClassImporter
 
-PLC_CONTROLER=None
+PLC_CONTROLER = None
 _ = NoTranslate
+
 
 def get_host_ip():
     try:
@@ -85,7 +81,7 @@ def get_host_ip():
     return ip
 
 
-base_folder = paths.AbsParentDir(__file__)
+base_folder = os.path.dirname(__file__)
 
 MATIEC_ERROR_MODEL = re.compile(
     r".*\.st:(\d+)-(\d+)\.\.(\d+)-(\d+): (?:error)|(?:warning) : (.*)$")
@@ -115,16 +111,17 @@ def ExtractMenuItemsFromCatalog(catalog):
 
 
 def GetAddMenuItems():
-    return ExtractMenuItemsFromCatalog(catalog)
+    return ExtractMenuItemsFromCatalog(features.catalog)
 
 
 class Iec2CSettings(object):
 
-    def __init__(self):
+    def __init__(self, controler):
         self.iec2c = None
         self.iec2c_buildopts = None
         self.ieclib_path = self.findLibPath()
         self.ieclib_c_path = self.findLibCPath()
+        self.controler = controler
 
     def findObject(self, paths, test):
         path = None
@@ -171,7 +168,7 @@ class Iec2CSettings(object):
                 lambda p: os.path.isfile(os.path.join(p, "iec_types.h")))
         return path
 
-    def findSupportedOptions(self, logger):
+    def findSupportedOptions(self):
         buildcmd = "\"%s\" -h" % (self.getCmd())
         options = ["-f", "-l", "-p"]
 
@@ -180,10 +177,11 @@ class Iec2CSettings(object):
             # Invoke compiler.
             # Output files are listed to stdout, errors to stderr
             output_encoding = locale.getdefaultlocale()[1]
-            _status, result, _err_result = ProcessLogger(logger, buildcmd,
+            _status, result, _err_result = ProcessLogger(self.controler.logger, buildcmd,
                                                          no_stdout=True,
                                                          no_stderr=True, output_encoding='utf-8').spin()
         except Exception:
+            self.controler.logger.write_error(_("Couldn't launch IEC compiler to determine compatible options.\n"))
             return buildopt
 
         for opt in options:
@@ -196,9 +194,9 @@ class Iec2CSettings(object):
             self.iec2c = self.findCmd()
         return self.iec2c
 
-    def getOptions(self, logger):
+    def getOptions(self):
         if self.iec2c_buildopts is None:
-            self.iec2c_buildopts = self.findSupportedOptions(logger)
+            self.iec2c_buildopts = self.findSupportedOptions()
         return self.iec2c_buildopts
 
     def getLibPath(self):
@@ -265,7 +263,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         ConfigTreeNode.__init__(self)
 
         if ProjectController.iec2c_cfg is None:
-            ProjectController.iec2c_cfg = Iec2CSettings()
+            ProjectController.iec2c_cfg = Iec2CSettings(self)
 
         self.MandatoryParams = None
         self._builder = None
@@ -279,12 +277,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.IECdebug_datas = {}
         self.IECdebug_force = {}
         self.IECdebug_lock = Lock()
+        self.DebugUpdatePending = False
 
         self.DebugTimer = None
         self.ResetIECProgramsAndVariables()
 
-        # In both new or load scenario, no need to save
-        self.ChangesToSave = False
         # root have no parent
         self.CTNParent = None
         # Keep track of the confnode type name
@@ -299,7 +296,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.previous_plcstate = None
         # copy StatusMethods so that it can be later customized
         self.StatusMethods = [dic.copy() for dic in self.StatusMethods]
-        PLC_CONTROLER=self
+        PLC_CONTROLER = self
+        self.DebugToken = None
+        self.debug_status = PlcStatus.Stopped
 
     def __del__(self):
         if self.DebugTimer:
@@ -309,7 +308,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def LoadLibraries(self):
         self.Libraries = []
         TypeStack = []
-        for libname, clsname, lib_enabled in libraries:
+        for libname, clsname, lib_enabled in features.libraries:
             if self.BeremizRoot.Libraries is not None:
                 enable_attr = getattr(self.BeremizRoot.Libraries,
                                       "Enable_" + libname + "_Library")
@@ -317,30 +316,22 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     lib_enabled = enable_attr
 
             if lib_enabled:
-                Lib = GetClassImporter(clsname)()(self, libname, TypeStack)
+                Lib = clsname(self, libname, TypeStack)
                 TypeStack.append(Lib.GetTypes())
                 self.Libraries.append(Lib)
 
     def SetAppFrame(self, frame, logger):
         self.AppFrame = frame
         self.logger = logger
-        self.StatusTimer = None
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Stop()
         self.DispatchDebugValuesTimer = None
 
         if frame is not None:
 
-            # Timer to pull PLC status
-            self.StatusTimer = wx.Timer(self.AppFrame, -1)
-            self.AppFrame.Bind(wx.EVT_TIMER,
-                               self.PullPLCStatusProc,
-                               self.StatusTimer)
-
             if self._connector is not None:
                 frame.LogViewer.SetLogSource(self._connector)
-                self.StatusTimer.Start(milliseconds=500, oneShot=False)
-
+                asyncio.run(self.PullPLCStatusProc())
             # Timer to dispatch debug values to consumers
             self.DispatchDebugValuesTimer = wx.Timer(self.AppFrame, -1)
             self.AppFrame.Bind(wx.EVT_TIMER,
@@ -351,8 +342,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     def ResetAppFrame(self, logger):
         if self.AppFrame is not None:
-            self.AppFrame.Unbind(wx.EVT_TIMER, self.StatusTimer)
-            self.StatusTimer = None
+            StartCoroutine(self.CloseConnector, self.AppFrame)
             self.AppFrame = None
             self.KillDebugThread()
         self.logger = logger
@@ -361,7 +351,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return "Project"
 
     def CTNTestModified(self):
-        return self.ChangesToSave or not self.ProjectIsSaved()
+        return not self.ProjectIsSaved()
 
     def CTNFullName(self):
         return ""
@@ -395,7 +385,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     def GetDefaultTargetName(self):
         if wx.Platform == '__WXMSW__':
-            return "pio"
+            return "Win32"
         else:
             return "Linux"
 
@@ -636,12 +626,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 return True
         return False
 
-    def PackageProject(self):
-        fi = self.CTNPackage()
-        fi.append(os.path.join(self.ProjectPath, 'plc.xml'))
-        fi.append(os.path.join(self.ProjectPath, 'beremiz.xml'))
-        PackageDialog(self.AppFrame, self, fi).ShowModal()
-
     def GetLibrariesTypes(self):
         self.LoadLibraries()
         return [lib.GetTypes() for lib in self.Libraries]
@@ -697,9 +681,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         for child in self.IECSortedChildren():
             children.append(child.GetVariableLocationTree())
         return children
-
-    def ConfNodePath(self):
-        return paths.AbsDir(__file__)
 
     def CTNPath(self, CTNName=None):
         return self.ProjectPath
@@ -800,7 +781,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             _("Generating SoftPLC IEC-61131 ST/IL/SFC code...\n"))
         # ask PLCOpenEditor controller to write ST/IL/SFC code file
         _program, errors, warnings = self.GenerateProgram(
-            self._getIECgeneratedcodepath(), self.logger)
+            self._getIECgeneratedcodepath())
         if len(warnings) > 0:
             self.logger.write_warning(
                 _("Warnings in ST/IL/SFC code generator :\n"))
@@ -839,7 +820,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         buildpath = self._getBuildPath()
         buildcmd = "\"%s\" %s -I \"%s\" -T \"%s\" \"%s\"" % (
             self.iec2c_cfg.getCmd(),
-            self.iec2c_cfg.getOptions(self.logger),
+            self.iec2c_cfg.getOptions(),
             iec2c_libpath,
             buildpath,
             self._getIECcodepath())
@@ -852,7 +833,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                                                        no_stdout=True,
                                                        no_stderr=True, output_encoding='utf-8').spin()
         except Exception as e:
-            print(traceback.format_exc())
+            logger.debug(traceback.print_exc())
             self.logger.write_error(buildcmd + "\n")
             self.logger.write_error(repr(e) + "\n")
             return False
@@ -980,6 +961,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self._ProgramList is None or self._VariablesList is None:
             try:
                 csvfile = os.path.join(self._getBuildPath(), "VARIABLES.csv")
+                if not exists(csvfile): return
                 # describes CSV columns
                 ProgramsListAttributeName = ["num", "C_path", "type"]
                 VariablesListAttributeName = [
@@ -1031,7 +1013,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                         attrs["C_path"] = '__'.join(parts)
                         if attrs["vartype"] == "FB":
                             config_FBs[tuple(parts)] = attrs["C_path"]
-                    if attrs["vartype"] not in ["FB", "EXT","TEMP"] and attrs["type"] in DebugTypesSize:
+                    if attrs["vartype"] not in ["FB", "EXT", "TEMP"] and attrs["type"] in DebugTypesSize:
                         # Push this dictionnary into result.
                         self._DbgVariablesList.append(attrs)
                         # Fill in IEC<->C translation dicts
@@ -1203,7 +1185,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         except Exception as ex:
             builder.ResetBinaryMD5()
             self.logger.write_error(str(ex))
-            print(traceback.format_exc())
+            logger.debug(traceback.print_exc())
             self._builder = None
             return False
 
@@ -1231,7 +1213,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         except Exception as e:
             self.logger.write_error(
                 _("Runtime library extensions C code generation failed !\n"))
-            print(traceback.format_exc())
+            logger.debug(traceback.print_exc())
             return False
 
         # Generate C code and compilation params from liraries
@@ -1246,7 +1228,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.logger.write_error(
                 _("Runtime IO extensions C code generation failed !\n"))
             self.logger.write_error(str(ex))
-            print(traceback.format_exc())
+            logger.debug(traceback.print_exc())
             return False
 
         self.LocationCFilesAndCFLAGS = LibCFilesAndCFLAGS + CTNLocationCFilesAndCFLAGS
@@ -1389,21 +1371,21 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return self._IECRawCodeView
 
         elif name == "Project Files":
-            # if self._ProjectFilesView is None:
-            win = wx.MDIChildFrame(self.AppFrame, -1, name)
-            self._ProjectFilesView = FileManagementPanel(win, self, name, self._getProjectFilesPath(), True)
-            win.Bind(wx.EVT_CLOSE, self._ProjectFilesView.onClose)
+            if self._ProjectFilesView is None:
+                win = wx.MDIChildFrame(self.AppFrame, -1, name)
+                self._ProjectFilesView = FileManagementPanel(win, self, name, self._getProjectFilesPath(), True)
+                win.Bind(wx.EVT_CLOSE, self._ProjectFilesView.onClose)
 
-            extensions = []
-            for extension, _name, _editor in file_editors:
-                if extension not in extensions:
-                    extensions.append(extension)
-            self._ProjectFilesView.SetEditableFileExtensions(extensions)
+                extensions = []
+                for extension, _name, _editor in features.file_editors:
+                    if extension not in extensions:
+                        extensions.append(extension)
+                self._ProjectFilesView.SetEditableFileExtensions(extensions)
 
-            # if self._ProjectFilesView is not None:
-            self.AppFrame.EditProjectElement(self._ProjectFilesView, name)
-            win.Maximize()
-            win.Show(True)
+            if self._ProjectFilesView is not None:
+                self.AppFrame.EditProjectElement(self._ProjectFilesView, name)
+                win.Maximize()
+                win.Show(True)
 
             return self._ProjectFilesView
 
@@ -1414,7 +1396,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     file_extension = os.path.splitext(filepath)[1]
 
                     editors = dict([(edit_name, edit_class)
-                                    for extension, edit_name, edit_class in file_editors
+                                    for extension, edit_name, edit_class in features.file_editors
                                     if extension == file_extension])
 
                     if editor_name == "":
@@ -1507,7 +1489,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         self.EnableMethod("_Clean", os.path.exists(self._getBuildPath()))
         self.ShowMethod("_showIECcode", os.path.isfile(self._getIECcodepath()))
-        if self.AppFrame is not None and not await self.coUpdateMethodsFromPLCStatus():
+        if self.AppFrame is not None and not await self.UpdateMethodsFromPLCStatus():
             self.AppFrame.RefreshStatusToolBar()
 
     def UpdateButtons(self):
@@ -1538,7 +1520,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
         PlcStatus.Stopped: {"_Run": True,
                             "_Transfer": True,
                             "_Connect": False,
-                            "_Disconnect": True, '_Program': False
+                            "_Disconnect": True,
+                            "_Repair": True, '_Program': False
                             },
         PlcStatus.Empty: {"_Transfer": True,
                           "_Connect": False,
@@ -1550,10 +1533,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         PlcStatus.Disconnected: {'_Program': True},
     }
 
-    def UpdateMethodsFromPLCStatus(self):
-        StartCoroutine(self.coUpdateMethodsFromPLCStatus, self.AppFrame)
-
-    async def coUpdateMethodsFromPLCStatus(self):
+    async def UpdateMethodsFromPLCStatus(self):
         updated = False
         status = PlcStatus.Disconnected
         if self._connector is not None:
@@ -1562,83 +1542,81 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if PLCstatus is not None:
                 status, log_count = PLCstatus
                 await self.UpdatePLCLog(log_count)
-        if status is None:
-            await self._SetConnector(None, False)
+        if status == PlcStatus.Disconnected:
+            await self.CloseConnector(False)
             status = PlcStatus.Disconnected
         if self.previous_plcstate != status:
-            for args in {
-                "Started": [("_Run", False),
-                            ("_Stop", True)],
-                "Stopped": [("_Run", True),
-                            ("_Stop", False)],
-                "Empty": [("_Run", False),
-                          ("_Stop", False)],
-                "Broken": [],
-                "Disconnected": [("_Run", False),
-                                 ("_Stop", False),
-                                 ("_Transfer", False),
-                                 ("_Connect", True),
-                                 ("_Disconnect", False)],
-            }.get(status, []):
-                self.ShowMethod(*args)
+            allmethods = self.DefaultMethods.copy()
+            allmethods.update(
+                self.MethodsFromStatus.get(status, {}))
+            for method, active in allmethods.items():
+                self.ShowMethod(method, active)
             self.previous_plcstate = status
             if self.AppFrame is not None:
                 updated = True
                 self.AppFrame.RefreshStatusToolBar()
-                if status == "Disconnected":
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(self.GetTextStatus(status), 3)
+                if status == PlcStatus.Disconnected:
+                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(status), 3)
                     self.AppFrame.ConnectionStatusBar.SetStatusText('', 4)
                 else:
                     self.AppFrame.ConnectionStatusBar.SetStatusText(
                         _("Connected to URI: %s") % self.BeremizRoot.getURI_location().strip(), 3)
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(self.GetTextStatus(status), 4)
+                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(status), 4)
         return updated
-
-    def GetTextStatus(self, status):
-        msgs = {
-            "Started": _("Started"),
-            "Stopped": _("Stopped"),
-            "Empty": _("Empty"),
-            "Broken": _("Broken"),
-            "Disconnected": _("Disconnected")
-        }
-        return msgs.get(status, status)
 
     def ShowPLCProgress(self, status="", progress=0):
         '''状态栏进度条操作'''
         self.AppFrame.ProgressStatusBar.Show()
-        self.AppFrame.ConnectionStatusBar.SetStatusText(self.GetTextStatus(status), 3)
+        self.AppFrame.ConnectionStatusBar.SetStatusText(_(status), 3)
         self.AppFrame.ProgressStatusBar.SetValue(progress)
 
-    def HidePLCProgress(self):
+    async def HidePLCProgress(self):
         # clear previous_plcstate to restore status
         # in UpdateMethodsFromPLCStatus()
         self.previous_plcstate = ""
         self.AppFrame.ProgressStatusBar.Hide()
-        self.UpdateMethodsFromPLCStatus()
+        await self.UpdateMethodsFromPLCStatus()
 
-    def PullPLCStatusProc(self, event):
-        StartCoroutine(self.coPullPLCStatusProc, self.AppFrame)
-
-    async def coPullPLCStatusProc(self):
-        await self.coUpdateMethodsFromPLCStatus()
-        if self._connector and self.StatusTimer:
-            self.StatusTimer.Start(milliseconds=1000, oneShot=True)
+    async def PullPLCStatusProc(self):
+        while self._connector:
+            await self.UpdateMethodsFromPLCStatus()
+            await asyncio.sleep(1)
 
     async def SnapshotAndResetDebugValuesBuffers(self):
+        debug_status = PlcStatus.Disconnected
+        if self._connector is not None and self.DebugToken is not None:
+            debug_status, Traces = self._connector.GetTraceVariables(self.DebugToken)
+            # print [dict.keys() for IECPath, (dict, log, status, fvalue) in
+            # self.IECdebug_datas.items()]
+            if debug_status == PlcStatus.Started:
+                if len(Traces) > 0:
+                    for debug_tick, debug_buff in Traces:
+                        debug_vars = UnpackDebugBuffer(
+                            debug_buff, self.TracedIECTypes)
+                        if debug_vars is not None and len(debug_vars) == len(self.TracedIECPath):
+                            for IECPath, values_buffer, value in zip(
+                                    self.TracedIECPath,
+                                    self.DebugValuesBuffers,
+                                    debug_vars):
+                                IECdebug_data = self.IECdebug_datas.get(
+                                    IECPath, None)
+                                if IECdebug_data is not None and value is not None:
+                                    forced = (IECdebug_data[2] == "Forced") \
+                                             and (value is not None) and \
+                                             (IECdebug_data[3] is not None)
+
+                                    if not IECdebug_data[4] and len(values_buffer) > 0:
+                                        values_buffer[-1] = (value, forced)
+                                    else:
+                                        values_buffer.append((value, forced))
+                            self.DebugTicks.append(debug_tick)
+
         buffers, self.DebugValuesBuffers = (self.DebugValuesBuffers,
                                             [list() for dummy in range(len(self.TracedIECPath))])
         ticks, self.DebugTicks = self.DebugTicks, []
-        return ticks, buffers
+        return debug_status, ticks, buffers
 
-    def RegisterDebugVarToConnector(self):
-        self.DebugTimer = None
-        if self.AppFrame:
-            StartCoroutine(self.coRegisterDebugVarToConnector, self.AppFrame)
-        if not self.DebugThread:
-            StartCoroutine(self._connect_debug, self.AppFrame)
-
-    async def coRegisterDebugVarToConnector(self):
+    async def RegisterDebugVarToConnector(self):
         '''添加监控变量'''
         Idxs = []
         self.TracedIECPath = []
@@ -1683,6 +1661,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
             await self.SnapshotAndResetDebugValuesBuffers()
             self.IECdebug_lock.release()
+        self.DebugUpdatePending = False
 
     async def coRegisterForceVarToConnector(self):
         '''添加强制变量'''
@@ -1718,19 +1697,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def IsPLCStarted(self):
         return self.previous_plcstate == PlcStatus.Started
 
-    def ReArmDebugRegisterTimer(self):
-        if self.DebugTimer is not None:
-            self.DebugTimer.cancel()
-
-        # Prevent to call RegisterDebugVarToConnector when PLC is not started
-        # If an output location var is forced it's leads to segmentation fault in runtime
-        # Links between PLC located variables and real variables are not ready
-        if self.IsPLCStarted():
-            # Timer to prevent rapid-fire when registering many variables
-            # use wx.CallAfter use keep using same thread. TODO : use wx.Timer instead
-            self.DebugTimer = Timer(0.5, wx.CallAfter, args=[self.RegisterDebugVarToConnector])
-            # Rearm anti-rapid-fire timer
-            self.DebugTimer.start()
+    def AppendDebugUpdate(self):
+        if not self.DebugUpdatePending:
+            StartCoroutine(self.RegisterDebugVarToConnector, self.AppFrame)
+            self.DebugUpdatePending = True
 
     def GetDebugIECVariableType(self, IECPath):
         _Idx, IEC_Type = self._IECPathToIdx.get(IECPath, (None, None))
@@ -1774,7 +1744,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         self.IECdebug_lock.release()
 
-        self.ReArmDebugRegisterTimer()
+        self.AppendDebugUpdate()
 
         return IECdebug_data[1]
 
@@ -1792,14 +1762,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     False)
         self.IECdebug_lock.release()
 
-        self.ReArmDebugRegisterTimer()
+        self.AppendDebugUpdate()
 
     def UnsubscribeAllDebugIECVariable(self):
         self.IECdebug_lock.acquire()
         self.IECdebug_datas = {}
         self.IECdebug_lock.release()
 
-        self.ReArmDebugRegisterTimer()
+        self.AppendDebugUpdate()
 
     def ForceDebugIECVariable(self, IECPath, fvalue):
         if IECPath not in self.IECdebug_datas:
@@ -1821,7 +1791,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
 
-    def ReleaseDebugIECVariable(self, IECPath):
+    def nouseReleaseDebugIECVariable(self, IECPath):
         if IECPath not in self.IECdebug_datas:
             return
 
@@ -1839,7 +1809,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         self.IECdebug_lock.release()
 
-        StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
+        self.AppendDebugUpdate()
 
     def CallWeakcallables(self, IECPath, function_name, *cargs):
         data_tuple = self.IECdebug_datas.get(IECPath, None)
@@ -1867,7 +1837,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         This thread waid PLC debug data, and dispatch them to subscribers
         """
         self.logger.write(_("Debugger ready\n"))
-        await self.coRegisterDebugVarToConnector()
+        await self.RegisterDebugVarToConnector()
         self.debug_break = False
         debug_getvar_retry = 0
         while self.DebugThread and (not self.debug_break) and (self._connector is not None):
@@ -1948,14 +1918,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.previous_plcstate = None
         if self.AppFrame:
             self.AppFrame.ResetGraphicViewers()
+        self.debug_status = PlcStatus.Started
+        await self.RegisterDebugVarToConnector()
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Start(
                 int(REFRESH_PERIOD * 1000), oneShot=True)
-        if self.DebugThread is None:
-            # self.DebugThread = Thread(target=self.DebugThreadProc, name='DebugThreadProc')
-            # self.DebugThread.start()
-            self.DebugThread = True
-            StartCoroutine(self.DebugThreadProc, self.AppFrame)
 
     def _Run(self):
         StartCoroutine(self._coRun, self.AppFrame)
@@ -1970,7 +1937,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             await self._connect_debug()
         else:
             self.logger.write_error(_("Couldn't start PLC !\n"))
-        wx.CallAfter(self.UpdateMethodsFromPLCStatus)
+        StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
 
     def _Stop(self):
         StartCoroutine(self._coStop, self.AppFrame)
@@ -1989,36 +1956,38 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # self.KillDebugThread()
         self.DebugThread = None
 
-        wx.CallAfter(self.UpdateMethodsFromPLCStatus)
+        StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
         return res
 
-    async def _SetConnector(self, connector, update_status=True):
-        if connector and self.uri.startswith(('SOCKET', "TCPLINK")):
-            await connector.ready()
+    async def OpenConnector(self, connector, update_status=True):
+        await connector.init()
         self._connector = connector
         if self.AppFrame is not None:
             self.AppFrame.LogViewer.SetLogSource(connector)
-        if connector is not None:
-            if self.StatusTimer is not None:
-                # Start the status Timer
-                wx.Yield()
-                self.StatusTimer.Start(milliseconds=500, oneShot=False)
-        else:
-            if self.StatusTimer is not None:
-                # Stop the status Timer
-                self.StatusTimer.Stop()
-            if self.AppFrame:
-                self.AppFrame.ResetGraphicViewers()
+        StartCoroutine(self.PullPLCStatusProc, self.AppFrame)
+
+    async def CloseConnector(self, update_status=True):
+        self._connector = None
         if update_status:
-            wx.CallAfter(self.UpdateMethodsFromPLCStatus)
+            StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
 
     def _Connect(self):
         StartCoroutine(self._coConnect, self.AppFrame)
 
     async def _coConnect(self):
+        logger.debug("_coConnect enter")
+        '''
+        连接控制器
+        1. 通过mDNS探寻网络中可连接的控制器
+        1. @todo:扫描串口上连接的控制器
+        1. @todo:连接物联网控制器
+        '''
         # don't accept re-connetion if already connected
         rte_latest = None
         self.logger.flush()
+        mdns = 'PAC'
+
+        # 获取控制器型号信息
         try:
             target = self.GetTarget().getcontent().getLocalTag()
             if target == 'pio':
@@ -2028,6 +1997,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     raise Exception
                 node = board.GetBoardFile()
                 model = node['class']
+                mdns = node.get('MDNS') or 'PAC'
                 if not model:
                     self.logger.write_error(_("PLC Board Unknown"))
                 self.rts = model.prog_boot
@@ -2037,35 +2007,28 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.logger.write_error(_("Already connected. Please disconnect\n"))
                 return
         except Exception as ex:
+            logger.debug(traceback.print_exc())
             self.logger.write_error(str(ex))
             return
 
         # Get connector uri
-        self.uri = self.BeremizRoot.getURI_location().strip()
+        # 打开局域网扫描对话框
+        self.uri = None
         # if uri is empty launch discovery dialog
-        if self.uri == "" or self.uri == "None" or self.uri.startswith("HTTP") or self.uri.startswith(
-                "SOCKET") or self.uri.startswith("TCPLINK") or self.uri.startswith("UDPLINK") or self.uri.startswith(
-            "ESPLINK"):
-            try:
-                # Launch Service Discovery dialog
-                dialog = UriEditor(self.AppFrame, self, uri=self.uri,
-                                   service_type='_' + (node.get('MDNS') or 'PAC') + '._udp.local.')
-                answer = dialog.ShowModal()
-                self.uri = str(dialog.GetURI())
-                dialog.close()
-                # dialog.Destroy()
-            except Exception as ex:
-                self.logger.write_error(_("Local service discovery failed!\n"))
-                print(traceback.format_exc())
-                self.uri = None
-
+        try:
+            # Launch Service Discovery dialog
+            dialog = UriEditor(self.AppFrame, self, uri=self.uri,
+                               service_type='_' + mdns + '._udp.local.')
+            answer = dialog.ShowModal()
+            self.uri = str(dialog.GetURI())
+            dialog.close()
+            # dialog.Destroy()
             # Nothing choosed or cancel button
             if self.uri is None or answer == wx.ID_CANCEL:
                 self.logger.write_error(_("Connection canceled!\n"))
                 return
             else:
                 self.BeremizRoot.setURI_location(self.uri)
-                self.ChangesToSave = True
                 if self._View is not None:
                     self._View.RefreshView()
                 if self.AppFrame is not None:
@@ -2073,57 +2036,71 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.AppFrame.RefreshFileMenu()
                     self.AppFrame.RefreshEditMenu()
                     self.AppFrame.RefreshPageTitles()
+        except Exception as ex:
+            self.logger.write_error(_("Local service discovery failed!\n"))
+            logger.error(traceback.format_exc())
+            self.uri = None
+            return
+
+        # 创建连接
         self.logger.write(_('Try to connect PLC ...\n'))
         # Get connector from uri
         scheme, location = self.uri.split("://")
         if scheme in ['HTTP']:
             self.ip, port = location.split(':')
         try:
-            await self._SetConnector(connectors.ConnectorFactory(self.uri, self), update_status=False)
+            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self))
         except Exception as e:
             self.logger.write_error(
                 _("Exception while connecting to '{uri}': {ex}\n").format(
                     uri=self.uri, ex=e))
-            logging.error(traceback.print_exc())
+            logger.debug(traceback.print_exc())
 
+        # 连接完成
         # Did connection success ?
         if self._connector is None:
             # Oups.
             self.logger.write_error(_("Connection failed to %s!\n") % self.uri)
         else:
-            self.ShowMethod("_Connect", False)
-            self.ShowMethod("_Disconnect", True)
-            self.ShowMethod("_Transfer", True)
+            await self.CompareLocalAndRemotePLC()
             # Init with actual PLC status and print it
-            await self.coUpdateMethodsFromPLCStatus()
-            if self.previous_plcstate in ["Started", "Stopped", "Empty","Error"]:
+            await self.UpdateMethodsFromPLCStatus()
+            if self.previous_plcstate in [PlcStatus.Started, PlcStatus.Stopped, PlcStatus.Empty, PlcStatus.Error]:
                 try:
+                    ## 固件信息显示
                     ver = await self._connector.GetRteVer()
                     rte = "%d.%d.%d" % (int.from_bytes(ver[4:7], "little"), int.from_bytes(ver[8:11], "little"),
                                         int.from_bytes(ver[12:15], "little"))
                     self.logger.write(_('Firmware sn:%X , Version:%s') % (int.from_bytes(ver[0:3], "little"), rte))
                     if rte_latest and rte_latest > rte:
                         self.logger.write("固件最新版本是%s,请更新固件" % rte_latest)
-                    if await self.CompareLocalAndRemotePLC() and self.GetIECProgramsAndVariables():
+
+                    ##进入调试状态
+                    if self.DebugAvailable() and self.GetIECProgramsAndVariables():
                         await self._connect_debug()
                     else:
                         self.logger.write_warning(
                             _("Debug does not match PLC - stop/transfert/start to re-enable\n"))
-                    self.StatusTimer.Start(milliseconds=1000, oneShot=True)
                 except Exception as ex:
                     self._connector = None
                     self.logger.write_error(
                         _("Connection failed to {uri}! state={state} .\n").format(uri=self.uri, state=str(ex)))
+                    logger.debug(traceback.print_exc())
             else:
                 self._connector = None
-                self.logger.write_error(_("Connection failed to {uri}! state={state} .\n").format(uri=self.uri, state=self.previous_plcstate))
+                self.logger.write_error(_("Connection failed to {uri}! state={state} .\n").format(uri=self.uri,
+                                                                                                  state=self.previous_plcstate))
 
     async def CompareLocalAndRemotePLC(self):
+        '''通过MD5比较应用是否匹配'''
         if self._connector is None:
             self.logger.write_error(_("Not connecte PLC.\n"))
-
             return False
-        MD5 = self.GetLastBuildMD5()
+        builder = self.GetBuilder()
+        if builder is None:
+            self.logger.write_error(_("Not get builder.\n"))
+            return
+        MD5 = builder.GetBinaryMD5()
         # Check remote PLC PLC correspondance to that md5
         if MD5 is not None:
             rmd5 = await self._connector.MatchMD5(MD5)
@@ -2141,20 +2118,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         StartCoroutine(self._coDisconnect, self.AppFrame)
 
     async def _coDisconnect(self):
-        await self._SetConnector(None)
-
-    def _Program(self):
-        StartCoroutine(self._coProgram, self.AppFrame)
-
-    async def _coProgram(self):
-        dialog = ProgEditor(self.AppFrame, self)
-        dialog.ShowModal()
-        dialog.close()
-        # dialog.Destroy()
-
-    def UCopy(self):
-        dialog = UCopyEditor(self.AppFrame, self)
-        dialog.ShowModal()
+        if self._connector:
+            await self._connector.close_async()
+        await self.CloseConnector()
 
     def _Transfer(self):
         self.logger.write("Transfer PLC...\n")
@@ -2163,7 +2129,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
     async def _coTransfer(self):
         self.KillDebugThread()
         self.DispatchDebugValuesTimer.Stop()
-        self.StatusTimer.Stop()
         if self.IsPLCStarted():
             dialog = wx.MessageDialog(
                 self.AppFrame,
@@ -2178,7 +2143,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return False
 
         # recover md5 from last build
-        MD5 = self.GetLastBuildMD5()
+        MD5 = builder.GetBinaryMD5()
 
         # Check if md5 file is empty : ask user to build PLC
         if MD5 is None:
@@ -2220,7 +2185,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                         self.AppFrame.CloseObsoleteDebugTabs()
                         self.AppFrame.RefreshPouInstanceVariablesPanel()
                         self.AppFrame.LogViewer.ResetLogCounters()
-                        self.StatusTimer.Start()
                         self.logger.write(_("PLC installed successfully.\n"))
                     else:
                         self.logger.write_error(_("Missing debug data\n"))
@@ -2228,7 +2192,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.logger.write_error(_("PLC couldn't be installed\n"))
         elif target == "pio":
             # self._Disconnect()
-            self.HidePLCProgress()
+            await self.HidePLCProgress()
             self.previous_plcstate = "Broken"
             try:
                 pbin = builder.GetBinaryPath()
@@ -2275,8 +2239,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.AppFrame.CloseObsoleteDebugTabs()
                     self.AppFrame.RefreshPouInstanceVariablesPanel()
                     self.AppFrame.LogViewer.ResetLogCounters()
-                    await  self._connector.restartPLC()
-                    await self._coDisconnect()
+                    await  self._connector.LoadPLC()
                     self.logger.write(_("PLC installed successfully.\n"))
                 else:
                     self.logger.write_error(_("PLC installed Failed.\n"))
@@ -2284,12 +2247,25 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 #     self.logger.write_error(_("PLC couldn't be installed\n"))
 
             except Exception as e:
+                logger.debug(traceback.print_exc())
                 self.logger.write_error(
                     _("Exception while put file to '{uri}': {ex}\n").format(
                         uri=self.uri, ex=e))
 
-        wx.CallAfter(self.UpdateMethodsFromPLCStatus)
+        StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
+
         self.logger.write("end.\n")
+
+    def _Repair(self):
+        dialog = wx.MessageDialog(
+            self.AppFrame,
+            _('Delete target PLC application?'),
+            _('Repair'),
+            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION)
+        answer = dialog.ShowModal()
+        dialog.Destroy()
+        if answer == wx.ID_YES:
+            self._connector.RepairPLC()
 
     StatusMethods = [
         {
@@ -2339,6 +2315,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
             "method": "_Disconnect",
             "shown": False,
         }, {
+            "bitmap": "Repair",
+            "name": _("Repair"),
+            "tooltip": _("Repair broken PLC"),
+            "method": "_Repair",
+            "shown": False,
+        },
+        {
             "bitmap": "flash",
             "name": _("Program"),
             "tooltip": _("Program PLC with Serial"),
@@ -2352,6 +2335,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
             "method": "UCopy",
             "shown": True,
         }, {
+            "bitmap": "IDManager",
+            "name": _("ID Manager"),
+            "tooltip": _("Manage secure connection identities"),
+            "method": "_showIDManager",
+        },
+        {
             "bitmap": "ShowIECcode",
             "name": _("Show code"),
             "tooltip": _("Show IEC code generated by PLCGenerator"),
@@ -2361,12 +2350,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
     ]
 
     ConfNodeMethods = [
-        # {
-        #     "bitmap": "editIECrawcode",
-        #     "name": _("Raw IEC code"),
-        #     "tooltip": _("Edit raw IEC code added to code generated by PLCGenerator"),
-        #     "method": "_editIECrawcode"
-        # },
+        {
+            "bitmap": "editIECrawcode",
+            "name": _("Raw IEC code"),
+            "tooltip": _("Edit raw IEC code added to code generated by PLCGenerator"),
+            "method": "_editIECrawcode"
+        },
         {
             "bitmap": "ManageFolder",
             "name": _("Project Files"),
@@ -2393,5 +2382,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         for d in self.StatusMethods:
             if d["method"] == method and d.get("enabled", True) and d.get("shown", True):
                 getattr(self, method)()
+
+
 def get_PLC_CONTROLER():
     return PLC_CONTROLER

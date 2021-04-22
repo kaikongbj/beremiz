@@ -29,10 +29,10 @@ import wx
 import wx.lib.agw.customtreectrl as CT
 import wx.lib.buttons
 
-from plcopen.types_enums import ITEM_CONFIGURATION, ITEM_RESOURCE, ITEM_TRANSITION, ITEM_ACTION, ITEM_POU, \
+from ..plcopen.types_enums import ITEM_CONFIGURATION, ITEM_RESOURCE, ITEM_TRANSITION, ITEM_ACTION, ITEM_POU, \
     ITEMS_VARIABLE, ComputePouTransitionName, ComputePouName, ComputePouActionName, ComputeConfigurationResourceName, \
     ComputeConfigurationName
-from util.BitmapLibrary import GetBitmap
+from ..util.BitmapLibrary import GetBitmap
 
 # Customize CustomTreeItem for adding icon on item right
 CT.GenericTreeItem._rightimages = []

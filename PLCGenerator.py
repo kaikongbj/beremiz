@@ -24,11 +24,11 @@
 import operator
 import traceback
 
-from plcopen import PLCOpenParser
-from plcopen.structures import *
+from .plcopen import PLCOpenParser
+from .plcopen.structures import *
 # Dictionary associating PLCOpen variable categories to the corresponding
 # IEC 61131-3 variable categories
-from plcopen.types_enums import ComputePouActionName, ComputePouTransitionName, ComputePouName, \
+from .plcopen.types_enums import ComputePouActionName, ComputePouTransitionName, ComputePouName, \
     ComputeConfigurationName, ComputeConfigurationResourceName, ComputeDataTypeName
 
 varTypeNames = {"localVars": "VAR", "tempVars": "VAR_TEMP", "inputVars": "VAR_INPUT",
@@ -1379,7 +1379,7 @@ class PouProgramGenerator(object):
                 try:
                     paths.append(str(self.GenerateBlock(next, block_infos, body, connection, order, to_inout)))
                 except ValueError as e:
-                    print(traceback.print_exc())
+                    logger.debug(traceback.print_exc())
                     raise PLCGenException(str(e))
             elif isinstance(next, ContinuationClass):
                 name = next.getname()

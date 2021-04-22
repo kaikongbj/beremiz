@@ -27,8 +27,8 @@
 # from __future__ import absolute_import
 import wx
 
-from plcopen.structures import TestIdentifier, IEC_KEYWORDS
-from util.TranslationCatalogs import NoTranslate
+from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
+from ..util.TranslationCatalogs import NoTranslate
 
 
 def GetActionLanguages():

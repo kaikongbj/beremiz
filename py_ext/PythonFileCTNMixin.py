@@ -24,18 +24,15 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 import os
 import re
 
-import util.paths as paths
-from CodeFileTreeNode import CodeFile
-from py_ext.PythonEditor import PythonEditor
-from xmlclass import GenerateParserFromXSD
+from .PythonEditor import PythonEditor
+from ..CodeFileTreeNode import CodeFile
+from ..xmlclass import GenerateParserFromXSD
 
 
 class PythonFileCTNMixin(CodeFile):
-
     CODEFILE_NAME = "PyFile"
     SECTIONS_NAMES = [
         "globals",
@@ -51,7 +48,7 @@ class PythonFileCTNMixin(CodeFile):
         filepath = self.PythonFileName()
 
         if os.path.isfile(filepath):
-            PythonParser = GenerateParserFromXSD(paths.AbsNeighbourFile(__file__, "py_ext_xsd.xsd"))
+            PythonParser = GenerateParserFromXSD(os.path.join(os.path.dirname(__file__), "py_ext_xsd.xsd"))
 
             xmlfile = open(filepath, 'r')
             pythonfile_xml = xmlfile.read()

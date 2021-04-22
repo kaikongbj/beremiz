@@ -21,16 +21,19 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-
+import datetime
+import os
+import re
 from types import FunctionType
+from xml.dom import minidom
 
-from future.builtins import round
-
-from xmlclass.xmlclass import *
-
-
-# from past.builtins import long
+from .xmlclass import getIndent, SIMPLETYPE, GetToken, ATTRIBUTE, COMPLEXTYPE, ATTRIBUTESGROUP, CHOICE, \
+    ELEMENTSGROUP, ELEMENT, CONSTRAINT, TAG, ANY, ClassFactory, SYNTAXATTRIBUTE, GenerateModelNameExtraction, \
+    LANGUAGE_model, NotSupportedYet, DecomposeQualifiedName, GetAttributeValue, GenerateParser, SYNTAXELEMENT, \
+    GenerateElement, ONLY_ANNOTATION, GenerateEnumeratedExtraction, GenerateGetList, GetBoolean, NCName_model, \
+    QName_model, GenerateModelNameListExtraction, GenerateLimitExtraction, QNames_model, URI_model, GetNamespaces, \
+    GenerateIntegerExtraction, GetNormalizedString, GetHexInteger, GenerateFloatExtraction, GetDate, GetTime, \
+    Name_model, NMToken_model, GetDateTime, Names_model, NMTokens_model
 
 
 def GenerateDictFacets(facets):

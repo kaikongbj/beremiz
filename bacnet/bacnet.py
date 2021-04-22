@@ -29,9 +29,8 @@ import os
 import pickle
 from datetime import datetime
 
-from bacnet.BacnetSlaveEditor import *
-from plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY
-from util import paths
+from Beremiz.plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY
+from .BacnetSlaveEditor import *
 
 base_folder = os.path.split(
     os.path.dirname(os.path.realpath(__file__)))[0]
@@ -771,7 +770,7 @@ class RootClass(object):
         #
         # extra_files -> files that will be downloaded to the PLC!
 
-        websettingfile = open(paths.AbsNeighbourFile(__file__, "web_settings.py"), 'r')
+        websettingfile = open(os.path.join(os.path.dirname(__file__), "web_settings.py"), 'r')
         websettingcode = websettingfile.read()
         websettingfile.close()
 

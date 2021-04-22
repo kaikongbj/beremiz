@@ -24,23 +24,22 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 import wx
 from wx import Size
 
-from IDEFrame import TITLE, FILEMENU, PROJECTTREE, PAGETITLES
-from controls import TextCtrlAutoComplete
-from dialogs import BrowseValuesLibraryDialog, UriEditor
-from editors.EditorPanel import EditorPanel
-from util.BitmapLibrary import GetBitmap
+from .EditorPanel import EditorPanel
+from ..IDEFrame import TITLE, FILEMENU, PROJECTTREE, PAGETITLES
+from ..controls import TextCtrlAutoComplete
+from ..dialogs import BrowseValuesLibraryDialog, UriEditor
+from ..util.BitmapLibrary import GetBitmap
 
 if wx.Platform == '__WXMSW__':
     faces = {
         'times': 'Times New Roman',
-        'mono':  'Courier New',
-        'helv':  'Arial',
+        'mono': 'Courier New',
+        'helv': 'Arial',
         'other': 'Comic Sans MS',
-        'size':  16,
+        'size': 16,
     }
 else:
     faces = {

@@ -28,12 +28,14 @@ from collections import Counter
 
 import wx
 
-from controls.CustomGrid import CustomGrid
-from controls.CustomTable import CustomTable
-from editors.ConfTreeNodeEditor import ConfTreeNodeEditor
-from graphics.GraphicCommons import ERROR_HIGHLIGHT
+from Beremiz.controls.CellNumberEditor import NumberCellEditor
+from Beremiz.controls.CellTextEditor import TextCellEditor
+from Beremiz.controls.CustomGrid import CustomGrid
+from Beremiz.controls.CustomTable import CustomTable
+from Beremiz.editors.ConfTreeNodeEditor import ConfTreeNodeEditor
+from Beremiz.graphics.GraphicCommons import ERROR_HIGHLIGHT
 # Import some libraries on Beremiz code
-from util.BitmapLibrary import GetBitmap
+from Beremiz.util.BitmapLibrary import GetBitmap
 
 # BACnet Engineering units taken from: ASHRAE 135-2016, clause/chapter 21
 BACnetEngineeringUnits = [

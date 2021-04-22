@@ -26,12 +26,12 @@
 import wx.lib.agw.customtreectrl as CT
 import wx.lib.buttons
 
-from PLCControler import *
-from graphics.GraphicCommons import *
-from plcopen.types_enums import GetElementType
-from plcopen.types_enums import ITEM_PROJECT, ITEM_DATATYPE, ITEM_POU, ITEM_TRANSITION, ITEM_ACTION, \
+from ..PLCControler import *
+from ..graphics.GraphicCommons import *
+from ..plcopen.types_enums import GetElementType
+from ..plcopen.types_enums import ITEM_PROJECT, ITEM_DATATYPE, ITEM_POU, ITEM_TRANSITION, ITEM_ACTION, \
     ITEM_RESOURCE, ITEM_CONFIGURATION
-from util.BitmapLibrary import GetBitmap
+from ..util.BitmapLibrary import GetBitmap
 
 
 def GenerateName(infos):

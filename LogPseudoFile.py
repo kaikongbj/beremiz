@@ -5,7 +5,7 @@ from time import time as gettime
 import wx
 
 MainThread = currentThread().ident
-REFRESH_PERIOD = 0.1
+REFRESH_PERIOD = 0.2
 
 
 class LogPseudoFile(object):

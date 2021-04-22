@@ -7,7 +7,6 @@ import shutil
 import sys
 from hashlib import md5
 from optparse import OptionParser
-
 from os.path import join, basename, abspath, split, isfile, isdir
 
 from svgui.pyjs import pyjs
@@ -102,7 +101,7 @@ def copytree_exists(src, dst, symlinks=False):
         except (IOError, os.error) as why:
             errors.append((srcname, dstname, why))
     if errors:
-        print(errors)
+        logger.debug(errors)
 
 
 def check_html_file(source_file, dest_path):
@@ -174,7 +173,7 @@ def build(app_name, output, js_includes=(), debug=False, dynamic=0,
     msg = "Building '%(app_name)s' to output directory '%(output)s'" % locals()
     if debug:
         msg += " with debugging statements"
-    print(msg)
+    logger.debug(msg)
 
     # check the output directory
     if os.path.exists(output) and not os.path.isdir(output):

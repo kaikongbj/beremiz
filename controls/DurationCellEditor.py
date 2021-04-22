@@ -26,7 +26,7 @@
 import wx
 import wx.grid
 
-from dialogs.DurationEditorDialog import DurationEditorDialog
+from ..dialogs.DurationEditorDialog import DurationEditorDialog
 
 
 class DurationCellControl(wx.Control):

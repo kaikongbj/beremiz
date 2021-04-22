@@ -1,3 +1,3 @@
-from util import paths
+import os
 
-XSD_NAME = paths.AbsNeighbourFile(__file__, 'plcopen', "tc6_xml_v201.xsd")
+XSD_NAME = os.path.join(os.path.dirname(__file__), 'plcopen', "tc6_xml_v201.xsd")

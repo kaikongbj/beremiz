@@ -1,24 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-import logging
-import os
-import pickle
-import random
-import shutil
-import sys
-import tempfile
-import traceback
-from asyncio import get_event_loop
-from concurrent.futures import CancelledError
-from queue import Empty
-
-import aioprocessing
-import wx.lib.buttons
-import wx.lib.statbmp
-import wx.stc
-
-import Beremiz_version
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -41,8 +23,23 @@ import Beremiz_version
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import locale
+import os
+import pickle
+import random
+import shutil
+import sys
+import tempfile
+import traceback
+from asyncio import get_event_loop
+
+import wx.lib.buttons
+import wx.lib.statbmp
+import wx.stc
+from loguru import logger
+
 from APPVersion import appchannel
-from IDEFrame import \
+from . import Beremiz_version
+from .IDEFrame import \
     TITLE, \
     EDITORTOOLBAR, \
     FILEMENU, \
@@ -56,31 +53,29 @@ from IDEFrame import \
     AppendMenu, \
     EncodeFileSystemPath, \
     DecodeFileSystemPath, USETAB
-from LogPseudoFile import LogPseudoFile
-from ProjectController import GetAddMenuItems, MATIEC_ERROR_MODEL, ProjectController, ITEM_CONFNODE
-from connectors import ConnectorFactory
-from controls import EnhancedStatusBar as esb
-from controls.CustomStyledTextCtrl import CustomStyledTextCtrl
-from controls.LogViewer import LogViewer
-from dialogs.AboutDialog import ShowAboutDialog
-from editors.DataTypeEditor import DataTypeEditor
-from editors.EditorPanel import EditorPanel
-from editors.ResourceEditor import ConfigurationEditor, ResourceEditor
-from editors.TextViewer import TextViewer
-from editors.Viewer import Viewer
+from .LogPseudoFile import LogPseudoFile
+from .ProjectController import GetAddMenuItems, MATIEC_ERROR_MODEL, ProjectController, ITEM_CONFNODE
+from .connectors import ConnectorFactory
+from .controls import EnhancedStatusBar as esb
+from .controls.CustomStyledTextCtrl import CustomStyledTextCtrl
+from .controls.LogViewer import LogViewer
+from .dialogs.AboutDialog import ShowAboutDialog
+from .editors.DataTypeEditor import DataTypeEditor
+from .editors.EditorPanel import EditorPanel
+from .editors.ResourceEditor import ConfigurationEditor, ResourceEditor
+from .editors.TextViewer import TextViewer
+from .editors.Viewer import Viewer
 
-if sys.platform=='win32':
-    from mywork.qtbase.appUpdaterClient import startcoUpdater
-from mywork.qtbase.configini import configini
-from plcopen.types_enums import LOCATION_CONFNODE, LOCATION_MODULE, LOCATION_GROUP, LOCATION_VAR_INPUT, \
+if sys.platform == 'win32':
+    pass
+from .plcopen.types_enums import LOCATION_CONFNODE, LOCATION_MODULE, LOCATION_GROUP, LOCATION_VAR_INPUT, \
     LOCATION_VAR_OUTPUT, LOCATION_VAR_MEMORY, ITEM_RESOURCE, ITEM_PROJECT, ComputeConfigurationName
-from util import paths as paths
-from util.BitmapLibrary import GetBitmap
-from util.MiniTextControler import MiniTextControler
-from util.ProcessLogger import ProcessLogger
-from wxasync.src.wxasync import StartCoroutine, AsyncBind
+from .util.BitmapLibrary import GetBitmap
+from .util.MiniTextControler import MiniTextControler
+from .util.ProcessLogger import ProcessLogger
+from wxasync.src.wxasync import AsyncBind
 
-beremiz_dir = paths.AbsDir(__file__)
+beremiz_dir = os.path.dirname(__file__)
 '''
 @todo:工程打包
     菜单项
@@ -461,7 +456,7 @@ class Beremiz(IDEFrame):
             if self.running:
                 self.RefreshEditMenu()
         except Exception as ex:
-            print(traceback.print_exc())
+            logger.debug(traceback.print_exc())
         event.Skip()
 
     def OnLogConsoleUpdateUI(self, event):
@@ -775,7 +770,7 @@ class Beremiz(IDEFrame):
                     self.LastPanelSelected = None
             else:
                 selected = self.ActiveChild
-                if selected and isinstance(selected.Children[0], Viewer):
+                if selected:
                     panel = selected
                     window = panel.Children[0]
                 else:
@@ -791,7 +786,7 @@ class Beremiz(IDEFrame):
                     self.LastPanelSelected = panel
                     if panel is not None:
                         if not hasattr(window, 'GetConfNodeMenuItems'):
-                            print(window)
+                            logger.debug(window)
                         items = window.GetConfNodeMenuItems()
                     else:
                         items = []
@@ -799,7 +794,10 @@ class Beremiz(IDEFrame):
                         self.EditMenu.AppendSeparator()
                         self.GenerateMenuRecursive(items, self.EditMenu)
                 if panel is not None:
-                    window.RefreshConfNodeMenu(self.EditMenu)
+                    if not hasattr(window, 'RefreshConfNodeMenu'):
+                        logger.debug(window)
+                    else:
+                        window.RefreshConfNodeMenu(self.EditMenu)
                 else:
                     for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
                         item = self.EditMenu.FindItemByPosition(i)
@@ -1178,11 +1176,12 @@ class Beremiz(IDEFrame):
     def OnTest(self, event):
         for id in range(65535):
             if not id in [wx.ID_EXIT, ]:
+                logger.debug("test id:%d" % id)
                 wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, id))
         wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, wx.ID_EXIT))
 
     async def test(self):
-        prj=os.path.join(os.path.abspath(os.path.dirname(__file__)),'..','demo','progtest')
+        prj = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'demo', 'progtest'))
         self.OpenProject(prj)
         self.CTR.CallMethod('_Build')
         ConnectorFactory('LOCAL://', self.CTR)

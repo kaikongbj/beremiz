@@ -27,8 +27,8 @@ from collections import OrderedDict
 from functools import reduce
 
 from APPVersion import appchannel
-from plcopen.definitions import *
-from plcopen.plcopen import LoadProject
+from .definitions import *
+from .plcopen import LoadProject
 
 TypeHierarchy = dict(TypeHierarchy_list)
 

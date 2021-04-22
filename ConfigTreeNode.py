@@ -40,11 +40,12 @@ from functools import reduce
 from operator import add
 
 import wx
+from loguru import logger
 from lxml import etree
 
-from editors.ConfTreeNodeEditor import ConfTreeNodeEditor
-from plcopen.types_enums import LOCATION_CONFNODE
-from xmlclass import GenerateParserFromXSDstring
+from .editors.ConfTreeNodeEditor import ConfTreeNodeEditor
+from .plcopen.types_enums import LOCATION_CONFNODE
+from .xmlclass import GenerateParserFromXSDstring
 
 _BaseParamsParser = GenerateParserFromXSDstring("""<?xml version="1.0" encoding="utf-8" ?>
         <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
@@ -107,9 +108,6 @@ class ConfigTreeNode(object):
 
     def ConfNodeXmlFilePath(self, CTNName=None):
         return os.path.join(self.CTNPath(CTNName), "confnode.xml")
-
-    def ConfNodePath(self):
-        return os.path.join(self.CTNParent.ConfNodePath(), self.CTNType)
 
     def CTNPath(self, CTNName=None, project_path=None):
         if not CTNName:
@@ -673,7 +671,7 @@ class ConfigTreeNode(object):
             except Exception as exc:
                 msg = _("Couldn't load confnode base parameters {a1} :\n {a2}").format(a1=ConfNodeName, a2=str(exc))
                 self.GetCTRoot().logger.write_error(msg)
-                print(traceback.format_exc())
+                logger.debug(traceback.format_exc())
 
         # Get the xml tree
         if self.CTNParams:
@@ -690,7 +688,7 @@ class ConfigTreeNode(object):
             except Exception as exc:
                 msg = _("Couldn't load confnode parameters {a1} :\n {a2}").format(a1=ConfNodeName, a2=str(exc))
                 self.GetCTRoot().logger.write_error(msg)
-                print(traceback.format_exc())
+                logger.debug(traceback.format_exc())
 
     def LoadChildren(self):
         # Iterate over all CTNName@CTNType in confnode directory, and try to open them
@@ -704,10 +702,4 @@ class ConfigTreeNode(object):
                     msg = _("Could not add child \"{a1}\", type {a2} :\n{a3}\n").format(a1=pname, a2=ptype,
                                                                                         a3=str(exc))
                     self.GetCTRoot().logger.write_error(msg)
-                    print(traceback.format_exc())
-
-    def FatalError(self, message):
-        """ Raise an exception that will trigger error message intended to 
-            the user, but without backtrace since it is not a software error """
-
-        raise UserAddressedException(message)
+                    logger.debug(traceback.format_exc())

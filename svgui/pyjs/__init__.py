@@ -1,1 +1,1 @@
-from svgui.pyjs.pyjs import *
+from .pyjs import *

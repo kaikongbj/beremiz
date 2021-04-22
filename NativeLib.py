@@ -22,12 +22,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+import os
 
+from .POULibrary import POULibrary
 
-# from __future__ import absolute_import
-import util.paths as paths
-from POULibrary import POULibrary
 
 class NativeLibrary(POULibrary):
     def GetLibraryPath(self):
-        return paths.AbsNeighbourFile(__file__, "NativeLib.xml")
+        return os.path.join(os.path.dirname(__file__), "NativeLib.xml")

@@ -23,7 +23,7 @@ extern unsigned long long common_ticktime__;
 extern "C"{
 #endif
 #ifdef TARGET_LOGGING_DISABLE
-static inline int LogMessage(uint8_t level, char* buf, uint32_t size)
+static inline int LogMessage(uint8_t level, char* buf, u32 size)
 {
     (void)level;
     (void)buf;
@@ -32,12 +32,13 @@ static inline int LogMessage(uint8_t level, char* buf, uint32_t size)
 }
 #else
 
-int LogMessage(uint8_t level, char *buf, uint32_t size);
+int LogMessage(uint8_t level, char *buf, u32 size);
 
 #endif
 
 long AtomicCompareExchange(long *atomicvar, long compared, long exchange);
-
+void fast_input(u8 a,u8 b,u8 c,u8 d,u8 e);
+void fast_output(u8 a,u8 b,u8 c,u8 d,u8 e);
 #ifdef __cplusplus
 }
 #endif

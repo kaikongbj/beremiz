@@ -24,8 +24,7 @@
 import sys
 import traceback
 
-import runtime.ServicePublisher
-from runtime.Worker import worker
+from .Worker import worker
 
 MainWorker = worker()
 

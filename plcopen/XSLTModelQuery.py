@@ -6,15 +6,16 @@
 
 import os
 
-from XSLTransform import XSLTransform
-from plcopen.structures import StdBlckLibs
-from util import paths
+from .structures import StdBlckLibs
+from ..XSLTransform import XSLTransform
+from ..util import paths
 
 ScriptDirectory = paths.AbsDir(__file__)
 
 
 class XSLTModelQuery(XSLTransform):
     """ a class to handle XSLT queries on project and libs """
+
     def __init__(self, controller, xsltpath, ext=None):
         # arbitrary set debug to false, updated later
         self.debug = False

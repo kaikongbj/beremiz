@@ -31,11 +31,12 @@ import shutil
 import wx
 import wx.lib.buttons
 
-from controls import FolderTree
-from editors.EditorPanel import EditorPanel
-from util.BitmapLibrary import GetBitmap
+from .EditorPanel import EditorPanel
+from ..controls import FolderTree
+from ..util.BitmapLibrary import GetBitmap
 
 FILTER = _("All files (*.*)|*.*|CSV files (*.csv)|*.csv")
+
 
 class FileManagementPanel(EditorPanel):
 

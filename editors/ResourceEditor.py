@@ -29,16 +29,16 @@ import wx
 import wx.grid
 import wx.lib.buttons
 
-from controls import CustomTable, CustomGrid
-from controls.CellNumberEditor import NumberCellEditor
-from controls.DurationCellEditor import DurationCellEditor
-from controls.SelectionCellEditor import SelectionCellEditor
-from dialogs.DurationEditorDialog import IEC_TIME_MODEL
-from editors.EditorPanel import EditorPanel
-from graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
-from plcopen.structures import TestIdentifier, IEC_KEYWORDS
-from util.BitmapLibrary import GetBitmap
-from util.TranslationCatalogs import NoTranslate
+from .EditorPanel import EditorPanel
+from ..controls import CustomTable, CustomGrid
+from ..controls.CellNumberEditor import NumberCellEditor
+from ..controls.DurationCellEditor import DurationCellEditor
+from ..controls.SelectionCellEditor import SelectionCellEditor
+from ..dialogs.DurationEditorDialog import IEC_TIME_MODEL
+from ..graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
+from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
+from ..util.BitmapLibrary import GetBitmap
+from ..util.TranslationCatalogs import NoTranslate
 
 # -------------------------------------------------------------------------------
 #                          Configuration Editor class

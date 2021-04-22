@@ -27,8 +27,8 @@
 # from __future__ import absolute_import
 import wx
 
-from plcopen.plcopen import *
-from util.TranslationCatalogs import NoTranslate
+from ..plcopen.plcopen import *
+from ..util.TranslationCatalogs import NoTranslate
 
 
 # -------------------------------------------------------------------------------

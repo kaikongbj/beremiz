@@ -23,9 +23,7 @@
 
 
 import datetime
-# from __future__ import absolute_import
 import re
-from builtins import str as text
 
 import wx
 
@@ -231,7 +229,7 @@ class ForceVariableDialog(wx.Dialog):
         Returns text representation for a variable value
         @return: variable value as a string
         """
-        return text(self.ValueCtrl.GetValue())
+        return str(self.ValueCtrl.GetValue())
 
     # -----------------------------------------------
     # integer and floating point number type methods
@@ -254,7 +252,7 @@ class ForceVariableDialog(wx.Dialog):
         if value is not None:
             up = evt.GetEventType() == wx.EVT_SPIN_UP._getEvtType()
             value = value + 1 if up else value - 1
-            self.ValueCtrl.SetValue(text(value))
+            self.ValueCtrl.SetValue(str(value))
         evt.Skip()
 
     # -----------------------------------------------

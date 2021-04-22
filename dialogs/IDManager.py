@@ -2,7 +2,7 @@
 
 import wx
 
-from controls.IDBrowser import IDBrowser
+from ..controls.IDBrowser import IDBrowser
 
 
 class IDManager(wx.Dialog):

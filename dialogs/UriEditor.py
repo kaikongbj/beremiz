@@ -2,8 +2,8 @@
 
 import wx
 
-from connectors import ConnectorSchemes, EditorClassFromScheme
-from controls.DiscoveryPanel import DiscoveryPanel
+from ..connectors import ConnectorSchemes, EditorClassFromScheme
+from ..controls.DiscoveryPanel import DiscoveryPanel
 
 
 class UriEditor(wx.Dialog):
@@ -29,8 +29,9 @@ class UriEditor(wx.Dialog):
         self.Layout()
         self.Fit()
 
-    def __init__(self, parent, ctr, uri='', service_type='_KT1260._udp.local.'):
+    def __init__(self, parent, ctr, uri, service_type):
         self.ctr = ctr
+        self.service_type = service_type
         wx.Dialog.__init__(self,
                            name='UriEditor', parent=parent,
                            title=_('URI Editor'))
@@ -48,7 +49,7 @@ class UriEditor(wx.Dialog):
 
     def OnTypeChoice(self, event):
         index = event.GetSelection()
-        self._replaceSchemeEditor(event.GetString() if index > 0 else None)
+        self._replaceSchemeEditor(event.GetString() if index > 0 else None, self.service_type)
 
     def SetURI(self, uri, service_type):
         try:
@@ -69,12 +70,9 @@ class UriEditor(wx.Dialog):
             self.scheme_editor.SetLoc(loc)
 
     def GetURI(self):
-        if self.scheme is None:
-            return self.scheme_editor.GetURI()
-        else:
-            return self.scheme + "://" + self.scheme_editor.GetLoc()
+        return self.scheme_editor.GetURI()
 
-    def _replaceSchemeEditor(self, scheme, service_type='_KT1260._udp.local.'):
+    def _replaceSchemeEditor(self, scheme, service_type):
         self.scheme = scheme
 
         if self.scheme_editor is not None:
@@ -83,7 +81,7 @@ class UriEditor(wx.Dialog):
             self.scheme_editor.Destroy()
             self.scheme_editor = None
 
-        if scheme is not None and scheme not in ['HTTP', 'SOCKET', "TCPLINK", "UDPLINK", "ESPLINK"]:
+        if scheme is not None and scheme in ["PYRO", "WAMP"]:
             EditorClass = EditorClassFromScheme(scheme)
             self.scheme_editor = EditorClass(scheme, self)
         else:

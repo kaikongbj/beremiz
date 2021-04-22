@@ -42,13 +42,13 @@ class WampSession(wamp.ApplicationSession):
         global _WampSession
         _WampSession = self
         _WampSessionEvent.set()
-        print('WAMP session joined for :', self.config.extra["ID"])
+        logger.debug('WAMP session joined for :', self.config.extra["ID"])
 
     def onLeave(self, details):
         global _WampSession
         _WampSessionEvent.clear()
         _WampSession = None
-        print('WAMP session left')
+        logger.debug('WAMP session left')
 
     async def ready(self):
         while True:
@@ -60,20 +60,20 @@ class WampSession(wamp.ApplicationSession):
 PLCObjDefaults = {
     "StartPLC": False,
     "GetTraceVariables": ("Broken", None),
-    "GetPLCstatus": ("Broken", None),
+    "GetPLCstatus": (PlcStatus.Broken, None),
     "RemoteExec": (-1, "RemoteExec script failed!")
 }
 
 
-def WAMP_connector_factory(uri, confnodesroot):
+def _WAMP_connector_factory(cls, uri, confnodesroot):
     """
     WAMP://127.0.0.1:12345/path#realm#ID
     WAMPS://127.0.0.1:12345/path#realm#ID
     """
-    servicetype, location = uri.split("://")
+    scheme, location = uri.split("://")
     urlpath, realm, ID = location.split('#')
     urlprefix = {"WAMP": "ws",
-                 "WAMPS": "wss"}[servicetype]
+                 "WAMPS": "wss"}[scheme]
     url = urlprefix + "://" + urlpath
 
     def RegisterWampClient():
@@ -87,10 +87,13 @@ def WAMP_connector_factory(uri, confnodesroot):
             extra={"ID": ID})
         session_factory = wamp.ApplicationSessionFactory(
             config=component_config)
-        session_factory.session = WampSession
+        session_factory.session = cls
 
         # create a WAMP-over-WebSocket transport client factory
-        transport_factory = WampWebSocketClientFactory(session_factory, url=url, serializers=[MsgPackSerializer()], )
+        transport_factory = WampWebSocketClientFactory(
+            session_factory,
+            url=url,
+            serializers=[MsgPackSerializer()])
 
         # start the client from a Twisted endpoint
         conn = connectWS(transport_factory)
@@ -116,12 +119,12 @@ def WAMP_connector_factory(uri, confnodesroot):
                         *args, **kwargs)
                 except TransportLost:
                     confnodesroot.logger.write_error(_("Connection lost!\n"))
-                    confnodesroot._SetConnector(None)
+                    confnodesroot.CloseConnector()
                 except Exception:
                     errmess = traceback.format_exc()
                     confnodesroot.logger.write_error(errmess + "\n")
-                    print(errmess)
-                    # confnodesroot._SetConnector(None)
+                    logger.debug(errmess)
+                    # confnodesroot.CloseConnector()
             return PLCObjDefaults.get(funcname)
 
         return catcher_func
@@ -152,9 +155,8 @@ def WAMP_connector_factory(uri, confnodesroot):
 
     # TODO : GetPLCID()
     # TODO : PSK.UpdateID()
-    try:
-        return WampPLCObjectProxy()
-    except Exception:
-        confnodesroot.logger.write_error(_("WAMP connection to '%s' failed.\n") % location)
-        confnodesroot.logger.write_error(traceback.format_exc())
-        return None
+
+    return WampPLCObjectProxy
+
+
+WAMP_connector_factory = partial(_WAMP_connector_factory, WampSession)

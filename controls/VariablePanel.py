@@ -28,16 +28,16 @@ import wx
 import wx.grid
 import wx.lib.buttons
 
-from PLCControler import VARIABLE_NAME_SUFFIX_MODEL
-from controls.CustomGrid import CustomGrid
-from controls.CustomTable import CustomTable
-from controls.LocationCellEditor import LocationCellEditor
-from controls.SelectionCellEditor import SelectionCellEditor
-from graphics.GraphicCommons import ERROR_HIGHLIGHT
-from plcopen.VariableInfoCollector import _VariableInfos
-from plcopen.structures import LOCATIONDATATYPES, TestIdentifier, IEC_KEYWORDS, DefaultType
-from util.BitmapLibrary import GetBitmap
-from util.TranslationCatalogs import NoTranslate
+from .CustomGrid import CustomGrid
+from .CustomTable import CustomTable
+from .LocationCellEditor import LocationCellEditor
+from .SelectionCellEditor import SelectionCellEditor
+from ..PLCControler import VARIABLE_NAME_SUFFIX_MODEL
+from ..graphics.GraphicCommons import ERROR_HIGHLIGHT
+from ..plcopen.VariableInfoCollector import _VariableInfos
+from ..plcopen.structures import LOCATIONDATATYPES, TestIdentifier, IEC_KEYWORDS, DefaultType
+from ..util.BitmapLibrary import GetBitmap
+from ..util.TranslationCatalogs import NoTranslate
 
 # -------------------------------------------------------------------------------
 #                                 Helpers

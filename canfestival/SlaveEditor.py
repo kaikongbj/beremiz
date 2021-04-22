@@ -25,10 +25,10 @@
 from __future__ import absolute_import
 
 import wx
-from nodeeditortemplate import NodeEditorTemplate
-from subindextable import EditingPanel
 
-from editors.ConfTreeNodeEditor import ConfTreeNodeEditor
+from CanFestival3.objdictgen.nodeeditortemplate import NodeEditorTemplate
+from CanFestival3.objdictgen.subindextable import EditingPanel
+from ..editors.ConfTreeNodeEditor import ConfTreeNodeEditor
 
 [
     ID_SLAVEEDITORCONFNODEMENUNODEINFOS, ID_SLAVEEDITORCONFNODEMENUDS301PROFILE,

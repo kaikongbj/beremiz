@@ -26,11 +26,11 @@
 
 import wx
 
-from plcopen.structures import LOCATIONDATATYPES
-from plcopen.types_enums import LOCATION_VAR_INPUT, LOCATION_VAR_OUTPUT, LOCATION_VAR_MEMORY, LOCATION_CONFNODE, \
+from ..plcopen.structures import LOCATIONDATATYPES
+from ..plcopen.types_enums import LOCATION_VAR_INPUT, LOCATION_VAR_OUTPUT, LOCATION_VAR_MEMORY, LOCATION_CONFNODE, \
     LOCATION_MODULE, LOCATION_GROUP
-from util.BitmapLibrary import GetBitmap
-from util.TranslationCatalogs import NoTranslate
+from ..util.BitmapLibrary import GetBitmap
+from ..util.TranslationCatalogs import NoTranslate
 
 
 # -------------------------------------------------------------------------------

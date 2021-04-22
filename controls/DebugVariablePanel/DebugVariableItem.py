@@ -29,7 +29,7 @@ from datetime import timedelta
 
 import numpy
 
-from graphics.DebugDataConsumer import DebugDataConsumer, TYPE_TRANSLATOR
+from ...graphics.DebugDataConsumer import DebugDataConsumer, TYPE_TRANSLATOR
 
 # -------------------------------------------------------------------------------
 #                 Constant for calculate CRC for string variables

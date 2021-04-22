@@ -23,13 +23,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
 
-from __future__ import absolute_import
-from __future__ import unicode_literals
-
-import subprocess
 import os
-
-import util.paths as paths
+import subprocess
 
 
 def GetCommunityHelpMsg():
@@ -47,7 +42,7 @@ def GetCommunityHelpMsg():
 
 def GetAppRevision():
     rev = None
-    app_dir = paths.AbsDir(__file__)
+    app_dir = os.path.dirname(__file__)
     try:
         pipe = subprocess.Popen(
             ["hg", "id", "-i"],
@@ -112,7 +107,7 @@ def GetAboutDialogInfo():
     )
 
     # read license file
-    path = paths.AbsDir(__file__)
+    path = os.path.dirname(__file__)
     license_path = os.path.join(path, "COPYING")
     if os.path.exists(license_path):
         with open(license_path) as f:

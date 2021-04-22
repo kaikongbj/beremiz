@@ -25,12 +25,12 @@
 
 import hashlib
 import operator
-# from __future__ import absolute_import
 import os
 import re
 from functools import reduce
 
-from util.ProcessLogger import ProcessLogger
+_base_path = os.path.join(os.path.dirname(__file__), "..")
+from ..util.ProcessLogger import ProcessLogger
 
 includes_re = re.compile(r'\s*#include\s*["<]([^">]*)[">].*')
 

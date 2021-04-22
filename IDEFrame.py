@@ -23,34 +23,33 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 import base64
+import locale
 import logging
 import pickle
 import sys
-from os.path import exists
 
 import wx.aui
 import wx.grid
 
-import locale
-from PLCControler import *
-from controls import CustomTree, LibraryPanel, PouInstanceVariablesPanel
-from controls.DebugVariablePanel import DebugVariablePanel
-from controls.SearchResultPanel import SearchResultPanel
-from dialogs import ProjectDialog, PouDialog, PouTransitionDialog, PouActionDialog, FindInPouDialog, \
-    SearchInProjectDialog
-from editors.DataTypeEditor import DataTypeEditor
-from editors.EditorPanel import EditorPanel
-from editors.LDViewer import LD_Viewer
-from editors.ResourceEditor import ConfigurationEditor, ResourceEditor
-from editors.SFCViewer import SFC_Viewer
-from editors.TextViewer import TextViewer
-from editors.Viewer import Viewer, ZOOM_FACTORS
-# Define PLCOpenEditor controls id
-from graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT
-from plcopen.types_enums import *
-from util.BitmapLibrary import GetBitmap
-from util.ProcessLogger import ProcessLogger
 from wxasync.src.wxasync import AsyncBind
+from .PLCControler import *
+from .controls import CustomTree, LibraryPanel, PouInstanceVariablesPanel
+from .controls.DebugVariablePanel.DebugVariablePanel import DebugVariablePanel
+from .controls.SearchResultPanel import SearchResultPanel
+from .dialogs import ProjectDialog, PouDialog, PouTransitionDialog, PouActionDialog, FindInPouDialog, \
+    SearchInProjectDialog
+from .editors.DataTypeEditor import DataTypeEditor
+from .editors.EditorPanel import EditorPanel
+from .editors.LDViewer import LD_Viewer
+from .editors.ResourceEditor import ConfigurationEditor, ResourceEditor
+from .editors.SFCViewer import SFC_Viewer
+from .editors.TextViewer import TextViewer
+from .editors.Viewer import Viewer, ZOOM_FACTORS
+# Define PLCOpenEditor controls id
+from .graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT
+from .plcopen.types_enums import *
+from .util.BitmapLibrary import GetBitmap
+from .util.ProcessLogger import ProcessLogger
 
 if sys.platform == 'win32':
     USETAB = None
@@ -974,7 +973,7 @@ class IDEFrame(wx.MDIParentFrame):
             for element in elements:
                 self.RefreshFunctions[element]()
         except Exception as ex:
-            print(ex)
+            logger.debug(traceback.print_exc())
 
     def OnPageClose(self, event):
         """Callback function when AUINotebook Page closed with CloseButton
@@ -1359,8 +1358,7 @@ class IDEFrame(wx.MDIParentFrame):
                         window = selected.Children[0]
                         undo, redo = window.GetBufferState()
                     except Exception as ex:
-                        print(ex)
-                        print(traceback.format_exc())
+                        logger.debug(traceback.print_exc())
                         undo, redo = False, False
                 else:
                     undo, redo = self.Controler.GetBufferState()
@@ -1789,7 +1787,7 @@ class IDEFrame(wx.MDIParentFrame):
                             wx.CallAfter(self.PouInstanceVariablesPanel.SetPouType, tagname, instance_path)
                     wx.CallAfter(self._Refresh, FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
                 except Exception as ex:
-                    print(traceback.format_exc())
+                    logger.debug(traceback.print_exc())
 
         event.Skip()
 

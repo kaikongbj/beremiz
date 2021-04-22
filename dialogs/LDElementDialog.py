@@ -26,11 +26,11 @@
 
 import wx
 
-from dialogs.BlockPreviewDialog import BlockPreviewDialog
-from graphics.GraphicCommons import CONTACT_NORMAL, CONTACT_REVERSE, \
+from .BlockPreviewDialog import BlockPreviewDialog
+from ..graphics.GraphicCommons import CONTACT_NORMAL, CONTACT_REVERSE, \
     CONTACT_RISING, CONTACT_FALLING, COIL_NORMAL, COIL_REVERSE, COIL_SET, \
     COIL_RESET, COIL_RISING, COIL_FALLING
-from graphics.LD_Objects import LD_Contact, LD_Coil
+from ..graphics.LD_Objects import LD_Contact, LD_Coil
 
 
 # -------------------------------------------------------------------------------

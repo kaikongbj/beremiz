@@ -25,12 +25,11 @@
 
 import wx.stc as stc
 
-from controls.CustomStyledTextCtrl import faces
-from editors.CodeFileEditor import CodeFileEditor, CodeEditor
+from ..controls.CustomStyledTextCtrl import faces
+from ..editors.CodeFileEditor import CodeFileEditor, CodeEditor
 
 
 class CppEditor(CodeEditor):
-
     KEYWORDS = ["asm", "auto", "bool", "break", "case", "catch", "char", "class",
                 "const", "const_cast", "continue", "default", "delete", "do", "double",
                 "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false",

@@ -26,10 +26,10 @@
 # from __future__ import absolute_import
 import wx
 
-from dialogs.BlockPreviewDialog import BlockPreviewDialog
-from graphics.GraphicCommons import SELECTION_DIVERGENCE, \
+from .BlockPreviewDialog import BlockPreviewDialog
+from ..graphics.GraphicCommons import SELECTION_DIVERGENCE, \
     SELECTION_CONVERGENCE, SIMULTANEOUS_DIVERGENCE, SIMULTANEOUS_CONVERGENCE
-from graphics.SFC_Objects import SFC_Divergence
+from ..graphics.SFC_Objects import SFC_Divergence
 
 
 # -------------------------------------------------------------------------------

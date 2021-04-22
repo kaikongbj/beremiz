@@ -25,29 +25,29 @@
 
 
 import datetime
-import os
 from copy import deepcopy
 
-from PLCGenerator import *
-from graphics.GraphicCommons import *
-from plcopen import *
-from plcopen.BlockInstanceCollector import BlockInstanceCollector
-from plcopen.InstanceTagnameCollector import InstanceTagnameCollector
-from plcopen.InstancesPathCollector import InstancesPathCollector
-from plcopen.POUVariablesCollector import POUVariablesCollector
-from plcopen.VariableInfoCollector import VariableInfoCollector
-from plcopen.types_enums import ITEM_PROJECT, DATA_TYPES, ITEM_DATATYPES, FUNCTIONS, ITEM_FUNCTION, FUNCTION_BLOCKS, \
+from loguru import logger
+
+from .PLCGenerator import *
+from .graphics.GraphicCommons import *
+from .plcopen import *
+from .plcopen.BlockInstanceCollector import BlockInstanceCollector
+from .plcopen.InstanceTagnameCollector import InstanceTagnameCollector
+from .plcopen.InstancesPathCollector import InstancesPathCollector
+from .plcopen.POUVariablesCollector import POUVariablesCollector
+from .plcopen.VariableInfoCollector import VariableInfoCollector
+from .plcopen.types_enums import ITEM_PROJECT, DATA_TYPES, ITEM_DATATYPES, FUNCTIONS, ITEM_FUNCTION, FUNCTION_BLOCKS, \
     ITEM_FUNCTIONBLOCK, PROGRAMS, ITEM_PROGRAM, ITEM_DATATYPE, ITEM_POU, ITEM_TRANSITION, TRANSITIONS, ITEM_ACTION, \
     ACTIONS, CONFIGURATIONS, ITEM_CONFIGURATIONS, RESOURCES, ITEM_RESOURCES, ITEM_RESOURCE, ITEM_ACTIONS, \
-    ITEM_TRANSITIONS, ComputePouName, ComputePouTransitionName, ComputePouActionName, ITEM_CONFIGURATION, \
-    ComputeConfigurationName, ComputeConfigurationResourceName, ComputeDataTypeName, VAR_CLASS_INFOS, USER_DEFINED_POUS
-from util import paths
+    ITEM_TRANSITIONS, ITEM_CONFIGURATION, \
+    VAR_CLASS_INFOS, USER_DEFINED_POUS
 
 duration_model = re.compile(
     r"(?:([0-9]{1,2})h)?(?:([0-9]{1,2})m(?!s))?(?:([0-9]{1,2})s)?(?:([0-9]{1,3}(?:\.[0-9]*)?)ms)?")
 VARIABLE_NAME_SUFFIX_MODEL = re.compile(r'(\d+)$')
 
-ScriptDirectory = paths.AbsDir(__file__)
+ScriptDirectory = os.path.dirname(__file__)
 
 # Length of the buffer
 UNDO_BUFFER_LENGTH = 20
@@ -465,7 +465,7 @@ class PLCControler(object):
                     self.ProgramFilePath = filepath
                 return program_text, errors, warnings
             except Exception as ex:
-                print(traceback.format_exc())
+                logger.debug(traceback.format_exc())
                 errors.append(ex)
         else:
             errors.append("No project opened")
@@ -2791,7 +2791,7 @@ class PLCControler(object):
     def OpenXMLFile(self, filepath):
         self.Project, error = LoadProject(filepath)
         if self.Project is None:
-            print(_("Project file syntax error:\n\n") + error)
+            logger.debug(_("Project file syntax error:\n\n") + error)
             return _("Project file syntax error:\n\n") + error
         self.SetFilePath(filepath)
         self.CreateProjectBuffer(True)

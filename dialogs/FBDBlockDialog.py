@@ -24,14 +24,13 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-# from __future__ import absolute_import
 import re
 
 import wx
 
-from controls.LibraryPanel import LibraryPanel
-from dialogs.BlockPreviewDialog import BlockPreviewDialog
-from graphics.FBD_Objects import FBD_Block
+from .BlockPreviewDialog import BlockPreviewDialog
+from ..controls.LibraryPanel import LibraryPanel
+from ..graphics.FBD_Objects import FBD_Block
 
 
 # -------------------------------------------------------------------------------

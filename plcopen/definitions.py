@@ -22,14 +22,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+import os
+from os.path import join, exists
 
+from ..util.TranslationCatalogs import NoTranslate
 
-from os.path import join
-
-from util import paths
-from util.TranslationCatalogs import NoTranslate
-
-sd = paths.AbsDir(__file__)
+sd = os.path.dirname(__file__)
 
 # Override gettext _ in this module
 # since we just want string to be added to dictionnary
@@ -51,7 +49,15 @@ LOCATIONDATATYPES = {"X": ["BOOL"],
 StdTC6Libs = [(_("Standard function blocks"), join(sd, "Standard_Function_Blocks.xml")),
               (_("Additional function blocks"), join(sd, "Additional_Function_Blocks.xml"))]
 
-StdFuncsCSV = list([join(sd, "iec_std.csv"), ])
+StdFuncsCSV = [join(sd, "iec_std.csv"), ]
+pouExt = os.path.join(os.getcwd(), "POUs")
+if exists(pouExt):
+    for root, dirs, files in os.walk(pouExt):
+        for f in files:
+            if f.split('.')[-1] == 'csv':
+                StdFuncsCSV.append(os.path.join(root, f))
+            if f.split('.')[-1] == 'xml':
+                StdTC6Libs.append([_(f.replace('.xml', '').replace('_', ' ')), os.path.join(root, f)])
 
 
 def GetBlockInfos(pou):

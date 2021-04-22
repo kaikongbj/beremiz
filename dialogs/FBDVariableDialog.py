@@ -26,9 +26,9 @@
 # from __future__ import absolute_import
 import wx
 
-from dialogs.BlockPreviewDialog import BlockPreviewDialog
-from graphics.FBD_Objects import FBD_Variable
-from graphics.GraphicCommons import INPUT, INOUT, OUTPUT
+from .BlockPreviewDialog import BlockPreviewDialog
+from ..graphics.FBD_Objects import FBD_Variable
+from ..graphics.GraphicCommons import INPUT, INOUT, OUTPUT
 
 
 # -------------------------------------------------------------------------------

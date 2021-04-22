@@ -24,7 +24,7 @@
 
 
 
-from editors.Viewer import *
+from .Viewer import *
 
 
 def ExtractNextBlocks(block, block_list):

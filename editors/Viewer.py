@@ -31,20 +31,20 @@ from time import time as gettime
 
 from future.builtins import round
 
-from dialogs import *
-from dialogs.ConnectionDialog import ConnectionDialog
-from dialogs.FBDBlockDialog import FBDBlockDialog
-from dialogs.FBDVariableDialog import FBDVariableDialog
-from graphics.FBD_Objects import *
-from graphics.LD_Objects import *
-from graphics.RubberBand import RubberBand
-from graphics.SFC_Objects import *
-from graphics.SFC_Objects import SFC_ActionBlock
-from plcopen.definitions import LOCATIONDATATYPES
-from plcopen.types_enums import ITEM_PROGRAM, ITEM_FUNCTIONBLOCK, ComputePouName, ITEM_VAR_LOCAL, ITEM_POU
 from wxasync.src.wxasync import StartCoroutine
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
+from ..dialogs import *
+from ..dialogs.ConnectionDialog import ConnectionDialog
+from ..dialogs.FBDBlockDialog import FBDBlockDialog
+from ..dialogs.FBDVariableDialog import FBDVariableDialog
+from ..graphics.FBD_Objects import *
+from ..graphics.LD_Objects import *
+from ..graphics.RubberBand import RubberBand
+from ..graphics.SFC_Objects import *
+from ..graphics.SFC_Objects import SFC_ActionBlock
+from ..plcopen.definitions import LOCATIONDATATYPES
+from ..plcopen.types_enums import ITEM_PROGRAM, ITEM_FUNCTIONBLOCK, ComputePouName, ITEM_VAR_LOCAL, ITEM_POU
 
 SCROLLBAR_UNIT = 10
 WINDOW_BORDER = 10

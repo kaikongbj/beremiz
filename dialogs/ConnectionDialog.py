@@ -28,9 +28,9 @@
 
 import wx
 
-from dialogs.BlockPreviewDialog import BlockPreviewDialog
-from graphics.FBD_Objects import FBD_Connector
-from graphics.GraphicCommons import CONNECTOR, CONTINUATION
+from .BlockPreviewDialog import BlockPreviewDialog
+from ..graphics.FBD_Objects import FBD_Connector
+from ..graphics.GraphicCommons import CONNECTOR, CONTINUATION
 
 
 # -------------------------------------------------------------------------------

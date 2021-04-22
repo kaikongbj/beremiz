@@ -29,20 +29,18 @@ import shutil
 
 import wx
 
-import util.paths as paths
-from POULibrary import POULibrary
-from docutil import open_svg
-from py_ext import PythonFileCTNMixin
-from svgui.pyjs import translate
+from .pyjs import translate
+from ..POULibrary import POULibrary
+from ..docutil import open_svg
+from ..py_ext import PythonFileCTNMixin
 
 
 class SVGUILibrary(POULibrary):
     def GetLibraryPath(self):
-        return paths.AbsNeighbourFile(__file__, "pous.xml")
+        return os.path.join(os.path.dirname(__file__), "pous.xml")
 
 
 class SVGUI(PythonFileCTNMixin):
-
     ConfNodeMethods = [
         {
             "bitmap":    "ImportSVG",
@@ -59,7 +57,7 @@ class SVGUI(PythonFileCTNMixin):
     ]
 
     def ConfNodePath(self):
-        return paths.AbsDir(__file__)
+        return os.path.dirname(__file__)
 
     def _getSVGpath(self, project_path=None):
         if project_path is None:
@@ -68,7 +66,7 @@ class SVGUI(PythonFileCTNMixin):
         return os.path.join(project_path, "gui.svg")
 
     def _getSVGUIserverpath(self):
-        return paths.AbsNeighbourFile(__file__, "svgui_server.py")
+        return os.path.join(os.path.dirname(__file__), "svgui_server.py")
 
     def OnCTNSave(self, from_project_path=None):
         if from_project_path is not None:
@@ -100,7 +98,7 @@ class SVGUI(PythonFileCTNMixin):
 
         svguilibpath = os.path.join(self._getBuildPath(), "svguilib.js")
         svguilibfile = open(svguilibpath, 'w', encoding='utf-8')
-        fpath = paths.AbsDir(__file__)
+        fpath = os.path.dirname(__file__)
         svguilibfile.write(translate(os.path.join(fpath, "pyjs", "lib", "sys.py"), "sys"))
         svguilibfile.write(open(os.path.join(fpath, "pyjs", "lib", "_pyjs.js"), 'r').read())
         svguilibfile.write(translate(os.path.join(fpath, "pyjs", "lib", "pyjslib.py"), "pyjslib"))

@@ -10,20 +10,20 @@ import operator
 import wx
 import wx.dataview as dv
 
-import PSKManagement as PSK
-from PSKManagement import *
-from dialogs.IDMergeDialog import IDMergeDialog
+from .. import PSKManagement
+from ..PSKManagement import *
+from ..dialogs.IDMergeDialog import IDMergeDialog
 
 
 class IDBrowserModel(dv.DataViewIndexListModel):
     def __init__(self, project_path, columncount):
         self.project_path = project_path
         self.columncount = columncount
-        self.data = PSK.GetData(project_path)
+        self.data = PSKManagement.GetData(project_path)
         dv.DataViewIndexListModel.__init__(self, len(self.data))
 
     def _saveData(self):
-        PSK.SaveData(self.project_path, self.data)
+        PSKManagement.SaveData(self.project_path, self.data)
 
     def GetColumnType(self, col):
         return "string"
@@ -56,7 +56,7 @@ class IDBrowserModel(dv.DataViewIndexListModel):
         rows.sort(reverse=True)
 
         for row in rows:
-            PSK.DeleteID(self.project_path, self.data[row][COL_ID])
+            PSKManagement.DeleteID(self.project_path, self.data[row][COL_ID])
             del self.data[row]
             self.RowDeleted(row)
         self._saveData()
@@ -67,13 +67,13 @@ class IDBrowserModel(dv.DataViewIndexListModel):
         self._saveData()
 
     def Import(self, filepath, sircb):
-        data = PSK.ImportIDs(self.project_path, filepath, sircb)
+        data = PSKManagement.ImportIDs(self.project_path, filepath, sircb)
         if data is not None:
             self.data = data
             self.Reset(len(self.data))
 
     def Export(self, filepath):
-        PSK.ExportIDs(self.project_path, filepath)
+        PSKManagement.ExportIDs(self.project_path, filepath)
 
 
 colflags = dv.DATAVIEW_COL_RESIZABLE | dv.DATAVIEW_COL_SORTABLE
@@ -179,7 +179,7 @@ class IDBrowser(wx.Panel):
 
     def OnExportButton(self, evt):
         dialog = wx.FileDialog(self, _("Choose a file"),
-                               wildcard=_("PSK ZIP files (*.zip)|*.zip"),
+                               wildcard=_("PSKManagement ZIP files (*.zip)|*.zip"),
                                style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
         if dialog.ShowModal() == wx.ID_OK:
             self.model.Export(dialog.GetPath())
@@ -218,7 +218,7 @@ class IDBrowser(wx.Panel):
 
     def OnImportButton(self, evt):
         dialog = wx.FileDialog(self, _("Choose a file"),
-                               wildcard=_("PSK ZIP files (*.zip)|*.zip"),
+                               wildcard=_("PSKManagement ZIP files (*.zip)|*.zip"),
                                style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
         if dialog.ShowModal() == wx.ID_OK:
             self.model.Import(dialog.GetPath(),

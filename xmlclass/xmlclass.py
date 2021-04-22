@@ -24,8 +24,6 @@
 
 
 import datetime
-# from __future__ import absolute_import
-# from __future__ import print_function
 import os
 import re
 from collections import OrderedDict
@@ -620,7 +618,7 @@ def GenerateTagInfos(infos):
 
 
 def FindTypeInfos(factory, infos):
-    if isinstance(infos, str):
+    if isinstance(infos, (str,)):
         namespace, name = DecomposeQualifiedName(infos)
         return factory.GetQualifiedNameInfos(name, namespace)
     return infos
@@ -1218,12 +1216,12 @@ class ClassFactory(object):
         Method that print the classes generated
         """
         items = self.ComputedClasses.items()
-        items = sorted(items)
+        items.sort()
         if self.FileName is not None:
             for filename, classes in items:
                 print("File '%s':" % filename)
                 class_items = classes.items()
-                class_items = sorted(class_items)
+                class_items.sort()
                 for classname, xmlclass in class_items:
                     print("%s: %s" % (classname, str(xmlclass)))
         else:
@@ -1232,7 +1230,7 @@ class ClassFactory(object):
 
     def PrintClassNames(self):
         classnames = list(self.XMLClassDefinitions.keys())
-        classnames = sorted(classnames)
+        classnames.sort()
         for classname in classnames:
             print(classname)
 

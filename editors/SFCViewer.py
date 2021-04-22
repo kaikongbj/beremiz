@@ -23,18 +23,13 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
-import wx
-from editors.Viewer import *
-from graphics.GraphicCommons import SELECTION_DIVERGENCE, \
-    SELECTION_CONVERGENCE, SIMULTANEOUS_DIVERGENCE, SIMULTANEOUS_CONVERGENCE, EAST, WEST, SOUTH
-from graphics.SFC_Objects import *
+from .Viewer import *
+from ..graphics.SFC_Objects import *
 
 SFC_Objects = (SFC_Step, SFC_ActionBlock, SFC_Transition, SFC_Divergence, SFC_Jump)
 
 
 class SFC_Viewer(Viewer):
-
     SFC_StandardRules = {
         # The key of this dict is a block that user try to connect,
         # and the value is a list of blocks, that can be connected with the current block

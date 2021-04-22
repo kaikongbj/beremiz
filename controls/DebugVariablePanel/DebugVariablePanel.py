@@ -33,12 +33,12 @@ import wx.lib.buttons
 
 matplotlib.use('WX')  # noqa
 
-from editors.DebugViewer import DebugViewer
-from util.BitmapLibrary import GetBitmap
+from ...editors.DebugViewer import DebugViewer
+from ...util.BitmapLibrary import GetBitmap
 
-from controls.DebugVariablePanel.DebugVariableItem import DebugVariableItem
-from controls.DebugVariablePanel.DebugVariableTextViewer import DebugVariableTextViewer
-from controls.DebugVariablePanel.DebugVariableGraphicViewer import *
+from .DebugVariableItem import DebugVariableItem
+from .DebugVariableTextViewer import DebugVariableTextViewer
+from .DebugVariableGraphicViewer import *
 
 MILLISECOND = 1000000  # Number of nanosecond in a millisecond
 SECOND = 1000 * MILLISECOND  # Number of nanosecond in a second

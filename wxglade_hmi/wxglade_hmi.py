@@ -27,22 +27,20 @@
 import os
 import shutil
 import sys
-
-import wx
 from xml.dom import minidom
 
-import util.paths as paths
-from py_ext import PythonFileCTNMixin
+import wx
+
+from ..py_ext import PythonFileCTNMixin
 
 
 class WxGladeHMI(PythonFileCTNMixin):
-
     ConfNodeMethods = [
         {
-            "bitmap":    "editWXGLADE",
-            "name":    _("WXGLADE GUI"),
+            "bitmap": "editWXGLADE",
+            "name": _("WXGLADE GUI"),
             "tooltip": _("Edit a WxWidgets GUI with WXGlade"),
-            "method":   "_editWXGLADE"
+            "method": "_editWXGLADE"
         },
     ]
 
@@ -50,7 +48,7 @@ class WxGladeHMI(PythonFileCTNMixin):
         return "wxGlade"
 
     def ConfNodePath(self):
-        return paths.AbsDir(__file__)
+        return os.path.dirname(__file__)
 
     def _getWXGLADEpath(self, project_path=None):
         if project_path is None:

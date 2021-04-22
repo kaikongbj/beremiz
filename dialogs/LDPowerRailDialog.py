@@ -27,9 +27,9 @@
 # from __future__ import absolute_import
 import wx
 
-from dialogs.BlockPreviewDialog import BlockPreviewDialog
-from graphics.GraphicCommons import LEFTRAIL, RIGHTRAIL
-from graphics.LD_Objects import LD_PowerRail
+from .BlockPreviewDialog import BlockPreviewDialog
+from ..graphics.GraphicCommons import LEFTRAIL, RIGHTRAIL
+from ..graphics.LD_Objects import LD_PowerRail
 
 
 # -------------------------------------------------------------------------------

@@ -105,6 +105,7 @@ def PYRO_connector_factory(uri, confnodesroot):
     try:
         RemotePLCObjectProxy = Pyro4.Proxy("PYRONAME:PLCObject")
     except Exception as e:
+        logger.debug(traceback.print_exc())
         confnodesroot.logger.write_error(
             _("Connection to {loc} failed with exception {ex}\n").format(
                 loc=location, ex=str(e)))
@@ -122,7 +123,7 @@ def PYRO_connector_factory(uri, confnodesroot):
             try:
                 return func(*args, **kwargs)
             except Pyro4.errors.ConnectionClosedError as e:
-                confnodesroot._SetConnector(None)
+                confnodesroot.CloseConnector()
                 confnodesroot.logger.write_error(_("Connection lost!\n"))
             except Pyro4.errors.ProtocolError as e:
                 confnodesroot.logger.write_error(_("Pyro exception: %s\n") % e)
@@ -132,7 +133,7 @@ def PYRO_connector_factory(uri, confnodesroot):
                 confnodesroot.logger.write_error(errmess + "\n")
                 print(errmess)
                 print(traceback.print_exc())
-                confnodesroot._SetConnector(None)
+                confnodesroot.CloseConnector()
             return default
 
         return catcher_func

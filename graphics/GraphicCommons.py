@@ -23,14 +23,13 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 from math import *
 
 import wx
 
 # FBD and SFC constants
-from graphics.DebugDataConsumer import DebugDataConsumer
-from graphics.ToolTipProducer import ToolTipProducer
+from .DebugDataConsumer import DebugDataConsumer
+from .ToolTipProducer import ToolTipProducer
 
 # -------------------------------------------------------------------------------
 #                               Common constants

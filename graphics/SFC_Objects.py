@@ -23,9 +23,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import operator
 
-from graphics.DebugDataConsumer import DebugDataConsumer
 # from six.moves import range
-from graphics.GraphicCommons import *
+from .GraphicCommons import *
 
 
 def GetWireSize(block):

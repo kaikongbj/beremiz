@@ -24,7 +24,7 @@
 
 
 
-from graphics.GraphicCommons import *
+from .GraphicCommons import *
 # -------------------------------------------------------------------------------
 #                         Function Block Diagram Block
 # -------------------------------------------------------------------------------

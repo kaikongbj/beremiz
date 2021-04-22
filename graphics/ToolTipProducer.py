@@ -25,7 +25,7 @@
 
 import wx
 
-from controls.CustomToolTip import TOOLTIP_WAIT_PERIOD, CustomToolTip
+from ..controls.CustomToolTip import TOOLTIP_WAIT_PERIOD, CustomToolTip
 
 
 # -------------------------------------------------------------------------------
