@@ -31,7 +31,6 @@ import wx.lib.buttons
 import wx.stc as stc
 
 from .ConfTreeNodeEditor import ConfTreeNodeEditor
-from ..controls import CustomGrid, CustomTable
 from ..controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos, NAVIGATION_KEYS
 from ..graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD
 from ..plcopen.plcopen import TestTextElement

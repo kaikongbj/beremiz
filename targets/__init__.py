@@ -95,10 +95,10 @@ def GetTargetCode(targetname):
 
 
 def GetHeader():
-    filename = paths.AbsNeighbourFile(__file__, "beremiz.h")
+    filename = os.path.join(os.path.dirname(__file__), "beremiz.h")
     return open(filename).read()
 
 
 def GetCode(name):
-    filename = paths.AbsNeighbourFile(__file__, name)
+    filename = os.path.join(os.path.dirname(__file__), name)
     return open(filename).read()

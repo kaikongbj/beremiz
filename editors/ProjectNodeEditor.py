@@ -26,7 +26,7 @@
 import wx
 
 from .ConfTreeNodeEditor import ConfTreeNodeEditor
-from ..controls import ProjectPropertiesPanel
+from ..controls.ProjectPropertiesPanel import ProjectPropertiesPanel
 from ..controls.VariablePanel import VariablePanel
 from ..plcopen.types_enums import ComputeConfigurationName
 

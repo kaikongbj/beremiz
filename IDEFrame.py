@@ -33,11 +33,12 @@ import wx.grid
 
 from wxasync.src.wxasync import AsyncBind
 from .PLCControler import *
-from .controls import CustomTree, LibraryPanel, PouInstanceVariablesPanel
+from .controls.CustomTree import CustomTree
 from .controls.DebugVariablePanel.DebugVariablePanel import DebugVariablePanel
+from .controls.LibraryPanel import LibraryPanel
+from .controls.PouInstanceVariablesPanel import PouInstanceVariablesPanel
 from .controls.SearchResultPanel import SearchResultPanel
-from .dialogs import ProjectDialog, PouDialog, PouTransitionDialog, PouActionDialog, FindInPouDialog, \
-    SearchInProjectDialog
+from .dialogs.FindInPouDialog import FindInPouDialog
 from .editors.DataTypeEditor import DataTypeEditor
 from .editors.EditorPanel import EditorPanel
 from .editors.LDViewer import LD_Viewer

@@ -22,16 +22,14 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-
-from __future__ import absolute_import
-
 import wx
 import wx.grid
 import wx.lib.buttons
 
 from .EditorPanel import EditorPanel
-from ..controls import CustomTable, CustomGrid
 from ..controls.CellNumberEditor import NumberCellEditor
+from ..controls.CustomGrid import CustomGrid
+from ..controls.CustomTable import CustomTable
 from ..controls.DurationCellEditor import DurationCellEditor
 from ..controls.SelectionCellEditor import SelectionCellEditor
 from ..dialogs.DurationEditorDialog import IEC_TIME_MODEL

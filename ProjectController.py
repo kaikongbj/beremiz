@@ -51,7 +51,7 @@ from . import features
 from . import targets
 from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
 from .PLCControler import PLCControler
-from .dialogs import UriEditor, IDManager
+from .dialogs.IDManager import IDManager
 from .editors.DebugViewer import DebugViewer, REFRESH_PERIOD
 from .editors.FileManagementPanel import FileManagementPanel
 from .editors.IECCodeViewer import IECCodeViewer
@@ -135,7 +135,7 @@ class Iec2CSettings(object):
         cmd = "iec2c" + (".exe" if wx.Platform == '__WXMSW__' else "")
         paths = [
             os.path.join(base_folder, "matiec"),
-            os.path.join(os.path.dirname(__file__), "matiec"),
+            os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "matiec")),
             "/usr/lib/matiec",
         ]
         path = self.findObject(
@@ -150,7 +150,7 @@ class Iec2CSettings(object):
     def findLibPath(self):
         paths = [
             os.path.join(base_folder, "matiec", "lib"),
-            os.path.join(os.path.dirname(__file__), "matiec", "lib"),
+            os.path.realpath(os.path.join(os.path.dirname(__file__), '..', "matiec", "lib")),
             "/usr/lib/matiec",
         ]
         path = self.findObject(
@@ -1968,7 +1968,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     async def CloseConnector(self, update_status=True):
         self._connector = None
-        if update_status:
+        if self.AppFrame and update_status:
             StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
 
     def _Connect(self):

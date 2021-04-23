@@ -31,7 +31,11 @@ import wx.grid
 import wx.lib.buttons
 
 from .EditorPanel import EditorPanel
-from ..controls import CustomEditableListBox, CustomGrid, CustomTable, CustomIntCtrl
+from ..controls.CellTextEditor import TextCellEditor
+from ..controls.CustomEditableListBox import CustomEditableListBox
+from ..controls.CustomGrid import CustomGrid
+from ..controls.CustomIntCtrl import CustomIntCtrl
+from ..controls.CustomTable import CustomTable
 from ..dialogs import ArrayTypeDialog
 from ..graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD
 from ..plcopen.structures import IEC_KEYWORDS, TestIdentifier, DefaultType
@@ -113,16 +117,16 @@ class ElementsTable(CustomTable):
                 if col != 0:
                     grid.SetReadOnly(row, col, False)
                     if colname == "Name":
-                        editor = TextCellEditor()
+                        editor = TextCellEditor(self)
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "Initial Value":
-                        editor = TextCellEditor()
+                        editor = TextCellEditor(self)
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "documentation":
-                        editor = TextCellEditor()
+                        editor = TextCellEditor(self)
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "Type":
-                        editor = TextCellEditor()
+                        editor = TextCellEditor(self)
                 else:
                     grid.SetReadOnly(row, col, True)
 

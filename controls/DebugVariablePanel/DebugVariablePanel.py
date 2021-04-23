@@ -25,8 +25,7 @@
 @todo : 监控表
 @todo:调试变量名称长度限制
 '''
-
-# pylint: disable=wrong-import-position
+from functools import reduce
 
 import matplotlib
 import wx.lib.buttons
