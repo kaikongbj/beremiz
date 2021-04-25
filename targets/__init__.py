@@ -65,7 +65,7 @@ toolchains = {"gcc": path.join(_base_path, "XSD_toolchain_gcc"),
 
 
 def GetBuilder(targetname):
-    return targets[targetname]["class"]()
+    return targets[targetname]["class"]
 
 
 def GetTargetChoices():

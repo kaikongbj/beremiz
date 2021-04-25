@@ -52,6 +52,7 @@ from . import targets
 from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
 from .PLCControler import PLCControler
 from .dialogs.IDManager import IDManager
+from .dialogs.UriEditor import UriEditor
 from .editors.DebugViewer import DebugViewer, REFRESH_PERIOD
 from .editors.FileManagementPanel import FileManagementPanel
 from .editors.IECCodeViewer import IECCodeViewer
@@ -1890,7 +1891,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
         start_time = time.time()
         self.IECdebug_lock.acquire()
-        debug_ticks, buffers = await self.SnapshotAndResetDebugValuesBuffers()
+        debug_status, debug_ticks, buffers = await self.SnapshotAndResetDebugValuesBuffers()
         self.IECdebug_lock.release()
 
         if len(self.TracedIECPath) == len(buffers):
@@ -2257,6 +2258,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.logger.write("end.\n")
 
     def _Repair(self):
+        StartCoroutine(self._coRepair, self.AppFrame)
+
+    async def _coRepair(self):
         dialog = wx.MessageDialog(
             self.AppFrame,
             _('Delete target PLC application?'),
@@ -2265,7 +2269,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         answer = dialog.ShowModal()
         dialog.Destroy()
         if answer == wx.ID_YES:
-            self._connector.RepairPLC()
+            await self._connector.RepairPLC()
 
     StatusMethods = [
         {

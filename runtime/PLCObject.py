@@ -38,10 +38,10 @@ from time import time
 import Pyro4
 from past.builtins import execfile
 
-from runtime import PlcStatus, MainWorker, GetPLCObjectSingleton, CreatePLCObjectSingleton, default_evaluator
-from runtime.Stunnel import getPSKID
-from runtime.loglevels import LogLevelsCount, LogLevelsDefault
-from runtime.typemapping import TypeTranslator
+from .runtime import PlcStatus, MainWorker, GetPLCObjectSingleton, CreatePLCObjectSingleton, default_evaluator
+from .runtime.Stunnel import getPSKID
+from .runtime.loglevels import LogLevelsCount, LogLevelsDefault
+from .runtime.typemapping import TypeTranslator
 
 if os.name in ("nt", "ce"):
     dlopen = _ctypes.LoadLibrary

@@ -27,19 +27,24 @@
 import os
 import sys
 
+from . import PYRO_dialog
+from . import WAMP_dialog
 from .ConnectorBase import ConnectorBase
+from .PYRO import PYRO_connector_factory
+from .WAMP import WAMP_connector_factory
 
 _base_path = os.path.dirname(__file__)
 sys.path.append(_base_path)
 connectors_packages = ["PYRO", "WAMP"]
 
+connectors = {"PYRO": (PYRO_connector_factory, PYRO_dialog), "WAMP": (WAMP_connector_factory, WAMP_dialog)}
+
 
 def _GetLocalConnectorClassFactory(name):
-    return lambda: getattr(__import__(name, globals(), locals()), name + "_connector_factory")
+    return lambda: getattr(connectors[name][0])
 
 
-connectors = {name: _GetLocalConnectorClassFactory(name)
-              for name in connectors_packages}
+
 
 _dialogs_imported = False
 per_URI_connectors = None
@@ -54,7 +59,7 @@ def _Import_Dialogs():
         per_URI_connectors = {}
         schemes = []
         for con_name in connectors_packages:
-            module = __import__(con_name + '_dialog', globals(), locals())
+            module = connectors[con_name][1]
 
             for scheme in module.Schemes:
                 per_URI_connectors[scheme] = getattr(module, con_name + '_dialog')
@@ -104,9 +109,9 @@ def ConnectorFactory(uri, confnodesroot):
     #         confnodesroot.logger.write_error(traceback.format_exc())
     #         return None
 
-    elif _scheme in connectors:
+    elif _scheme in connectors.keys():
         scheme = _scheme
-    elif _scheme[-1] == 'S' and _scheme[:-1] in connectors:
+    elif _scheme[-1] == 'S' and _scheme[:-1] in connectors.keys():
         scheme = _scheme[:-1]
     else:
         return None
@@ -114,7 +119,7 @@ def ConnectorFactory(uri, confnodesroot):
     # import module according to uri type and get connector specific baseclass
     # first call to import the module,
     # then call with parameters to create the class
-    connector_specific_class = connectors[scheme]()
+    connector_specific_class = connectors[scheme][0]
 
     if connector_specific_class is None:
         return None
