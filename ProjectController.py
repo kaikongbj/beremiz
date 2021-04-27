@@ -280,7 +280,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.IECdebug_lock = Lock()
         self.DebugUpdatePending = False
 
-        self.DebugTimer = None
         self.ResetIECProgramsAndVariables()
 
         # root have no parent
@@ -302,8 +301,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.debug_status = PlcStatus.Stopped
 
     def __del__(self):
-        if self.DebugTimer:
-            self.DebugTimer.cancel()
         self.KillDebugThread()
 
     def LoadLibraries(self):
