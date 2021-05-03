@@ -634,7 +634,9 @@ class _ModbusRTUclientPlug(object):
         for element in infos:
             if element["name"] == "ModbusRTUclient":
                 for child in element["children"]:
-                    if child["name"] == "Baud_Rate":
+                    if child["name"] == "Serial_Port":
+                        child["type"] = self.GetCTRoot().getSerials()
+                    elif child["name"] == "Baud_Rate":
                         child["type"] = modbus_serial_baudrate_list
                     elif child["name"] == "Data_Bits":
                         child["type"] = modbus_serial_databits_list
@@ -719,7 +721,9 @@ class _ModbusRTUslavePlug(object):
         for element in infos:
             if element["name"] == "ModbusRTUslave":
                 for child in element["children"]:
-                    if child["name"] == "Baud_Rate":
+                    if child["name"] == "Serial_Port":
+                        child["type"] = self.GetCTRoot().getSerials()
+                    elif child["name"] == "Baud_Rate":
                         child["type"] = modbus_serial_baudrate_list
                     elif child["name"] == "Data_Bits":
                         child["type"] = modbus_serial_databits_list

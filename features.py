@@ -9,6 +9,7 @@
 # See COPYING file for copyrights details.
 
 from Beremiz.NativeLib import NativeLibrary
+from Beremiz.canfestival import canfestival
 from Beremiz.modbus import modbus
 
 libraries = [
@@ -18,7 +19,7 @@ libraries = [
 ]
 
 catalog = [
-    # ('canfestival', _('CANopen support'), _('Map located variables over CANopen'), canfestival.RootClass),
+    ('canfestival', _('CANopen support'), _('Map located variables over CANopen'), canfestival.RootClass),
     # ('bacnet', _('Bacnet support'), _('Map located variables over Bacnet'), bacnet.RootClass),
     ('modbus', _('Modbus support'), _('Map located variables over Modbus'), modbus.RootClass),
     # ('c_ext', _('C extension'), _('Add C code accessing located variables synchronously'), c_ext.CFile),

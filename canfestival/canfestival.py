@@ -33,6 +33,7 @@ import wx
 # from gnosis.xml.pickle.util import setParanoia  # pylint: disable=import-error
 from xml_marshaller.xml_marshaller import dump
 
+import canfestival_config
 from ..ConfigTreeNode import ConfigTreeNode
 from ..plcopen.types_enums import \
     LOCATION_CONFNODE, \

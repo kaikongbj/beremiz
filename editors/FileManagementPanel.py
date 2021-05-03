@@ -32,6 +32,7 @@ import wx
 import wx.lib.buttons
 
 from .EditorPanel import EditorPanel
+from ..controls.FolderTree import FolderTree
 from ..util.BitmapLibrary import GetBitmap
 
 FILTER = _("All files (*.*)|*.*|CSV files (*.csv)|*.csv")

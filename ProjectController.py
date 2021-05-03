@@ -2384,6 +2384,23 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if d["method"] == method and d.get("enabled", True) and d.get("shown", True):
                 getattr(self, method)()
 
+    def getSerials(self):
+        serial = []
+        board = self.GetChildByName('board_0')
+        if board:
+            node = board.GetBoardFile()
+            model = node['class']
+            serial = model.serial_list
+        return serial
+
+    def getCanList(self):
+        canlist = []
+        board = self.GetChildByName('board_0')
+        if board:
+            node = board.GetBoardFile()
+            model = node['class']
+            canlist = model.can_list
+        return canlist
 
 def get_PLC_CONTROLER():
     return PLC_CONTROLER

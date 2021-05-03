@@ -32,6 +32,7 @@ import wx.stc as stc
 
 from .ConfTreeNodeEditor import ConfTreeNodeEditor
 from ..controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos, NAVIGATION_KEYS
+from ..controls.CustomTable import CustomTable
 from ..graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD
 from ..plcopen.plcopen import TestTextElement
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS, DefaultType

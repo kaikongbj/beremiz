@@ -33,7 +33,6 @@ from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON
 
 from Beremiz.util import ExceptionHandler
 from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
-from . import BeremizIDE
 from . import version
 from .util.BitmapLibrary import AddBitmapFolder
 from .util.TranslationCatalogs import AddCatalog
@@ -51,7 +50,7 @@ class BeremizIDELauncher(object):
         self.buildpath = None
         self.splash = None
         self.splashPath = self.Bpath("images", "splash.png")
-        self.modules = [BeremizIDE]
+        self.modules = []
         self.debug = os.path.exists("BEREMIZ_DEBUG")
         self.handle_exception = None
         self.test = False
@@ -175,9 +174,11 @@ class BeremizIDELauncher(object):
             self.splash.SetText(text=self.updateinfo)
 
     def ImportModules(self):
-        for modname in self.modules:
-            # mod = __import__(modname)
-            setattr(self, str(modname), modname)
+        from . import BeremizIDE
+        modname = BeremizIDE
+        # for modname in self.modules:
+        # mod = __import__(modname)
+        setattr(self, str(modname), modname)
 
     def InstallExceptionHandler(self):
         self.handle_exception = ExceptionHandler.AddExceptHook(version.app_version)
