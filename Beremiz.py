@@ -22,20 +22,20 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-
 import getopt
 import os
 import sys
 from asyncio.events import get_event_loop
+from os.path import dirname, basename
 
 import wx
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 
-from Beremiz.util import ExceptionHandler
 from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
-from . import version
-from .util.BitmapLibrary import AddBitmapFolder
-from .util.TranslationCatalogs import AddCatalog
+
+if __package__ is None:
+    sys.path.insert(0, '..')
+    __package__ = basename(dirname(sys.argv[0]))
 
 
 class BeremizIDELauncher(object):
@@ -149,6 +149,8 @@ class BeremizIDELauncher(object):
 
     def LoadExtensions(self):
         for extfilename in self.extensions:
+            from .util.TranslationCatalogs import AddCatalog
+            from .util.BitmapLibrary import AddBitmapFolder
             extension_folder = os.path.split(os.path.realpath(extfilename))[0]
             sys.path.append(extension_folder)
             AddCatalog(os.path.join(extension_folder, "locale"))
@@ -175,13 +177,12 @@ class BeremizIDELauncher(object):
 
     def ImportModules(self):
         from . import BeremizIDE
-        modname = BeremizIDE
-        # for modname in self.modules:
-        # mod = __import__(modname)
-        setattr(self, str(modname), modname)
+        self.BeremizIDE = BeremizIDE
 
     def InstallExceptionHandler(self):
-        self.handle_exception = ExceptionHandler.AddExceptHook(version.app_version)
+        from .version import app_version
+        from .util import ExceptionHandler
+        self.handle_exception = ExceptionHandler.AddExceptHook(app_version)
 
     def CreateUI(self):
         self.frame = self.BeremizIDE.Beremiz(None, self.projectOpen, self.buildpath)

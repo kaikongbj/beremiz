@@ -64,11 +64,9 @@ from .runtime.typemapping import DebugTypesSize, UnpackDebugBuffer
 from .util.BitmapLibrary import GetBitmap
 from .util.MiniTextControler import MiniTextControler
 from .util.ProcessLogger import ProcessLogger
-from .util.TranslationCatalogs import NoTranslate
 from .util.misc import CheckPathPerm, GetClassImporter
 
 PLC_CONTROLER = None
-_ = NoTranslate
 
 
 def get_host_ip():

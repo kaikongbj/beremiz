@@ -25,7 +25,6 @@
 """
 Misc definitions
 """
-import locale
 import os
 from functools import reduce
 
@@ -47,12 +46,12 @@ def CheckPathPerm(path):
 
 
 def GetClassImporter(classpath):
-
     if isinstance(classpath, str):
         def fac():
             # on-demand import, only when using class
             mod = classpath()  # __import__(classpath.rsplit('.', 1)[0])
             return reduce(getattr, classpath.split('.')[1:], mod)
+
         return fac
     else:
         return classpath
@@ -65,9 +64,9 @@ def InstallLocalRessources(CWD):
     # Internationalization
     AddCatalog(os.path.join(CWD, "locale"))
     ## windows7环境下，执行代码报ValueError: embedded null byte时，在原代码前面加一行代码：locale.setlocale(locale.LC_ALL,'en')即可解决
-    locale.setlocale(locale.LC_ALL, 'en')
+    # locale.setlocale(locale.LC_ALL, 'zh_CN')
     # locale.setlocale(locale.LC_CTYPE, 'zh_CN')
-    if locale.getlocale() == (None, None):
-        # locale.setlocale(locale.LC_ALL,u'')
-        import wx
-        wx.Locale(wx.LANGUAGE_DEFAULT)
+    # if locale.getlocale() == (None, None):
+    #     # locale.setlocale(locale.LC_ALL,u'')
+    #     import wx
+    #     wx.Locale(wx.LANGUAGE_CHINESE_SIMPLIFIED)

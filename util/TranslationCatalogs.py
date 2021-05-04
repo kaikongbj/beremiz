@@ -60,8 +60,10 @@ def AddCatalog(locale_dir):
                 wx.LogGui.EnableLogging(True)
 
             locale.AddCatalogLookupPathPrefix(locale_dir)
-            locale.AddCatalog(domain)
-            logger.debug('add locale:%s,%s' % (domain, locale_dir))
+            if locale.AddCatalog(domain):
+                logger.debug('add locale:%s,%s' % (domain, locale_dir))
+            else:
+                logger.error("add locale %s %s Failed." % (domain, locale_dir))
 
 def NoTranslate(x):
     return x

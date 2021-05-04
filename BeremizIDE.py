@@ -314,7 +314,7 @@ class Beremiz(IDEFrame):
             # found here.
             os.environ["PATH"] = os.getcwd() + ';' + os.environ["PATH"]
 
-    def __init__(self, parent, projectOpen=None, buildpath=None, ctr=None, debug=True, title="Bremiz"):
+    def __init__(self, parent, projectOpen=None, buildpath=None, ctr=None, debug=True, title="Beremiz"):
         # Add beremiz's icon in top left corner of the frame
         self.title = title
         self.parent = parent
