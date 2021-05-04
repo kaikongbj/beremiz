@@ -30,9 +30,13 @@ import wx
 from loguru import logger
 
 locale = None
+def GetTranslation(string, **kwargs):
+    s = wx.GetTranslation(string, **kwargs)
+    logger.debug("%s->%s,%s" % (string, s, kwargs))
+    return s
 
 
-builtins.__dict__['_'] = wx.GetTranslation
+builtins.__dict__['_'] = GetTranslation
 
 
 def GetDomain(path):

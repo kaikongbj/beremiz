@@ -43,6 +43,7 @@ BitmapFolders = []
 def AddBitmapFolder(path):
     if os.path.exists(path) and os.path.isdir(path) and path not in BitmapFolders:
         BitmapFolders.append(path)
+        logger.debug('AddBitmapFolder %s' % path)
 
 
 def SearchBitmap(bmp_name):
