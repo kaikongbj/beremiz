@@ -31,7 +31,6 @@ from shlex import shlex
 from threading import Thread, Semaphore, currentThread
 
 from loguru import logger
-from past.builtins import execfile
 
 import runtime
 from Beremiz_version import app_version
@@ -526,7 +525,7 @@ if havetwisted:
 # Load extensions
 for extention_file, extension_folder in extensions:
     sys.path.append(extension_folder)
-    execfile(os.path.join(extension_folder, extention_file), locals())
+    exec(open(os.path.join(extension_folder, extention_file), locals()).read())
 
 # Service name is used as an ID for stunnel's PSK
 # Some extension may set 'servicename' to a computed ID or Serial Number

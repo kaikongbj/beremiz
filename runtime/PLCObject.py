@@ -36,7 +36,6 @@ from threading import Thread, Lock, Event, Condition
 from time import time
 
 import Pyro4
-from past.builtins import execfile
 
 from .runtime import PlcStatus, MainWorker, GetPLCObjectSingleton, CreatePLCObjectSingleton, default_evaluator
 from .runtime.Stunnel import getPSKID
@@ -387,7 +386,7 @@ class PLCObject(object):
             for filename in filenames:
                 name, ext = os.path.splitext(filename)
                 if name.upper().startswith("RUNTIME") and ext.upper() == ".PY":
-                    execfile(os.path.join(self.workingdir, filename), self.python_runtime_vars)
+                    exec(open(os.path.join(self.workingdir, filename), self.python_runtime_vars).read())
                     for methodname in MethodNames:
                         method = self.python_runtime_vars.get("_%s_%s" % (name, methodname), None)
                         if method is not None:

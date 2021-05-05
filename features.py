@@ -8,9 +8,9 @@
 #
 # See COPYING file for copyrights details.
 
-from Beremiz.NativeLib import NativeLibrary
-from Beremiz.canfestival import canfestival
-from Beremiz.modbus import modbus
+from .NativeLib import NativeLibrary
+from .canfestival import canfestival
+from .modbus import modbus
 
 libraries = [
     ('Native', NativeLibrary, True),
