@@ -30,6 +30,7 @@ import threading
 from shlex import shlex
 from threading import Thread, Semaphore, currentThread
 
+from loguru import logger
 from past.builtins import execfile
 
 import runtime

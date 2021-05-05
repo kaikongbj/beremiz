@@ -37,7 +37,6 @@ import wx.lib.statbmp
 import wx.stc
 from loguru import logger
 
-from APPVersion import appchannel
 from . import Beremiz_version
 from .IDEFrame import \
     TITLE, \
@@ -55,7 +54,6 @@ from .IDEFrame import \
     DecodeFileSystemPath, USETAB
 from .LogPseudoFile import LogPseudoFile
 from .ProjectController import GetAddMenuItems, MATIEC_ERROR_MODEL, ProjectController, ITEM_CONFNODE
-from .connectors import ConnectorFactory
 from .controls import EnhancedStatusBar as esb
 from .controls.CustomStyledTextCtrl import CustomStyledTextCtrl
 from .controls.LogViewer import LogViewer
@@ -197,10 +195,6 @@ class Beremiz(IDEFrame):
         parent.Append(helpString='', id=wx.ID_ABOUT,
                       kind=wx.ITEM_NORMAL, item=_(u'About'))
         self.Bind(wx.EVT_MENU, self.OnAboutMenu, id=wx.ID_ABOUT)
-        if appchannel == 'alpha':
-            new_id = wx.NewIdRef()
-            parent.Append(helpString='', id=new_id, kind=wx.ITEM_NORMAL, item=_(u'Test'))
-            self.Bind(wx.EVT_MENU, self.OnTest, id=new_id)
 
     def _init_coll_ConnectionStatusBar_Fields(self, parent):
         parent.SetFieldsCount(5)
@@ -1173,16 +1167,4 @@ class Beremiz(IDEFrame):
         else:
             IDEFrame.ShowHighlight(self, infos, start, end, highlight_type)
 
-    def OnTest(self, event):
-        for id in range(65535):
-            if not id in [wx.ID_EXIT, ]:
-                logger.debug("test id:%d" % id)
-                wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, id))
-        wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, wx.ID_EXIT))
 
-    async def test(self):
-        prj = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'demo', 'progtest'))
-        self.OpenProject(prj)
-        self.CTR.CallMethod('_Build')
-        ConnectorFactory('LOCAL://', self.CTR)
-        self.Close()
