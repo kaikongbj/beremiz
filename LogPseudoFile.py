@@ -3,6 +3,7 @@ from threading import Lock, Timer, currentThread
 from time import time as gettime
 
 import wx
+from loguru import logger
 
 MainThread = currentThread().ident
 REFRESH_PERIOD = 0.2
@@ -33,6 +34,7 @@ class LogPseudoFile(object):
         if not s.endswith('\n'): s += '\n'
         if self.lock.acquire():
             self.stack.append((s, style))
+            logger.debug(s)
             self.lock.release()
             current_time = gettime()
             self.TimerAccessLock.acquire()
@@ -41,6 +43,7 @@ class LogPseudoFile(object):
                 self.LastRefreshTimer = None
             self.TimerAccessLock.release()
             if current_time - self.LastRefreshTime > REFRESH_PERIOD and self.RefreshLock.acquire(False):
+                logger.debug('RefreshLock.acquire')
                 self._should_write()
             else:
                 self.TimerAccessLock.acquire()
@@ -50,6 +53,7 @@ class LogPseudoFile(object):
 
     def _timer_expired(self):
         if self.RefreshLock.acquire(False):
+            logger.debug('RefreshLock.acquire')
             self._should_write()
         else:
             self.TimerAccessLock.acquire()
@@ -69,9 +73,11 @@ class LogPseudoFile(object):
                     self.YieldLock.release()
 
     def _write(self):
+        logger.debug('_write')
         if self.output:
             self.output.Freeze()
             self.lock.acquire()
+            logger.debug('lock.acquire')
             for s, style in self.stack:
                 if style is None:
                     style = self.black_white
@@ -96,10 +102,12 @@ class LogPseudoFile(object):
                     self.output.SetStyling(text_len, style)
             self.stack = []
             self.lock.release()
+            logger.debug('lock.release')
             self.output.Thaw()
             self.LastRefreshTime = gettime()
             try:
                 self.RefreshLock.release()
+                logger.debug('RefreshLock.release')
             except Exception:
                 pass
             newtime = time.time()
