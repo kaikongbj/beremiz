@@ -2065,9 +2065,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 try:
                     ## 固件信息显示
                     ver = await self._connector.GetRteVer()
-                    rte = "%d.%d.%d" % (int.from_bytes(ver[4:7], "little"), int.from_bytes(ver[8:11], "little"),
-                                        int.from_bytes(ver[12:15], "little"))
-                    self.logger.write(_('Firmware sn:%X , Version:%s') % (int.from_bytes(ver[0:3], "little"), rte))
+                    rte = "%d.%d.%d" % (ver[1], ver[2], ver[3])
+                    self.logger.write(_('Firmware sn:%X , Version:%s') % (ver[0], rte))
                     if rte_latest and rte_latest > rte:
                         self.logger.write("固件最新版本是%s,请更新固件" % rte_latest)
 
