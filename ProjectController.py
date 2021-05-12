@@ -35,11 +35,11 @@ import socket
 import tempfile
 import time
 import traceback
+from asyncio import Lock
 from datetime import datetime
 from distutils.dir_util import copy_tree
 from functools import reduce
 from os.path import exists
-from threading import Lock
 from weakref import WeakKeyDictionary
 
 import wx
@@ -256,8 +256,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
     EditorType = ProjectNodeEditor
     iec2c_cfg = None
 
-    def __init__(self, frame, logger):
+    def __init__(self):
         global PLC_CONTROLER
+        self.AppFrame = None
+        self.logger = None
         PLCControler.__init__(self)
         ConfigTreeNode.__init__(self)
 
@@ -270,7 +272,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.DispatchDebugValuesTimer = None
         self.DebugValuesBuffers = []
         self.DebugTicks = []
-        self.SetAppFrame(frame, logger)
+        # asyncio.get_event_loop().run_until_complete(self.SetAppFrame(frame, logger))
 
         # Setup debug information
         self.IECdebug_datas = {}
@@ -289,7 +291,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # After __init__ root confnode is not valid
         self.ProjectPath = None
         self._setBuildPath(None)
-        self.DebugThread = None
         self.debug_break = False
         self.previous_plcstate = None
         # copy StatusMethods so that it can be later customized
@@ -316,7 +317,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 TypeStack.append(Lib.GetTypes())
                 self.Libraries.append(Lib)
 
-    def SetAppFrame(self, frame, logger):
+    async def SetAppFrame(self, frame, logger):
         self.AppFrame = frame
         self.logger = logger
         if self.DispatchDebugValuesTimer is not None:
@@ -327,14 +328,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
             if self._connector is not None:
                 frame.LogViewer.SetLogSource(self._connector)
-                asyncio.run(self.PullPLCStatusProc())
+                await self.PullPLCStatusProc()
             # Timer to dispatch debug values to consumers
             self.DispatchDebugValuesTimer = wx.Timer(self.AppFrame, -1)
-            self.AppFrame.Bind(wx.EVT_TIMER,
-                               self.DispatchDebugValuesProc,
-                               self.DispatchDebugValuesTimer)
-
-            self.RefreshConfNodesBlockLists()
+            self.AppFrame.Bind(wx.EVT_TIMER, self.DispatchDebugValuesProc, self.DispatchDebugValuesTimer)
+            await self.RefreshConfNodesBlockLists()
 
     def ResetAppFrame(self, logger):
         if self.AppFrame is not None:
@@ -414,7 +412,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return res
 
     # helper func to check project path write permission
-    def CheckProjectPathPerm(self, dosave=True):
+    async def CheckProjectPathPerm(self, dosave=True):
         if CheckPathPerm(self.ProjectPath):
             return True
         if self.AppFrame is not None:
@@ -428,7 +426,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if answer == wx.ID_YES:
                 if self.SaveProjectAs():
                     self.AppFrame.RefreshTitle()
-                    self.AppFrame.RefreshFileMenu()
+                    await self.AppFrame.RefreshFileMenu()
                     self.AppFrame.RefreshPageTitles()
                     return True
         return False
@@ -459,7 +457,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             {'Task': def_task[0].get('Name'), 'Type': self.GetProjectPouNames()[0], 'Name': 'instance0'}]
         self.SetEditedResourceInfos(resource_tagname, def_task, def_instance)
 
-    def NewProject(self, ProjectPath, BuildPath=None):
+    async def NewProject(self, ProjectPath, BuildPath=None):
         """
         Create a new project in an empty folder
         @param ProjectPath: path of the folder where project have to be created
@@ -486,7 +484,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.ProjectPath = ProjectPath
         self._setBuildPath(BuildPath)
         # get confnodes bloclist (is that usefull at project creation?)
-        self.RefreshConfNodesBlockLists()
+        await self.RefreshConfNodesBlockLists()
         # this will create files base XML files
         self.SaveProject()
         return None
@@ -527,7 +525,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 return result, False
             # Load and init all the children
         self.LoadChildren()
-        self.RefreshConfNodesBlockLists()
+        asyncio.get_event_loop().run_until_complete(self.RefreshConfNodesBlockLists())
         self.UpdateButtons()
         return None, False
 
@@ -589,8 +587,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 return answer == wx.ID_YES
         return True
 
-    def SaveProject(self, from_project_path=None):
-        if self.CheckProjectPathPerm(False):
+    async def SaveProject(self, from_project_path=None):
+        if await self.CheckProjectPathPerm(False):
             if from_project_path is not None:
                 old_projectfiles_path = self._getProjectFilesPath(
                     from_project_path)
@@ -645,7 +643,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return list(map(list, list(zip(*LocatedCCodeAndFlags)))) + [tuple(Extras)]
 
     # Update PLCOpenEditor ConfNode Block types from loaded confnodes
-    def RefreshConfNodesBlockLists(self):
+    async def RefreshConfNodesBlockLists(self):
         if getattr(self, "Children", None) is not None:
             self.ClearConfNodeTypes()
             self.AddConfNodeTypesList(self.GetLibrariesTypes())
@@ -654,13 +652,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.AppFrame.RefreshEditor()
 
     # Update a PLCOpenEditor Pou variable location
-    def UpdateProjectVariableLocation(self, old_leading, new_leading):
+    async def UpdateProjectVariableLocation(self, old_leading, new_leading):
         self.Project.updateElementAddress(old_leading, new_leading)
         self.BufferProject()
         if self.AppFrame is not None:
             self.AppFrame.RefreshTitle()
             self.AppFrame.RefreshPouInstanceVariablesPanel()
-            self.AppFrame.RefreshFileMenu()
+            await self.AppFrame.RefreshFileMenu()
             self.AppFrame.RefreshEditMenu()
             wx.CallAfter(self.AppFrame.RefreshEditor)
 
@@ -1321,7 +1319,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def _OpenFileEditor(self, filepath):
         self._OpenView(filepath)
 
-    def _OpenView(self, name=None, onlyopened=False):
+    async def _OpenView(self, name=None, onlyopened=False):
         if name == "IEC code":
             if self._IECCodeView is None:
                 plc_file = self._getIECcodepath()
@@ -1342,7 +1340,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 win.Bind(wx.EVT_CLOSE, self._IECCodeView.onClose)
 
             if self._IECCodeView is not None:
-                self.AppFrame.EditProjectElement(self._IECCodeView, name)
+                await self.AppFrame.EditProjectElement(self._IECCodeView, name)
 
             return self._IECCodeView
 
@@ -1354,7 +1352,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self._IECRawCodeView = IECCodeViewer(win, "", self.AppFrame, controler, instancepath=name)
                 self._IECRawCodeView.SetTextSyntax("ALL")
                 self._IECRawCodeView.SetKeywords(IEC_KEYWORDS)
-                self._IECRawCodeView.RefreshView()
+                await self._IECRawCodeView.RefreshView()
                 self._IECRawCodeView.SetIcon(GetBitmap("ST"))
                 setattr(self._IECRawCodeView, "_OnClose", self.OnCloseEditor)
                 win.Bind(wx.EVT_CLOSE, self._IECRawCodeView.onClose)
@@ -1362,7 +1360,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 win.Show(True)
 
             if self._IECRawCodeView is not None:
-                self.AppFrame.EditProjectElement(self._IECRawCodeView, name)
+                await self.AppFrame.EditProjectElement(self._IECRawCodeView, name)
 
             return self._IECRawCodeView
 
@@ -1379,7 +1377,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self._ProjectFilesView.SetEditableFileExtensions(extensions)
 
             if self._ProjectFilesView is not None:
-                self.AppFrame.EditProjectElement(self._ProjectFilesView, name)
+                await self.AppFrame.EditProjectElement(self._ProjectFilesView, name)
                 win.Maximize()
                 win.Show(True)
 
@@ -1425,7 +1423,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
             if filepath in self._FileEditors:
                 editor = self._FileEditors[filepath]
-                self.AppFrame.EditProjectElement(editor, editor.GetTagName())
+                await self.AppFrame.EditProjectElement(editor, editor.GetTagName())
 
             return self._FileEditors.get(filepath)
         else:
@@ -1479,7 +1477,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.UpdateButtons()
 
     def _UpdateButtons(self):
-        StartCoroutine(self._coUpdateButtons, self.AppFrame)
+        if self.AppFrame:
+            StartCoroutine(self._coUpdateButtons, self.AppFrame)
 
     async def _coUpdateButtons(self):
 
@@ -1580,15 +1579,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     async def SnapshotAndResetDebugValuesBuffers(self):
         debug_status = PlcStatus.Disconnected
-        if self._connector is not None and self.DebugToken is not None:
-            debug_status, Traces = self._connector.GetTraceVariables(self.DebugToken)
+        if self._connector is not None:
+            debug_status, Traces = await self._connector.GetTraceVariables(self.DebugToken)
             # print [dict.keys() for IECPath, (dict, log, status, fvalue) in
             # self.IECdebug_datas.items()]
             if debug_status == PlcStatus.Started:
                 if len(Traces) > 0:
                     for debug_tick, debug_buff in Traces:
-                        debug_vars = UnpackDebugBuffer(
-                            debug_buff, self.TracedIECTypes)
+                        debug_vars = UnpackDebugBuffer(debug_buff, self.TracedIECTypes)
                         if debug_vars is not None and len(debug_vars) == len(self.TracedIECPath):
                             for IECPath, values_buffer, value in zip(
                                     self.TracedIECPath,
@@ -1621,7 +1619,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # if not self._connector:
         #     await self._coConnect()
         if self._connector is not None:  # and self.debug_status != "Broken":
-            self.IECdebug_lock.acquire()
+            await self.IECdebug_lock.acquire()
             IECPathsToPop = []
             for IECPath, data_tuple in self.IECdebug_datas.items():
                 WeakCallableDict, _data_log, _status, fvalue, _buffer_list = data_tuple
@@ -1650,10 +1648,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 IdxsT = list(zip(*Idxs))
                 self.TracedIECPath = IdxsT[2]
                 self.TracedIECTypes = IdxsT[1]
-                await self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2])))
+                self.DebugToken = await self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2])))
             else:
                 self.TracedIECPath = []
                 await self._connector.SetTraceVariablesList([])
+                self.DebugToken = None
                 # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
             await self.SnapshotAndResetDebugValuesBuffers()
             self.IECdebug_lock.release()
@@ -1663,7 +1662,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         '''添加强制变量'''
         Idxs = []
         if self._connector is not None:  # and self.debug_status != "Broken":
-            self.IECdebug_lock.acquire()
+            await self.IECdebug_lock.acquire()
             IECPathsToPop = []
             for IECPath, data_tuple in self.IECdebug_force.items():
                 force, value = data_tuple
@@ -1695,7 +1694,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     def AppendDebugUpdate(self):
         if not self.DebugUpdatePending:
-            StartCoroutine(self.RegisterDebugVarToConnector, self.AppFrame)
+            if self.AppFrame:
+                StartCoroutine(self.RegisterDebugVarToConnector, self.AppFrame)
             self.DebugUpdatePending = True
 
     def GetDebugIECVariableType(self, IECPath):
@@ -1722,7 +1722,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.prompt = True
             return None
 
-        self.IECdebug_lock.acquire()
+        asyncio.get_event_loop().run_until_complete(self.IECdebug_lock.acquire())
         # If no entry exist, create a new one with a fresh WeakKeyDictionary
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         if IECdebug_data is None:
@@ -1744,8 +1744,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         return IECdebug_data[1]
 
-    def UnsubscribeDebugIECVariable(self, IECPath, callableobj):
-        self.IECdebug_lock.acquire()
+    async def UnsubscribeDebugIECVariable(self, IECPath, callableobj):
+        await self.IECdebug_lock.acquire()
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         if IECdebug_data is not None:
             IECdebug_data[0].pop(callableobj, None)
@@ -1760,18 +1760,18 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         self.AppendDebugUpdate()
 
-    def UnsubscribeAllDebugIECVariable(self):
-        self.IECdebug_lock.acquire()
+    async def UnsubscribeAllDebugIECVariable(self):
+        await self.IECdebug_lock.acquire()
         self.IECdebug_datas = {}
         self.IECdebug_lock.release()
 
         self.AppendDebugUpdate()
 
-    def ForceDebugIECVariable(self, IECPath, fvalue):
+    async def ForceDebugIECVariable(self, IECPath, fvalue):
         if IECPath not in self.IECdebug_datas:
             return
 
-        self.IECdebug_lock.acquire()
+        await self.IECdebug_lock.acquire()
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Forced"
         IECdebug_data[3] = fvalue
@@ -1787,11 +1787,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
 
-    def nouseReleaseDebugIECVariable(self, IECPath):
+    async def nouseReleaseDebugIECVariable(self, IECPath):
         if IECPath not in self.IECdebug_datas:
             return
 
-        self.IECdebug_lock.acquire()
+        await self.IECdebug_lock.acquire()
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Registered"
         IECdebug_data[3] = None
@@ -1828,52 +1828,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return -1, "No runtime connected!"
         return self._connector.RemoteExec(script, **kwargs)
 
-    async def DebugThreadProc(self):
-        """
-        This thread waid PLC debug data, and dispatch them to subscribers
-        """
-        self.logger.write(_("Debugger ready\n"))
-        await self.RegisterDebugVarToConnector()
-        self.debug_break = False
-        debug_getvar_retry = 0
-        while self.DebugThread and (not self.debug_break) and (self._connector is not None):
-            ## @todo: 连接断开时,死等不返回
-            try:
-                plc_status, Traces = await self._connector.GetTraceVariables()
-                debug_getvar_retry += 1
-                # print [dict.keys() for IECPath, (dict, log, status, fvalue) in self.IECdebug_datas.items()]
-                if len(Traces) > 0:
-                    self.IECdebug_lock.acquire()
-                    for debug_tick, debug_buff in Traces:
-                        debug_vars = UnpackDebugBuffer(debug_buff, self.TracedIECTypes)
-                        if debug_vars is not None and len(debug_vars) == len(self.TracedIECPath):
-                            for IECPath, values_buffer, value in list(
-                                    zip(self.TracedIECPath, self.DebugValuesBuffers, debug_vars)):
-                                IECdebug_data = self.IECdebug_datas.get(IECPath, None)  # FIXME get
-                                if IECdebug_data is not None and value is not None:
-                                    forced = IECdebug_data[2:4] == ["Forced", value]
-                                    if not IECdebug_data[4] and len(values_buffer) > 0:
-                                        values_buffer[-1] = (value, forced)
-                                    else:
-                                        values_buffer.append((value, forced))
-                            self.DebugTicks.append(debug_tick)
-                            debug_getvar_retry = 0
-                    self.IECdebug_lock.release()
-
-                    # if debug_getvar_retry != 0:
-                    # Be patient, tollerate PLC to come with fresh samples
-                else:
-                    if debug_getvar_retry > 10:
-                        self.debug_break = True
-            except Exception as ex:
-                self.logger.write_error(str(ex))
-                print(traceback.print_exc())
-            await asyncio.sleep(0.5)
-        self.logger.write(_("Debugger disabled\n"))
-        self.DebugThread = None
-        if self.DispatchDebugValuesTimer is not None:
-            self.DispatchDebugValuesTimer.Stop()
-
     def DispatchDebugValuesProc(self, event):
         StartCoroutine(self._coDispatchDebugValuesProc, self.AppFrame)
         event.Skip()
@@ -1885,7 +1839,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if not self._connector:
             return
         start_time = time.time()
-        self.IECdebug_lock.acquire()
+        await self.IECdebug_lock.acquire()
         debug_status, debug_ticks, buffers = await self.SnapshotAndResetDebugValuesBuffers()
         self.IECdebug_lock.release()
 
@@ -1898,15 +1852,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         delay = time.time() - start_time
         next_refresh = max(REFRESH_PERIOD - delay, 0.2 * delay)
-        if self.DispatchDebugValuesTimer is not None and self.DebugThread is not None:
-            self.DispatchDebugValuesTimer.Start(
-                int(next_refresh * 1000), oneShot=True)
+        if self.DispatchDebugValuesTimer is not None:
+            self.DispatchDebugValuesTimer.Start(int(next_refresh * 1000), oneShot=True)
 
     def KillDebugThread(self):
-        if self.DebugThread:
-            self.DebugThread = None
-            self.debug_break = True
-            self.logger.write(_("Stopping debugger...\n"))
+        self.logger.write(_("Stopping debugger...\n"))
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Stop()
 
@@ -1950,7 +1900,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # debugthread should die on his own
         # self.KillDebugThread()
-        self.DebugThread = None
 
         StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
         return res
@@ -2026,12 +1975,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
             else:
                 self.BeremizRoot.setURI_location(self.uri)
                 if self._View is not None:
-                    self._View.RefreshView()
+                    await self._View.RefreshView()
                 if self.AppFrame is not None:
-                    self.AppFrame.RefreshTitle()
-                    self.AppFrame.RefreshFileMenu()
-                    self.AppFrame.RefreshEditMenu()
-                    self.AppFrame.RefreshPageTitles()
+                    await self.AppFrame.RefreshTitle()
+                    await self.AppFrame.RefreshFileMenu()
+                    await self.AppFrame.RefreshEditMenu()
+                    await self.AppFrame.RefreshPageTitles()
         except Exception as ex:
             self.logger.write_error(_("Local service discovery failed!\n"))
             logger.error(traceback.format_exc())
@@ -2229,10 +2178,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 #     self.logger.write_error(_("PLC FLAG transfered Failed!\n"))
                 # if self._connector.NewPLC(MD5, object_blob, extrafiles):
                 if p1 and p2 and p3 and self.GetIECProgramsAndVariables():
-                    self.UnsubscribeAllDebugIECVariable()
+                    await self.UnsubscribeAllDebugIECVariable()
                     self.ProgramTransferred()
                     self.AppFrame.CloseObsoleteDebugTabs()
-                    self.AppFrame.RefreshPouInstanceVariablesPanel()
+                    await self.AppFrame.RefreshPouInstanceVariablesPanel()
                     self.AppFrame.LogViewer.ResetLogCounters()
                     await  self._connector.LoadPLC()
                     self.logger.write(_("PLC installed successfully.\n"))
@@ -2398,6 +2347,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             model = node['class']
             canlist = model.can_list
         return canlist
+
 
 def get_PLC_CONTROLER():
     return PLC_CONTROLER
