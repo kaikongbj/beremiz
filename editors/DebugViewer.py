@@ -25,6 +25,7 @@
 
 from __future__ import absolute_import
 
+import asyncio
 from threading import Lock, Timer
 from time import time as gettime
 
@@ -110,7 +111,7 @@ class DebugViewer(object):
 
             # Subscribe tick to new data producer
             if producer is not None:
-                producer.SubscribeDebugIECVariable("__tick__", self, True)
+                asyncio.get_event_loop().run_until_complete(producer.SubscribeDebugIECVariable("__tick__", self, True))
 
             # Unsubscribe tick from old data producer
             if getattr(self, "DataProducer", None) is not None:
@@ -151,10 +152,9 @@ class DebugViewer(object):
             return None
 
         # Subscribe data consumer to DataProducer
-        result = self.DataProducer.SubscribeDebugIECVariable(
-            iec_path, consumer, buffer_list)
+        result = asyncio.get_event_loop().run_until_complete(self.DataProducer.SubscribeDebugIECVariable(
+            iec_path, consumer, buffer_list))
         if result is not None and consumer != self:
-
             # Store data consumer if successfully subscribed and inform
             # consumer of variable data type
             self.DataConsumers[consumer] = iec_path
@@ -181,7 +181,8 @@ class DebugViewer(object):
         """
         # Subscribe tick if needed
         if self.SubscribeTick and self.Debug and self.DataProducer is not None:
-            self.DataProducer.SubscribeDebugIECVariable("__tick__", self, True)
+            asyncio.get_event_loop().run_until_complete(
+                self.DataProducer.SubscribeDebugIECVariable("__tick__", self, True))
 
     def UnsubscribeAllDataConsumers(self, tick=True):
         """
@@ -231,14 +232,14 @@ class DebugViewer(object):
 
         return False
 
-    def ForceDataValue(self, iec_path, value):
+    async def ForceDataValue(self, iec_path, value):
         """
         Force PLC variable value
         @param iec_path: Path in PLC of variable to force
         @param value: Value forced
         """
         if self.DataProducer is not None:
-            self.DataProducer.ForceDebugIECVariable(iec_path, value)
+            await self.DataProducer.ForceDebugIECVariable(iec_path, value)
 
     def ReleaseDataValue(self, iec_path):
         """

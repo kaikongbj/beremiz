@@ -48,5 +48,5 @@ unsigned int retain_offset = 0;
 const dbgvardsc_t dbgvardsc[] = {
 %(variable_decl_array)s
 };
-unsigned int sizeof_dbgvardsc=sizeof(dbgvardsc)/ sizeof(dbgvardsc_t);
+const unsigned int sizeof_dbgvardsc=sizeof(dbgvardsc)/ sizeof(dbgvardsc_t);
 

@@ -25,6 +25,7 @@
 '''
 @todo: 当前显示区域的变量,监控状态
 '''
+import asyncio
 import traceback
 from threading import Lock
 from time import time as gettime
@@ -34,10 +35,10 @@ from future.builtins import round
 from wxasync.src.wxasync import StartCoroutine
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
-from ..dialogs import *
 from ..dialogs.ConnectionDialog import ConnectionDialog
 from ..dialogs.FBDBlockDialog import FBDBlockDialog
 from ..dialogs.FBDVariableDialog import FBDVariableDialog
+from ..dialogs.ForceVariableDialog import ForceVariableDialog
 from ..graphics.FBD_Objects import *
 from ..graphics.LD_Objects import *
 from ..graphics.RubberBand import RubberBand
@@ -1760,7 +1761,7 @@ class Viewer(EditorPanel, DebugViewer):
                 dialog = ForceVariableDialog(self.ParentWindow, iec_type, str(element.GetValue()))
                 if dialog.ShowModal() == wx.ID_OK:
                     self.ParentWindow.AddDebugVariable(iec_path)
-                    self.ForceDataValue(iec_path, dialog.GetValue())
+                    asyncio.get_event_loop().run_until_complete(self.ForceDataValue(iec_path, dialog.GetValue()))
 
         return ForceVariableFunction
 

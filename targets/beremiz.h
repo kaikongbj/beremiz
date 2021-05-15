@@ -37,8 +37,8 @@ int LogMessage(uint8_t level, char *buf, u32 size);
 #endif
 
 long AtomicCompareExchange(long *atomicvar, long compared, long exchange);
-void fast_input(u8 a,u8 b,u8 c,u8 d,u8 e);
-void fast_output(u8 a,u8 b,u8 c,u8 d,u8 e);
+u8 fast_input(u8 a,u8 b,u8 c,u8 d,u8 e);
+void fast_output(u8 a,u8 b,u8 c,u8 d,u8 e,u8);
 #ifdef __cplusplus
 }
 #endif

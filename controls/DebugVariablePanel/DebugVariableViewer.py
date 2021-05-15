@@ -21,7 +21,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
+import asyncio
 from collections import OrderedDict
 from functools import reduce
 
@@ -29,6 +29,8 @@ import wx
 from matplotlib.backends.backend_wxagg import _convert_agg_to_wx_bitmap
 
 # Viewer highlight types
+from Beremiz.dialogs.ForceVariableDialog import ForceVariableDialog
+
 [HIGHLIGHT_NONE,
  HIGHLIGHT_BEFORE,
  HIGHLIGHT_AFTER,
@@ -342,7 +344,7 @@ class DebugVariableViewer(object):
         """
         Function called when Force button is pressed
         """
-        self.ForceValue(list(self.ItemsDict.values())[0])
+        asyncio.get_event_loop().run_until_complete(self.ForceValue(list(self.ItemsDict.values())[0]))
 
     def OnReleaseButton(self):
         """
@@ -404,7 +406,7 @@ class DebugVariableViewer(object):
         self.ParentWindow.ForceRefresh()
         event.Skip()
 
-    def ForceValue(self, item):
+    async def ForceValue(self, item):
         """
         Force value of item given
         @param item: Item to force value
@@ -415,12 +417,11 @@ class DebugVariableViewer(object):
         # Return immediately if not found
         if iec_type is None:
             return
-        from dialogs.ForceVariableDialog import ForceVariableDialog
         # Open a dialog to enter varaible forced value
         dialog = ForceVariableDialog(self, iec_type, str(item.GetValue()))
         if dialog.ShowModal() == wx.ID_OK:
-            self.ParentWindow.ForceDataValue(iec_path.upper(),
-                                             dialog.GetValue())
+            await self.ParentWindow.ForceDataValue(iec_path.upper(),
+                                                   dialog.GetValue())
 
     def ReleaseValue(self, item):
         """

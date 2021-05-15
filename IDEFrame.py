@@ -39,6 +39,8 @@ from .controls.LibraryPanel import LibraryPanel
 from .controls.PouInstanceVariablesPanel import PouInstanceVariablesPanel
 from .controls.SearchResultPanel import SearchResultPanel
 from .dialogs.FindInPouDialog import FindInPouDialog
+from .dialogs.PouDialog import PouDialog
+from .dialogs.PouTransitionDialog import PouTransitionDialog
 from .editors.DataTypeEditor import DataTypeEditor
 from .editors.EditorPanel import EditorPanel
 from .editors.LDViewer import LD_Viewer

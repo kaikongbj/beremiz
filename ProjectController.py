@@ -1620,6 +1620,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         #     await self._coConnect()
         if self._connector is not None:  # and self.debug_status != "Broken":
             await self.IECdebug_lock.acquire()
+            # logger.debug('IECdebug_lock get')
             IECPathsToPop = []
             for IECPath, data_tuple in self.IECdebug_datas.items():
                 WeakCallableDict, _data_log, _status, fvalue, _buffer_list = data_tuple
@@ -1656,6 +1657,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
             await self.SnapshotAndResetDebugValuesBuffers()
             self.IECdebug_lock.release()
+            #logger.debug('IECdebug_lock.release')
         self.DebugUpdatePending = False
 
     async def coRegisterForceVarToConnector(self):
@@ -1663,6 +1665,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         Idxs = []
         if self._connector is not None:  # and self.debug_status != "Broken":
             await self.IECdebug_lock.acquire()
+            #logger.debug('IECdebug_lock get')
             IECPathsToPop = []
             for IECPath, data_tuple in self.IECdebug_force.items():
                 force, value = data_tuple
@@ -1688,6 +1691,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             for IECPathToPop in IECPathsToPop:
                 self.IECdebug_force.pop(IECPathToPop)
             self.IECdebug_lock.release()
+            #logger.debug('IECdebug_lock.release')
 
     def IsPLCStarted(self):
         return self.previous_plcstate == PlcStatus.Started
@@ -1704,7 +1708,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     prompt = False
 
-    def SubscribeDebugIECVariable(self, IECPath, callableobj, buffer_list=False):
+    async def SubscribeDebugIECVariable(self, IECPath, callableobj, buffer_list=False):
         """
         Dispatching use a dictionnary linking IEC variable paths
         to a WeakKeyDictionary linking
@@ -1722,7 +1726,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.prompt = True
             return None
 
-        asyncio.get_event_loop().run_until_complete(self.IECdebug_lock.acquire())
+        await self.IECdebug_lock.acquire()
+        # logger.debug('IECdebug_lock get')
         # If no entry exist, create a new one with a fresh WeakKeyDictionary
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         if IECdebug_data is None:
@@ -1739,13 +1744,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[0][callableobj] = buffer_list
 
         self.IECdebug_lock.release()
-
+        #logger.debug('IECdebug_lock.release')
         self.AppendDebugUpdate()
 
         return IECdebug_data[1]
 
     async def UnsubscribeDebugIECVariable(self, IECPath, callableobj):
         await self.IECdebug_lock.acquire()
+        #logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         if IECdebug_data is not None:
             IECdebug_data[0].pop(callableobj, None)
@@ -1757,13 +1763,16 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     list(IECdebug_data[0].values()),
                     False)
         self.IECdebug_lock.release()
+        #logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
 
     async def UnsubscribeAllDebugIECVariable(self):
         await self.IECdebug_lock.acquire()
+        #logger.debug('IECdebug_lock get')
         self.IECdebug_datas = {}
         self.IECdebug_lock.release()
+        #logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
 
@@ -1772,6 +1781,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
 
         await self.IECdebug_lock.acquire()
+        #logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Forced"
         IECdebug_data[3] = fvalue
@@ -1784,6 +1794,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[1] = fvalue
 
         self.IECdebug_lock.release()
+        #logger.debug('IECdebug_lock.release')
 
         StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
 
@@ -1792,6 +1803,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
 
         await self.IECdebug_lock.acquire()
+        #logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Registered"
         IECdebug_data[3] = None
@@ -1804,6 +1816,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[1] = None
 
         self.IECdebug_lock.release()
+        #logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
 
@@ -1840,8 +1853,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
         start_time = time.time()
         await self.IECdebug_lock.acquire()
+        #logger.debug('IECdebug_lock get')
         debug_status, debug_ticks, buffers = await self.SnapshotAndResetDebugValuesBuffers()
         self.IECdebug_lock.release()
+        #logger.debug('IECdebug_lock.release')
 
         if len(self.TracedIECPath) == len(buffers):
             for IECPath, values in list(zip(self.TracedIECPath, buffers)):
@@ -1977,10 +1992,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 if self._View is not None:
                     await self._View.RefreshView()
                 if self.AppFrame is not None:
-                    await self.AppFrame.RefreshTitle()
-                    await self.AppFrame.RefreshFileMenu()
-                    await self.AppFrame.RefreshEditMenu()
-                    await self.AppFrame.RefreshPageTitles()
+                    self.AppFrame.RefreshTitle()
+                    self.AppFrame.RefreshFileMenu()
+                    self.AppFrame.RefreshEditMenu()
+                    self.AppFrame.RefreshPageTitles()
         except Exception as ex:
             self.logger.write_error(_("Local service discovery failed!\n"))
             logger.error(traceback.format_exc())
