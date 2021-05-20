@@ -1319,7 +1319,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def _OpenFileEditor(self, filepath):
         self._OpenView(filepath)
 
-    async def _OpenView(self, name=None, onlyopened=False):
+    def _OpenView(self, name=None, onlyopened=False):
         if name == "IEC code":
             if self._IECCodeView is None:
                 plc_file = self._getIECcodepath()
@@ -1340,7 +1340,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 win.Bind(wx.EVT_CLOSE, self._IECCodeView.onClose)
 
             if self._IECCodeView is not None:
-                await self.AppFrame.EditProjectElement(self._IECCodeView, name)
+                self.AppFrame.EditProjectElement(self._IECCodeView, name)
 
             return self._IECCodeView
 
@@ -1352,7 +1352,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self._IECRawCodeView = IECCodeViewer(win, "", self.AppFrame, controler, instancepath=name)
                 self._IECRawCodeView.SetTextSyntax("ALL")
                 self._IECRawCodeView.SetKeywords(IEC_KEYWORDS)
-                await self._IECRawCodeView.RefreshView()
+                asyncio.get_event_loop().run_until_complete(self._IECRawCodeView.RefreshView())
                 self._IECRawCodeView.SetIcon(GetBitmap("ST"))
                 setattr(self._IECRawCodeView, "_OnClose", self.OnCloseEditor)
                 win.Bind(wx.EVT_CLOSE, self._IECRawCodeView.onClose)
@@ -1360,7 +1360,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 win.Show(True)
 
             if self._IECRawCodeView is not None:
-                await self.AppFrame.EditProjectElement(self._IECRawCodeView, name)
+                self.AppFrame.EditProjectElement(self._IECRawCodeView, name)
 
             return self._IECRawCodeView
 
@@ -1377,7 +1377,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self._ProjectFilesView.SetEditableFileExtensions(extensions)
 
             if self._ProjectFilesView is not None:
-                await self.AppFrame.EditProjectElement(self._ProjectFilesView, name)
+                self.AppFrame.EditProjectElement(self._ProjectFilesView, name)
                 win.Maximize()
                 win.Show(True)
 
@@ -1423,7 +1423,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
             if filepath in self._FileEditors:
                 editor = self._FileEditors[filepath]
-                await self.AppFrame.EditProjectElement(editor, editor.GetTagName())
+                self.AppFrame.EditProjectElement(editor, editor.GetTagName())
 
             return self._FileEditors.get(filepath)
         else:

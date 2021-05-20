@@ -30,14 +30,14 @@ import sys
 import time
 import unittest
 
-import conftest
+import PLCOpenEditor
 import ddt
 # import six
 import pytest
 import wx
 
 import Beremiz
-import PLCOpenEditor
+import conftest
 
 
 class UserApplicationTest(unittest.TestCase):
@@ -116,7 +116,7 @@ class BeremizApplicationTest(UserApplicationTest):
         """
         return []
 
-    def OpenAllProjectElements(self):
+    async def OpenAllProjectElements(self):
         """Open editor for every object in the project tree"""
         self.app.frame.ProjectTree.ExpandAll()
         self.ProcessEvents()

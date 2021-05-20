@@ -26,7 +26,7 @@
 #define DEF_CLOSE_ON_SILENCE 1
 //#include "plc_abi.h"
 #if defined(PLC_IS_APP)
-#include "plc_mb_addr.h"
+#include "plc_modbus.h"
 #else
 #include <iec_types.h>
 #include "mb_tcp_private.h"

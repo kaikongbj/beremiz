@@ -22,6 +22,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+import asyncio
 import locale
 import os
 import pickle
@@ -493,7 +494,7 @@ class Beremiz(IDEFrame):
             answer = dialog.ShowModal()
             # dialog.Destroy()
             if answer == wx.ID_YES:
-                self.CTR.SaveProject()
+                asyncio.get_event_loop().run_until_complete(self.CTR.SaveProject())
             elif answer == wx.ID_CANCEL:
                 return False
         if USETAB:
@@ -978,7 +979,7 @@ class Beremiz(IDEFrame):
                                                                   DataTypeEditor)):
                     window.Children[0].Save()
         if self.CTR is not None:
-            self.CTR.SaveProject()
+            asyncio.get_event_loop().run_until_complete(self.CTR.SaveProject())
             self.RefreshAfterSave()
 
     def OnPackageProjectMenu(self, event):
