@@ -35,10 +35,17 @@ from future.builtins import round
 from wxasync.src.wxasync import StartCoroutine
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
+from ..dialogs.ActionBlockDialog import ActionBlockDialog
+from ..dialogs.CommentEditDialog import CommentEditDialog
 from ..dialogs.ConnectionDialog import ConnectionDialog
 from ..dialogs.FBDBlockDialog import FBDBlockDialog
 from ..dialogs.FBDVariableDialog import FBDVariableDialog
 from ..dialogs.ForceVariableDialog import ForceVariableDialog
+from ..dialogs.LDElementDialog import LDElementDialog
+from ..dialogs.LDPowerRailDialog import LDPowerRailDialog
+from ..dialogs.SFCDivergenceDialog import SFCDivergenceDialog
+from ..dialogs.SFCStepDialog import SFCStepDialog
+from ..dialogs.SFCTransitionDialog import SFCTransitionDialog
 from ..graphics.FBD_Objects import *
 from ..graphics.LD_Objects import *
 from ..graphics.RubberBand import RubberBand

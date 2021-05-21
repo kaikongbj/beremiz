@@ -35,7 +35,7 @@ locale = None
 #     logger.debug("%s->%s,%s" % (string, s, kwargs))
 #     return s
 
-
+_ = wx.GetTranslation
 builtins.__dict__['_'] = wx.GetTranslation
 
 
