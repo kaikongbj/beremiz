@@ -30,7 +30,7 @@ Config Tree Node base class.
 - Each node of the tree have its own xml configuration, whose grammar is defined for each node type, as XSD
 - ... TODO : document
 """
-
+import asyncio
 import os
 import shutil
 import sys
@@ -202,7 +202,7 @@ class ConfigTreeNode(object):
         os.mkdir(self.CTNPath())
 
     def CTNRequestSave(self, from_project_path=None):
-        if self.GetCTRoot().CheckProjectPathPerm(False):
+        if asyncio.run(self.GetCTRoot().CheckProjectPathPerm(False)):
             # If confnode do not have corresponding directory
             ctnpath = self.CTNPath()
             if not os.path.isdir(ctnpath):

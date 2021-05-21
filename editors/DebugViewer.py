@@ -115,7 +115,7 @@ class DebugViewer(object):
 
             # Unsubscribe tick from old data producer
             if getattr(self, "DataProducer", None) is not None:
-                self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self)
+                asyncio.run(self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self))
 
         # Save new data producer
         self.DataProducer = producer
