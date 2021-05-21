@@ -36,7 +36,7 @@ from ..controls.CustomEditableListBox import CustomEditableListBox
 from ..controls.CustomGrid import CustomGrid
 from ..controls.CustomIntCtrl import CustomIntCtrl
 from ..controls.CustomTable import CustomTable
-from ..dialogs import ArrayTypeDialog
+from ..dialogs.ArrayTypeDialog import ArrayTypeDialog
 from ..graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD
 from ..plcopen.structures import IEC_KEYWORDS, TestIdentifier, DefaultType
 from ..util.BitmapLibrary import GetBitmap
