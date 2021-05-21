@@ -486,7 +486,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # get confnodes bloclist (is that usefull at project creation?)
         await self.RefreshConfNodesBlockLists()
         # this will create files base XML files
-        self.SaveProject()
+        await self.SaveProject()
         return None
 
     def LoadProject(self, ProjectPath, BuildPath=None):

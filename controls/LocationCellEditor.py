@@ -26,7 +26,7 @@
 import wx
 import wx.grid
 
-from ..dialogs import BrowseLocationsDialog
+from ..dialogs.BrowseLocationsDialog import BrowseLocationsDialog
 
 
 class LocationCellControl(wx.Control):
