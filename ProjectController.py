@@ -2120,96 +2120,66 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # note: this would abord any runing transfer with error
 
         target = self.GetTarget().getcontent().getLocalTag()
-        if target == 'Win32':
-            # transfer extra files
-            extrafiles = []
-            for extrafilespath in [self._getExtraFilesPath(),
-                                   self._getProjectFilesPath()]:
-                extrafiles.extend(
-                    [(name, open(os.path.join(extrafilespath, name), 'rb', encoding='utf-8').read()) for name in
-                     os.listdir(extrafilespath)])
+        # self._Disconnect()
+        await self.HidePLCProgress()
+        self.previous_plcstate = "Broken"
+        try:
+            pbin = builder.GetBinaryPath()
+            if not exists(pbin):
+                raise Exception(_("PLC program not exist!Please Build first.\n"))
 
-                # self.logger.write(_("PLC data transfered successfully.\n"))
-                # Send PLC on target
-            builder = self.GetBuilder()
-            data = None
-            if builder is not None:
-                data = builder.GetBinaryCode()
-                # arbitrarily use MD5 as a seed, could be any string
-            if data:
-                if await self._connector.NewPLC(MD5, data, extrafiles):
-                    if self.GetIECProgramsAndVariables():
-                        self.UnsubscribeAllDebugIECVariable()
-                        self.ProgramTransferred()
-                        self.AppFrame.CloseObsoleteDebugTabs()
-                        self.AppFrame.RefreshPouInstanceVariablesPanel()
-                        self.AppFrame.LogViewer.ResetLogCounters()
-                        self.logger.write(_("PLC installed successfully.\n"))
-                    else:
-                        self.logger.write_error(_("Missing debug data\n"))
-                else:
-                    self.logger.write_error(_("PLC couldn't be installed\n"))
-        elif target == "pio":
-            # self._Disconnect()
-            await self.HidePLCProgress()
-            self.previous_plcstate = "Broken"
-            try:
-                pbin = builder.GetBinaryPath()
-                if not exists(pbin):
-                    raise Exception(_("PLC program not exist!Please Build first.\n"))
+            board = self.GetChildByName('board_0')
+            if not board:
+                self.logger.write_error(_('Can not Found "board_0",Please attach one board.'))
+                raise Exception
+            Board = board.BoardRoot.getBoard()[0]
+            if getattr(Board, 'getIP', None):
+                IP = Board.getIP()
+                if IP:
+                    ips = IP.split('.')
+                    data = bytes(
+                        [int(ips[0]), int(ips[1]), int(ips[2]), int(ips[3]), 255, 255, 255, 0, int(ips[0]),
+                         int(ips[1]),
+                         int(ips[2]), 1])
+                    await self._connector.SetIP(data)
+                    self.logger.write(_("PLC ip set:%s\n") % (IP))
 
-                board = self.GetChildByName('board_0')
-                if not board:
-                    self.logger.write_error(_('Can not Found "board_0",Please attach one board.'))
-                    raise Exception
-                Board = board.BoardRoot.getBoard()[0]
-                if getattr(Board, 'getIP', None):
-                    IP = Board.getIP()
-                    if IP:
-                        ips = IP.split('.')
-                        data = bytes(
-                            [int(ips[0]), int(ips[1]), int(ips[2]), int(ips[3]), 255, 255, 255, 0, int(ips[0]),
-                             int(ips[1]),
-                             int(ips[2]), 1])
-                        await self._connector.SetIP(data)
-                        self.logger.write(_("PLC ip set:%s\n") % (IP))
+            self.logger.write(_("PLC program transfered start...\n"))
+            p1 = await self._connector.PostFile(pbin, 'plc.%s' % builder.extension)
+            if p1:
+                self.logger.write(_("PLC program transfered successfully.\n"))
+            else:
+                self.logger.write_error(_("PLC program transfered Failed!\n"))
+            p2 = p3 = True
+            # p2 = await self._connector.PostFile(builder._GetMD5FileName(), 'lastbuildPLC.md5')
+            # if p2:
+            #     self.logger.write(_("PLC MD5 transfered successfully.\n"))
+            # else:
+            #     self.logger.write_error(_("PLC MD5 transfered Failed!\n"))
+            # p3 = await self._connector.PostFile(builder._GetProgFlagFileName(), 'prog.flag')
+            # if p3:
+            #     self.logger.write(_("PLC FLAG transfered successfully.\n"))
+            # else:
+            #     self.logger.write_error(_("PLC FLAG transfered Failed!\n"))
+            # if self._connector.NewPLC(MD5, object_blob, extrafiles):
+            if p1 and p2 and p3 and self.GetIECProgramsAndVariables():
+                await self.UnsubscribeAllDebugIECVariable()
+                self.ProgramTransferred()
+                self.AppFrame.CloseObsoleteDebugTabs()
+                self.AppFrame.RefreshPouInstanceVariablesPanel()
+                self.AppFrame.LogViewer.ResetLogCounters()
+                await  self._connector.LoadPLC()
+                self.logger.write(_("PLC installed successfully.\n"))
+            else:
+                self.logger.write_error(_("PLC installed Failed.\n"))
+            # else:
+            #     self.logger.write_error(_("PLC couldn't be installed\n"))
 
-                self.logger.write(_("PLC program transfered start...\n"))
-                p1 = await self._connector.PostFile(pbin, 'plc.bin')
-                if p1:
-                    self.logger.write(_("PLC program transfered successfully.\n"))
-                else:
-                    self.logger.write_error(_("PLC program transfered Failed!\n"))
-                p2 = p3 = True
-                # p2 = await self._connector.PostFile(builder._GetMD5FileName(), 'lastbuildPLC.md5')
-                # if p2:
-                #     self.logger.write(_("PLC MD5 transfered successfully.\n"))
-                # else:
-                #     self.logger.write_error(_("PLC MD5 transfered Failed!\n"))
-                # p3 = await self._connector.PostFile(builder._GetProgFlagFileName(), 'prog.flag')
-                # if p3:
-                #     self.logger.write(_("PLC FLAG transfered successfully.\n"))
-                # else:
-                #     self.logger.write_error(_("PLC FLAG transfered Failed!\n"))
-                # if self._connector.NewPLC(MD5, object_blob, extrafiles):
-                if p1 and p2 and p3 and self.GetIECProgramsAndVariables():
-                    await self.UnsubscribeAllDebugIECVariable()
-                    self.ProgramTransferred()
-                    self.AppFrame.CloseObsoleteDebugTabs()
-                    self.AppFrame.RefreshPouInstanceVariablesPanel()
-                    self.AppFrame.LogViewer.ResetLogCounters()
-                    await  self._connector.LoadPLC()
-                    self.logger.write(_("PLC installed successfully.\n"))
-                else:
-                    self.logger.write_error(_("PLC installed Failed.\n"))
-                # else:
-                #     self.logger.write_error(_("PLC couldn't be installed\n"))
-
-            except Exception as e:
-                logger.debug(traceback.print_exc())
-                self.logger.write_error(
-                    _("Exception while put file to '{uri}': {ex}\n").format(
-                        uri=self.uri, ex=e))
+        except Exception as e:
+            logger.debug(traceback.print_exc())
+            self.logger.write_error(
+                _("Exception while put file to '{uri}': {ex}\n").format(
+                    uri=self.uri, ex=e))
 
         StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
 
