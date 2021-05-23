@@ -28,9 +28,10 @@ import socket
 
 import wx
 import wx.lib.mixins.listctrl as listmix
-from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses
+from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses, ServiceInfo
 
 service_type = '_Beremiz._tcp.local.'
+
 
 class AutoWidthListCtrl(wx.ListCtrl, listmix.ListCtrlAutoWidthMixin):
     def __init__(self, parent, id, name, pos=wx.DefaultPosition,
@@ -207,6 +208,7 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
 
     def GetLoc(self):
         return self.GetURI()
+
     def remove_service(self, zeroconf, _type, name):
         wx.CallAfter(self._removeService, name)
 
@@ -238,7 +240,9 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         if info is None:
             return
         svcname = name.split(".")[0]
-        typename = info.properties.get(b"protocol", None).decode()
+        typename = info.properties.get(b"protocol", None)
+        if isinstance(typename, bytes):
+            typename = typename.decode()
         ip = str(socket.inet_ntoa(info.addresses[0]))
         port = info.port
 
@@ -266,3 +270,10 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
 
     def SetLoc(self, loc):
         pass
+
+    def update_service(self, info: ServiceInfo, a1, a2) -> None:
+        """Registers service information to the network with a default TTL.
+        Zeroconf will then respond to requests for information for that
+        service."""
+
+        assert info is not None

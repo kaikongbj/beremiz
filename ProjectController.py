@@ -66,6 +66,7 @@ from .util.MiniTextControler import MiniTextControler
 from .util.ProcessLogger import ProcessLogger
 from .util.misc import CheckPathPerm, GetClassImporter
 
+_ = wx.GetTranslation
 PLC_CONTROLER = None
 
 
@@ -1657,7 +1658,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
             await self.SnapshotAndResetDebugValuesBuffers()
             self.IECdebug_lock.release()
-            #logger.debug('IECdebug_lock.release')
+            # logger.debug('IECdebug_lock.release')
         self.DebugUpdatePending = False
 
     async def coRegisterForceVarToConnector(self):
@@ -1665,7 +1666,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         Idxs = []
         if self._connector is not None:  # and self.debug_status != "Broken":
             await self.IECdebug_lock.acquire()
-            #logger.debug('IECdebug_lock get')
+            # logger.debug('IECdebug_lock get')
             IECPathsToPop = []
             for IECPath, data_tuple in self.IECdebug_force.items():
                 force, value = data_tuple
@@ -1691,7 +1692,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             for IECPathToPop in IECPathsToPop:
                 self.IECdebug_force.pop(IECPathToPop)
             self.IECdebug_lock.release()
-            #logger.debug('IECdebug_lock.release')
+            # logger.debug('IECdebug_lock.release')
 
     def IsPLCStarted(self):
         return self.previous_plcstate == PlcStatus.Started
@@ -1744,14 +1745,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[0][callableobj] = buffer_list
 
         self.IECdebug_lock.release()
-        #logger.debug('IECdebug_lock.release')
+        # logger.debug('IECdebug_lock.release')
         self.AppendDebugUpdate()
 
         return IECdebug_data[1]
 
     async def UnsubscribeDebugIECVariable(self, IECPath, callableobj):
         await self.IECdebug_lock.acquire()
-        #logger.debug('IECdebug_lock get')
+        # logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         if IECdebug_data is not None:
             IECdebug_data[0].pop(callableobj, None)
@@ -1763,16 +1764,16 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     list(IECdebug_data[0].values()),
                     False)
         self.IECdebug_lock.release()
-        #logger.debug('IECdebug_lock.release')
+        # logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
 
     async def UnsubscribeAllDebugIECVariable(self):
         await self.IECdebug_lock.acquire()
-        #logger.debug('IECdebug_lock get')
+        # logger.debug('IECdebug_lock get')
         self.IECdebug_datas = {}
         self.IECdebug_lock.release()
-        #logger.debug('IECdebug_lock.release')
+        # logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
 
@@ -1781,7 +1782,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
 
         await self.IECdebug_lock.acquire()
-        #logger.debug('IECdebug_lock get')
+        # logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Forced"
         IECdebug_data[3] = fvalue
@@ -1794,7 +1795,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[1] = fvalue
 
         self.IECdebug_lock.release()
-        #logger.debug('IECdebug_lock.release')
+        # logger.debug('IECdebug_lock.release')
 
         StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
 
@@ -1803,7 +1804,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
 
         await self.IECdebug_lock.acquire()
-        #logger.debug('IECdebug_lock get')
+        # logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Registered"
         IECdebug_data[3] = None
@@ -1816,7 +1817,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[1] = None
 
         self.IECdebug_lock.release()
-        #logger.debug('IECdebug_lock.release')
+        # logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
 
@@ -1853,10 +1854,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
         start_time = time.time()
         await self.IECdebug_lock.acquire()
-        #logger.debug('IECdebug_lock get')
+        # logger.debug('IECdebug_lock get')
         debug_status, debug_ticks, buffers = await self.SnapshotAndResetDebugValuesBuffers()
         self.IECdebug_lock.release()
-        #logger.debug('IECdebug_lock.release')
+        # logger.debug('IECdebug_lock.release')
 
         if len(self.TracedIECPath) == len(buffers):
             for IECPath, values in list(zip(self.TracedIECPath, buffers)):
@@ -2126,13 +2127,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
         try:
             pbin = builder.GetBinaryPath()
             if not exists(pbin):
-                raise Exception(_("PLC program not exist!Please Build first.\n"))
+                raise Exception(_("PLC program %s not exist!Please Build first.\n" % pbin))
 
-            board = self.GetChildByName('board_0')
-            if not board:
+            boardNode = self.GetChildByName('board_0')
+            if not boardNode:
                 self.logger.write_error(_('Can not Found "board_0",Please attach one board.'))
                 raise Exception
-            Board = board.BoardRoot.getBoard()[0]
+            Board = boardNode.BoardRoot.getBoard()[0]
             if getattr(Board, 'getIP', None):
                 IP = Board.getIP()
                 if IP:
@@ -2145,7 +2146,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.logger.write(_("PLC ip set:%s\n") % (IP))
 
             self.logger.write(_("PLC program transfered start...\n"))
-            p1 = await self._connector.PostFile(pbin, 'plc.%s' % builder.extension)
+            if boardNode.board.upload_protocol == 'tftp':
+                p1 = await self._connector.PostFile(pbin, boardNode.board.dest_prog)
+            elif boardNode.board.upload_protocol == 'ftp':
+                p1 = await self._connector.ftp_upload(pbin, boardNode.board.dest_prog)
+            else:
+                raise Exception(_("unknown method_download %s") % boardNode.board.upload_protocol)
             if p1:
                 self.logger.write(_("PLC program transfered successfully.\n"))
             else:
