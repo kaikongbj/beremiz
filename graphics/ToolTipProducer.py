@@ -34,14 +34,13 @@ from ..controls.CustomToolTip import TOOLTIP_WAIT_PERIOD, CustomToolTip
 
 
 class ToolTipProducer(object):
-    """
-    Class that implements an element that generate Tool Tip
-    """
+    """Class that implements an element that generate Tool Tip"""
 
     def __init__(self, parent):
-        """
-        Constructor
-        @param parent: Parent Viewer
+        """Constructor @param parent: Parent Viewer
+
+        Args:
+            parent:
         """
         self.Parent = parent
 
@@ -55,15 +54,14 @@ class ToolTipProducer(object):
                          self.ToolTipTimer)
 
     def __del__(self):
-        """
-        Destructor
-        """
+        """Destructor"""
         self.DestroyToolTip()
 
     def OnToolTipTimer(self, event):
-        """
-        Callback for Tool Tip firing timer Event
-        @param event: Tool tip text
+        """Callback for Tool Tip firing timer Event @param event: Tool tip text
+
+        Args:
+            event:
         """
         # Get Tool Tip text
         value = self.GetToolTipValue()
@@ -75,17 +73,16 @@ class ToolTipProducer(object):
             self.ToolTip.Show()
 
     def GetToolTipValue(self):
-        """
-        Return tool tip text
-        Have to be overridden by inherited classes
+        """Return tool tip text Have to be overridden by inherited classes
         @return: Tool tip text (None if not overridden)
         """
         return None
 
     def DisplayToolTip(self, pos):
-        """
-        Display Tool tip
-        @param pos: Tool tip position
+        """Display Tool tip @param pos: Tool tip position
+
+        Args:
+            pos:
         """
         # Destroy current displayed Tool tip
         self.DestroyToolTip()
@@ -98,17 +95,16 @@ class ToolTipProducer(object):
             oneShot=True)
 
     def SetToolTipText(self, text):
-        """
-        Set current Tool tip text
-        @param text: Tool tip Text
+        """Set current Tool tip text @param text: Tool tip Text
+
+        Args:
+            text:
         """
         if self.ToolTip is not None:
             self.ToolTip.SetTip(text)
 
     def DestroyToolTip(self):
-        """
-        Destroy current displayed Tool Tip
-        """
+        """Destroy current displayed Tool Tip"""
         # Stop Tool tip firing timer
         self.ToolTipTimer.Stop()
         self.ToolTipPos = None

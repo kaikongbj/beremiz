@@ -4,7 +4,11 @@
 
 
 def _(x):
-    """No translation"""
+    """No translation
+
+    Args:
+        x:
+    """
     return x
 
 

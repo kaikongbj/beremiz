@@ -7,6 +7,11 @@ from ..controls.IDBrowser import IDBrowser
 
 class IDManager(wx.Dialog):
     def __init__(self, parent, ctr):
+        """
+        Args:
+            parent:
+            ctr:
+        """
         self.ctr = ctr
         wx.Dialog.__init__(self,
                            name='IDManager', parent=parent,
@@ -17,7 +22,12 @@ class IDManager(wx.Dialog):
         self.browser = IDBrowser(self, ctr)
         self.Bind(wx.EVT_CHAR_HOOK, self.OnEscapeKey)
         self.CenterOnParent()
+
     def OnEscapeKey(self, event):
+        """
+        Args:
+            event:
+        """
         keycode = event.GetKeyCode()
         if keycode == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)

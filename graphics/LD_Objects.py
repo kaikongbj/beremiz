@@ -30,12 +30,17 @@ from .GraphicCommons import *
 
 
 class LD_PowerRail(Graphic_Element):
-    """
-    Class that implements the graphic representation of a power rail
-    """
+    """Class that implements the graphic representation of a power rail"""
 
     # Create a new power rail
     def __init__(self, parent, type, id=None, connectors=1):
+        """
+        Args:
+            parent:
+            type:
+            id:
+            connectors:
+        """
         Graphic_Element.__init__(self, parent)
         self.Type = None
         self.Connectors = []
@@ -51,6 +56,12 @@ class LD_PowerRail(Graphic_Element):
 
     # Make a clone of this LD_PowerRail
     def Clone(self, parent, id=None, pos=None):
+        """
+        Args:
+            parent:
+            id:
+            pos:
+        """
         powerrail = LD_PowerRail(parent, self.Type, id)
         powerrail.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -63,11 +74,20 @@ class LD_PowerRail(Graphic_Element):
         return powerrail
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         return dict(list(zip([connector for connector in self.Connectors],
                              [connector for connector in element.Connectors])))
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         for connector in self.Connectors:
             rect = rect.Union(connector.GetRedrawRect(movex, movey))
@@ -79,6 +99,11 @@ class LD_PowerRail(Graphic_Element):
 
     # Forbids to change the power rail size
     def SetSize(self, width, height):
+        """
+        Args:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.SetSize(self, width, height)
         else:
@@ -87,12 +112,21 @@ class LD_PowerRail(Graphic_Element):
 
     # Forbids to select a power rail
     def HitTest(self, pt, connectors=True):
+        """
+        Args:
+            pt:
+            connectors:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             return Graphic_Element.HitTest(self, pt, connectors) or self.TestConnector(pt, exclude=False) is not None
         return False
 
     # Forbids to select a power rail
     def IsInSelection(self, rect):
+        """
+        Args:
+            rect:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             return Graphic_Element.IsInSelection(self, rect)
         return False
@@ -117,6 +151,10 @@ class LD_PowerRail(Graphic_Element):
 
     # Returns the block minimum size
     def GetMinSize(self, default=False):
+        """
+        Args:
+            default:
+        """
         height = (LD_LINE_SIZE * (len(self.Connectors) - 1)
                   if default else 0)
         return LD_POWERRAIL_WIDTH, height + self.Extensions[0] + self.Extensions[1]
@@ -127,6 +165,10 @@ class LD_PowerRail(Graphic_Element):
 
     # Add a connector or a blank to this power rail at the place given
     def InsertConnector(self, idx):
+        """
+        Args:
+            idx:
+        """
         if self.Type == LEFTRAIL:
             connector = Connector(self, "", "BOOL", wx.Point(self.Size[0], 0), EAST)
         elif self.Type == RIGHTRAIL:
@@ -137,6 +179,11 @@ class LD_PowerRail(Graphic_Element):
 
     # Moves the divergence connector given
     def MoveConnector(self, connector, movey):
+        """
+        Args:
+            connector:
+            movey:
+        """
         position = connector.GetRelPosition()
         connector.SetPosition(wx.Point(position.x, position.y + movey))
         miny = self.Size[1]
@@ -162,12 +209,20 @@ class LD_PowerRail(Graphic_Element):
 
     # Returns the index in connectors list for the connector given
     def GetConnectorIndex(self, connector):
+        """
+        Args:
+            connector:
+        """
         if connector in self.Connectors:
             return self.Connectors.index(connector)
         return None
 
     # Delete the connector or blank from connectors list at the index given
     def DeleteConnector(self, idx):
+        """
+        Args:
+            idx:
+        """
         self.Connectors.pop(idx)
         self.RefreshConnectors()
         self.RefreshSize()
@@ -192,12 +247,21 @@ class LD_PowerRail(Graphic_Element):
 
     # Refresh the position of wires connected to power rail
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         for connector in self.Connectors:
             connector.MoveConnected(exclude)
 
     # Returns the power rail connector that starts with the point given if it exists
     def GetConnector(self, position, name=None):
         # if a name is given
+        """
+        Args:
+            position:
+            name:
+        """
         if name is not None:
             # Test each connector if it exists
             for connector in self.Connectors:
@@ -216,6 +280,12 @@ class LD_PowerRail(Graphic_Element):
 
     # Test if point given is on one of the power rail connectors
     def TestConnector(self, pt, direction=None, exclude=True):
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         for connector in self.Connectors:
             if connector.TestPoint(pt, direction, exclude):
                 return connector
@@ -223,6 +293,11 @@ class LD_PowerRail(Graphic_Element):
 
     # Returns the power rail type
     def SetType(self, type, connectors):
+        """
+        Args:
+            type:
+            connectors:
+        """
         if type != self.Type or len(self.Connectors) != connectors:
             # Create a connector or a blank according to 'connectors' and add it in
             # the connectors list
@@ -239,6 +314,12 @@ class LD_PowerRail(Graphic_Element):
 
     # Method called when a LeftDown event have been generated
     def OnLeftDown(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.RealConnectors = []
         height = self.Size[1] - self.Extensions[0] - self.Extensions[1]
         if height > 0:
@@ -253,11 +334,23 @@ class LD_PowerRail(Graphic_Element):
 
     # Method called when a LeftUp event have been generated
     def OnLeftUp(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         Graphic_Element.OnLeftUp(self, event, dc, scaling)
         self.RealConnectors = None
 
     # Method called when a LeftDown event have been generated
     def OnRightDown(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         pos = GetScaledEventPosition(event, dc, scaling)
         # Test if a connector have been handled
         connector = self.TestConnector(pos, exclude=False)
@@ -273,10 +366,22 @@ class LD_PowerRail(Graphic_Element):
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the powerrail properties
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.EditPowerRailContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         handle_type, handle = self.Handle
         if handle_type == HANDLE_CONNECTOR and self.Dragging and self.oldPos:
             wires = handle.GetWires()
@@ -291,6 +396,13 @@ class LD_PowerRail(Graphic_Element):
             self.Parent.PopupDefaultMenu()
 
     def Resize(self, x, y, width, height):
+        """
+        Args:
+            x:
+            y:
+            width:
+            height:
+        """
         self.Move(x, y)
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             self.SetSize(width, height)
@@ -299,6 +411,13 @@ class LD_PowerRail(Graphic_Element):
 
     # Refreshes the powerrail state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         handle_type, handle = self.Handle
         # A connector has been handled
         if handle_type == HANDLE_CONNECTOR:
@@ -315,6 +434,10 @@ class LD_PowerRail(Graphic_Element):
 
     # Refreshes the power rail model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshPowerRailModel(self)
         # If power rail has moved and power rail is of type LEFT, refresh the model
         # of wires connected to connectors
@@ -324,6 +447,10 @@ class LD_PowerRail(Graphic_Element):
 
     # Draws power rail
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         dc.SetPen(MiterPen(wx.BLACK))
         dc.SetBrush(wx.BLACK_BRUSH)
@@ -344,12 +471,17 @@ class LD_PowerRail(Graphic_Element):
 
 
 class LD_Contact(Graphic_Element, DebugDataConsumer):
-    """
-    Class that implements the graphic representation of a contact
-    """
+    """Class that implements the graphic representation of a contact"""
 
     # Create a new contact
     def __init__(self, parent, type, name='NoName', id=None):
+        """
+        Args:
+            parent:
+            type:
+            name:
+            id:
+        """
         Graphic_Element.__init__(self, parent)
         DebugDataConsumer.__init__(self)
         self.Type = type
@@ -385,12 +517,20 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
             self.Output = None
 
     def SetForced(self, forced):
+        """
+        Args:
+            forced:
+        """
         if self.Forced != forced:
             self.Forced = forced
             if self.Visible:
                 self.Parent.ElementNeedRefresh(self)
 
     def SetValue(self, value):
+        """
+        Args:
+            value:
+        """
         if self.Type == CONTACT_RISING:
             refresh = self.Value and not self.PreviousValue
         elif self.Type == CONTACT_FALLING:
@@ -427,6 +567,12 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Make a clone of this LD_Contact
     def Clone(self, parent, id=None, pos=None):
+        """
+        Args:
+            parent:
+            id:
+            pos:
+        """
         contact = LD_Contact(parent, self.Type, self.Name, id)
         contact.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -438,10 +584,19 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
         return contact
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         return {self.Input: element.Input, self.Output: element.Output}
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
         rect = rect.Union(self.Output.GetRedrawRect(movex, movey))
@@ -453,12 +608,24 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
         return rect
 
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             movex = movey = 0
         return Graphic_Element.ProcessDragging(self, movex, movey, event, scaling, height_fac=2)
 
     # Forbids to change the contact size
     def SetSize(self, width, height):
+        """
+        Args:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.SetSize(self, width, height)
             self.RefreshConnectors()
@@ -516,12 +683,21 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Refresh the position of wire connected to contact
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         self.Input.MoveConnected(exclude)
         self.Output.MoveConnected(exclude)
 
     # Returns the contact connector that starts with the point given if it exists
     def GetConnector(self, position, name=None):
         # if a name is given
+        """
+        Args:
+            position:
+            name:
+        """
         if name is not None:
             # Test input and output connector
             # if name == self.Input.GetName():
@@ -537,6 +713,12 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
     # Test if point given is on contact input or output connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         if self.Input.TestPoint(pt, None, exclude):
             return self.Input
         # Test output connector
@@ -556,6 +738,10 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Changes the contact name
     def SetName(self, name):
+        """
+        Args:
+            name:
+        """
         self.Name = name
         self.RefreshNameSize()
 
@@ -565,6 +751,10 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Changes the contact type
     def SetType(self, type):
+        """
+        Args:
+            type:
+        """
         self.Type = type
         self.RefreshTypeSize()
 
@@ -575,15 +765,31 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the contact properties
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.EditContactContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the default menu
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.PopupDefaultMenu()
 
     # Refreshes the contact model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshContactModel(self)
         # If contact has moved, refresh the model of wires connected to output
         if move:
@@ -591,6 +797,10 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Draws the highlightment of this element if it is highlighted
     def DrawHighlightment(self, dc):
+        """
+        Args:
+            dc:
+        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         dc.SetPen(MiterPen(HIGHLIGHTCOLOR))
@@ -610,6 +820,13 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Adds an highlight to the connection
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         highlights = self.Highlights.setdefault(infos[0], [])
         if infos[0] == "reference":
             if start[0] == 0 and end[0] == 0:
@@ -619,12 +836,23 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Removes an highlight from the connection
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         highlights = self.Highlights.get(infos[0], [])
         if RemoveHighlight(highlights, (start, end, highlight_type)) and len(highlights) == 0:
             self.Highlights.pop(infos[0])
 
     # Removes all the highlights of one particular type from the connection
     def ClearHighlight(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -636,6 +864,10 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
     # Draws contact
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         if self.Value is not None:
             if self.Type == CONTACT_NORMAL and self.Value or \
@@ -706,12 +938,17 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
 
 
 class LD_Coil(Graphic_Element, DebugDataConsumer):
-    """
-    Class that implements the graphic representation of a coil
-    """
+    """Class that implements the graphic representation of a coil"""
 
     # Create a new coil
     def __init__(self, parent, type, name, id=None):
+        """
+        Args:
+            parent:
+            type:
+            name:
+            id:
+        """
         Graphic_Element.__init__(self, parent)
         DebugDataConsumer.__init__(self)
         self.Type = type
@@ -758,6 +995,12 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Make a clone of this LD_Coil
     def Clone(self, parent, id=None, pos=None):
+        """
+        Args:
+            parent:
+            id:
+            pos:
+        """
         coil = LD_Coil(parent, self.Type, self.Name, id)
         coil.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -769,10 +1012,19 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
         return coil
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         return {self.Input: element.Input, self.Output: element.Output}
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
         rect = rect.Union(self.Output.GetRedrawRect(movex, movey))
@@ -784,12 +1036,24 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
         return rect
 
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             movex = movey = 0
         return Graphic_Element.ProcessDragging(self, movex, movey, event, scaling, height_fac=2)
 
     # Forbids to change the Coil size
     def SetSize(self, width, height):
+        """
+        Args:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.SetSize(self, width, height)
             self.RefreshConnectors()
@@ -851,12 +1115,21 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Refresh the position of wire connected to coil
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         self.Input.MoveConnected(exclude)
         self.Output.MoveConnected(exclude)
 
     # Returns the coil connector that starts with the point given if it exists
     def GetConnector(self, position, name=None):
         # if a name is given
+        """
+        Args:
+            position:
+            name:
+        """
         if name is not None:
             # Test input and output connector
             # if self.Input and name == self.Input.GetName():
@@ -872,6 +1145,12 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
     # Test if point given is on coil input or output connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         if self.Input.TestPoint(pt, direction, exclude):
             return self.Input
         # Test output connector
@@ -891,6 +1170,10 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Changes the coil name
     def SetName(self, name):
+        """
+        Args:
+            name:
+        """
         self.Name = name
         self.RefreshNameSize()
 
@@ -900,6 +1183,10 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Changes the coil type
     def SetType(self, type):
+        """
+        Args:
+            type:
+        """
         self.Type = type
         self.RefreshTypeSize()
 
@@ -910,15 +1197,31 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the coil properties
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.EditCoilContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the default menu
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.PopupDefaultMenu()
 
     # Refreshes the coil model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshCoilModel(self)
         # If coil has moved, refresh the model of wires connected to output
         if move:
@@ -926,6 +1229,10 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Draws the highlightment of this element if it is highlighted
     def DrawHighlightment(self, dc):
+        """
+        Args:
+            dc:
+        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         dc.SetPen(MiterPen(HIGHLIGHTCOLOR, (3 * scalex + 5), wx.SOLID))
@@ -947,6 +1254,13 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Adds an highlight to the connection
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         highlights = self.Highlights.setdefault(infos[0], [])
         if infos[0] == "reference":
             if start[0] == 0 and end[0] == 0:
@@ -956,12 +1270,23 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Removes an highlight from the connection
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         highlights = self.Highlights.get(infos[0], [])
         if RemoveHighlight(highlights, (start, end, highlight_type)) and len(highlights) == 0:
             self.Highlights.pop(infos[0])
 
     # Removes all the highlights of one particular type from the connection
     def ClearHighlight(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -973,6 +1298,10 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
 
     # Draws coil
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         if self.Value is not None and self.Value:
             dc.SetPen(MiterPen(wx.GREEN, 2, wx.SOLID))

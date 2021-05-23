@@ -38,6 +38,14 @@ Max_Traceback_List_Size = 20
 
 
 def Display_Exception_Dialog(e_type, e_value, e_tb, bug_report_path, exit):
+    """
+    Args:
+        e_type:
+        e_value:
+        e_tb:
+        bug_report_path:
+        exit:
+    """
     trcbck_lst = []
     for i, line in enumerate(traceback.extract_tb(e_tb)):
         trcbck = " " + str(i + 1) + ". "
@@ -78,12 +86,21 @@ Traceback:
 
 
 def get_last_traceback(tb):
+    """
+    Args:
+        tb:
+    """
     while tb and tb.tb_next:
         tb = tb.tb_next
     return tb
 
 
 def format_namespace(d, indent='    '):
+    """
+    Args:
+        d:
+        indent:
+    """
     return '\n'.join(['%s%s: %s' % (indent, k, repr(v)[:10000]) for k, v in d.items()])
 
 
@@ -91,6 +108,11 @@ ignored_exceptions = []  # a problem with a line in a module is only reported on
 
 
 def AddExceptHook(app_version='[No version]'):
+    """
+    Args:
+        app_version:
+    """
+
     def save_bug_report(e_type, e_value, e_traceback, bug_report_path, date):
         info = {
             'app-title': wx.GetApp().GetAppName(),

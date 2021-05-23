@@ -36,19 +36,21 @@ from ..graphics.SFC_Objects import SFC_Transition
 
 
 class SFCTransitionDialog(BlockPreviewDialog):
-    """
-    Class that implements a dialog for defining parameters of a transition graphic
-    element
+    """Class that implements a dialog for defining parameters of a transition
+    graphic element
     """
 
     def __init__(self, parent, controller, tagname, connection=True):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
-        @param connection: True if transition value can be defined by a
-        connection (default: True)
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited @param connection: True if transition
+        value can be defined by a connection (default: True)
+
+        Args:
+            parent:
+            controller:
+            tagname:
+            connection:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=_('Edit transition'))
@@ -112,9 +114,8 @@ class SFCTransitionDialog(BlockPreviewDialog):
         self.TypeRadioButtons["reference"][0].SetFocus()
 
     def GetTransitionType(self):
-        """
-        Return type selected for SFC transition and associated value
-        @return: Type selected and associated value (None if no value)
+        """Return type selected for SFC transition and associated value @return:
+        Type selected and associated value (None if no value)
         """
         # Go through radio buttons and return type and value associated to the
         # one that is selected
@@ -129,9 +130,11 @@ class SFCTransitionDialog(BlockPreviewDialog):
         return None, None
 
     def SetValues(self, values):
-        """
-        Set default SFC transition parameters
-        @param values: Transition parameters values
+        """Set default SFC transition parameters @param values: Transition
+        parameters values
+
+        Args:
+            values:
         """
         # Extract transition value according to type
         type_value = values.get("value", None)
@@ -160,9 +163,8 @@ class SFCTransitionDialog(BlockPreviewDialog):
         self.RefreshPreview()
 
     def GetValues(self):
-        """
-        Return SFC transition parameters defined in dialog
-        @return: {parameter_name: parameter_value,...}
+        """Return SFC transition parameters defined in dialog @return:
+        {parameter_name: parameter_value,...}
         """
         values = {"priority": self.Priority.GetValue()}
         values["type"], values["value"] = self.GetTransitionType()
@@ -170,10 +172,11 @@ class SFCTransitionDialog(BlockPreviewDialog):
         return values
 
     def OnOK(self, event):
-        """
-        Called when dialog OK button is pressed
-        Test if parameters defined are valid
-        @param event: wx.Event from OK button
+        """Called when dialog OK button is pressed Test if parameters defined
+        are valid @param event: wx.Event from OK button
+
+        Args:
+            event:
         """
         message = None
 
@@ -193,9 +196,10 @@ class SFCTransitionDialog(BlockPreviewDialog):
             BlockPreviewDialog.OnOK(self, event)
 
     def OnTypeChanged(self, event):
-        """
-        Called when transition type changed
-        @param event: wx.RadioButtonEvent
+        """Called when transition type changed @param event: wx.RadioButtonEvent
+
+        Args:
+            event:
         """
         # Refresh sensibility of control associated to transition types
         for _type, (radio, control) in self.TypeRadioButtons.items():
@@ -207,33 +211,37 @@ class SFCTransitionDialog(BlockPreviewDialog):
         event.Skip()
 
     def OnReferenceChanged(self, event):
-        """
-        Called when SFC transition reference value changed
-        @param event: wx.ComboBoxEvent
+        """Called when SFC transition reference value changed @param event:
+        wx.ComboBoxEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnInlineChanged(self, event):
-        """
-        Called when SFC transition inline value changed
-        @param event: wx.TextEvent
+        """Called when SFC transition inline value changed @param event:
+        wx.TextEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnPriorityChanged(self, event):
-        """
-        Called when block inputs number changed
-        @param event: wx.SpinEvent
+        """Called when block inputs number changed @param event: wx.SpinEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
         # Set graphic element displayed, creating a SFC transition
         self.Element = SFC_Transition(self.Preview)

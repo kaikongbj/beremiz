@@ -37,10 +37,19 @@ from .xmlclass import getIndent, SIMPLETYPE, GetToken, ATTRIBUTE, COMPLEXTYPE, A
 
 
 def GenerateDictFacets(facets):
+    """
+    Args:
+        facets:
+    """
     return dict([(name, (None, False)) for name in facets])
 
 
 def GenerateSimpleTypeXMLText(function):
+    """
+    Args:
+        function:
+    """
+
     def generateXMLTextMethod(value, name=None, indent=0):
         text = ""
         if name is not None:
@@ -50,12 +59,18 @@ def GenerateSimpleTypeXMLText(function):
         if name is not None:
             text += "</%s>\n" % name
         return text
+
     return generateXMLTextMethod
 
 
 def GenerateFloatXMLText(extra_values=None, decimal=None):
+    """
+    Args:
+        extra_values:
+        decimal:
+    """
     float_format = (lambda x: "{:.{width}f}".format(x, width=decimal).rstrip('0')
-                    if decimal is not None else str)
+    if decimal is not None else str)
     extra_values = [] if extra_values is None else extra_values
 
     def generateXMLTextMethod(value, name=None, indent=0):
@@ -94,16 +109,34 @@ ALL_FACETS = ["pattern", "whiteSpace", "enumeration", "maxInclusive",
 # Documentation elements
 
 def ReduceAppInfo(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     return {"type": "appinfo", "source": attributes.get("source", None),
             "content": "\n".join(elements)}
 
 
 def ReduceDocumentation(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     return {"type": "documentation", "source": attributes.get("source", None),
             "language": attributes.get("lang", "any"), "content": "\n".join(elements)}
 
 
 def ReduceAnnotation(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     _annotations, children = factory.ReduceElements(elements)
     annotation = {"type": "annotation", "appinfo": [], "documentation": {}}
     for child in children:
@@ -124,6 +157,12 @@ def ReduceAnnotation(factory, attributes, elements):
 
 
 def GenerateFacetReducing(facetname, canbefixed):
+    """
+    Args:
+        facetname:
+        canbefixed:
+    """
+
     def ReduceFacet(factory, attributes, elements):
         annotations, _children = factory.ReduceElements(elements)
         if "value" in attributes:
@@ -132,10 +171,17 @@ def GenerateFacetReducing(facetname, canbefixed):
                 facet["fixed"] = attributes.get("fixed", False)
             return facet
         raise ValueError("A value must be defined for the \"%s\" facet!" % facetname)
+
     return ReduceFacet
 
 
 def ReduceList(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
     list = {"type": "list", "itemType": attributes.get("itemType", None), "doc": annotations}
 
@@ -150,6 +196,12 @@ def ReduceList(factory, attributes, elements):
 
 
 def ReduceUnion(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
     union = {"type": "union", "memberTypes": attributes.get("memberTypes", []), "doc": annotations}
 
@@ -163,6 +215,12 @@ def ReduceUnion(factory, attributes, elements):
 
 def CreateSimpleType(factory, attributes, typeinfos):
     # Initialize type informations
+    """
+    Args:
+        factory:
+        attributes:
+        typeinfos:
+    """
     facets = {}
     simpleType = {"type": SIMPLETYPE, "final": attributes.get("final", [])}
     if "name" in attributes:
@@ -500,6 +558,12 @@ def CreateSimpleType(factory, attributes, typeinfos):
 
 def ReduceSimpleType(factory, attributes, elements):
     # Reduce all the simple type children
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     simpleType = CreateSimpleType(factory, attributes, children[0])
@@ -511,6 +575,12 @@ def ReduceSimpleType(factory, attributes, elements):
 
 
 def ExtractAttributes(factory, elements, base=None):
+    """
+    Args:
+        factory:
+        elements:
+        base:
+    """
     attrs = []
     attrnames = {}
     if base is not None:
@@ -539,6 +609,12 @@ def ExtractAttributes(factory, elements, base=None):
 
 
 def ReduceRestriction(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
     restriction = {"type": "restriction", "base": attributes.get("base", None), "facets": [], "doc": annotations}
     if len(children) > 0 and children[0]["type"] == SIMPLETYPE:
@@ -556,6 +632,12 @@ def ReduceRestriction(factory, attributes, elements):
 
 
 def ReduceExtension(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
     if "base" not in attributes:
         raise ValueError("No base type has been defined for extension!")
@@ -584,6 +666,12 @@ def ReduceExtension(factory, attributes, elements):
 
 
 def ReduceSimpleContent(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     simpleContent = children[0].copy()
@@ -611,6 +699,12 @@ def ReduceSimpleContent(factory, attributes, elements):
 
 
 def ReduceComplexContent(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     _annotations, children = factory.ReduceElements(elements)
     complexContent = children[0].copy()
     complexContent["type"] = "complexContent"
@@ -618,6 +712,12 @@ def ReduceComplexContent(factory, attributes, elements):
 
 
 def ReduceComplexType(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     if len(children) > 0:
@@ -675,10 +775,22 @@ def ReduceComplexType(factory, attributes, elements):
 # Attribute elements
 
 def ReduceAnyAttribute(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     return {"type": "anyAttribute"}
 
 
 def ReduceAttribute(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     if "default" in attributes:
@@ -714,6 +826,12 @@ def ReduceAttribute(factory, attributes, elements):
 
 
 def ReduceAttributeGroup(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
     if "ref" in attributes:
         return {"type": "attributeGroup", "ref": attributes["ref"], "doc": annotations}
@@ -724,6 +842,12 @@ def ReduceAttributeGroup(factory, attributes, elements):
 # Elements groups
 
 def ReduceAny(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, _children = factory.ReduceElements(elements)
 
     any = {"type": ANY, "doc": annotations}
@@ -732,6 +856,12 @@ def ReduceAny(factory, attributes, elements):
 
 
 def ReduceElement(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     types = []
@@ -787,6 +917,12 @@ def ReduceElement(factory, attributes, elements):
 
 
 def ReduceAll(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     for child in children:
@@ -798,6 +934,12 @@ def ReduceAll(factory, attributes, elements):
 
 
 def ReduceChoice(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     choices = []
@@ -836,6 +978,12 @@ def ReduceChoice(factory, attributes, elements):
 
 
 def ReduceSequence(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     sequence = []
@@ -866,6 +1014,12 @@ def ReduceSequence(factory, attributes, elements):
 
 
 def ReduceGroup(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     annotations, children = factory.ReduceElements(elements)
 
     if "ref" in attributes:
@@ -884,6 +1038,12 @@ def ReduceGroup(factory, attributes, elements):
 
 
 def ReduceUnique(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     _annotations, children = factory.ReduceElements(elements)
 
     unique = {"type": CONSTRAINT, "const_type": "unique", "selector": children[0], "fields": children[1:]}
@@ -892,6 +1052,12 @@ def ReduceUnique(factory, attributes, elements):
 
 
 def ReduceKey(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     _annotations, children = factory.ReduceElements(elements)
 
     key = {"type": CONSTRAINT, "const_type": "key", "selector": children[0], "fields": children[1:]}
@@ -900,6 +1066,12 @@ def ReduceKey(factory, attributes, elements):
 
 
 def ReduceKeyRef(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     _annotations, children = factory.ReduceElements(elements)
 
     keyref = {"type": CONSTRAINT, "const_type": "keyref", "selector": children[0], "fields": children[1:]}
@@ -908,6 +1080,12 @@ def ReduceKeyRef(factory, attributes, elements):
 
 
 def ReduceSelector(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     factory.ReduceElements(elements)
 
     selector = {"type": CONSTRAINT, "const_type": "selector"}
@@ -916,6 +1094,12 @@ def ReduceSelector(factory, attributes, elements):
 
 
 def ReduceField(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     factory.ReduceElements(elements)
 
     field = {"type": CONSTRAINT, "const_type": "field"}
@@ -926,11 +1110,23 @@ def ReduceField(factory, attributes, elements):
 # Inclusion elements
 
 def ReduceImport(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     factory.ReduceElements(elements)
     raise ValueError("\"import\" element isn't supported yet!")
 
 
 def ReduceInclude(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     factory.ReduceElements(elements)
 
     if factory.FileName is None:
@@ -956,6 +1152,12 @@ def ReduceInclude(factory, attributes, elements):
 
 
 def ReduceRedefine(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     factory.ReduceElements(elements)
     raise ValueError("\"redefine\" element isn't supported yet!")
 
@@ -963,6 +1165,12 @@ def ReduceRedefine(factory, attributes, elements):
 # Schema element
 
 def ReduceSchema(factory, attributes, elements):
+    """
+    Args:
+        factory:
+        attributes:
+        elements:
+    """
     factory.AttributeFormDefault = attributes["attributeFormDefault"]
     factory.ElementFormDefault = attributes["elementFormDefault"]
     factory.BlockDefault = attributes["blockDefault"]
@@ -986,6 +1194,11 @@ def ReduceSchema(factory, attributes, elements):
 
 
 def CompareSchema(schema, reference):
+    """
+    Args:
+        schema:
+        reference:
+    """
     if isinstance(schema, list):
         if not isinstance(reference, list) or len(schema) != len(reference):
             return False
@@ -1021,6 +1234,12 @@ def CompareSchema(schema, reference):
 class XSDClassFactory(ClassFactory):
 
     def __init__(self, document, filepath=None, debug=False):
+        """
+        Args:
+            document:
+            filepath:
+            debug:
+        """
         ClassFactory.__init__(self, document, filepath, debug)
         self.Namespaces["xml"] = {
             "lang": {
@@ -1075,6 +1294,11 @@ class XSDClassFactory(ClassFactory):
         ReduceSchema(self, self.Schema[1], self.Schema[2])
 
     def FindSchemaElement(self, element_name, element_type=None):
+        """
+        Args:
+            element_name:
+            element_type:
+        """
         namespace, name = DecomposeQualifiedName(element_name)
         element = self.GetQualifiedNameInfos(name, namespace, True)
         if element is None and namespace == self.TargetNamespace and name not in self.CurrentCompilations:
@@ -1094,6 +1318,11 @@ class XSDClassFactory(ClassFactory):
         return element
 
     def CreateSchemaElement(self, element_name, element_type):
+        """
+        Args:
+            element_name:
+            element_type:
+        """
         for type, attributes, elements in self.Schema[2]:
             _namespace, name = DecomposeQualifiedName(type)
             if attributes.get("name", None) == element_name:
@@ -1117,9 +1346,11 @@ class XSDClassFactory(ClassFactory):
 
 
 def GenerateParserFromXSD(filepath):
-    """
-    This function opens the xsd file and generate a xml parser with class lookup from
-    the xml tree
+    """This function opens the xsd file and generate a xml parser with class
+    lookup from the xml tree
+
+    Args:
+        filepath:
     """
     xsdfile = open(filepath, 'r', encoding='utf-8')
     xsdstring = xsdfile.read()
@@ -1132,8 +1363,10 @@ def GenerateParserFromXSD(filepath):
 
 
 def GenerateParserFromXSDstring(xsdstring):
-    """
-    This function generate a xml from the xsd given as a string
+    """This function generate a xml from the xsd given as a string
+
+    Args:
+        xsdstring:
     """
     return GenerateParser(XSDClassFactory(minidom.parseString(xsdstring)), xsdstring)
 

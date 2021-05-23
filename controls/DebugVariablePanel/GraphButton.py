@@ -35,17 +35,19 @@ from ...util.BitmapLibrary import GetBitmap
 
 
 class GraphButton(object):
-    """
-    Class that implements a custom button for graphic Viewer
-    """
+    """Class that implements a custom button for graphic Viewer"""
 
     def __init__(self, x, y, bitmap, callback):
-        """
-        Constructor
-        @param x: X coordinate of Button in Graphic Viewer
-        @param y: Y coordinate of Button in Graphic Viewer
-        @param bitmap: Name of bitmap to use for button
-        @param callback: Reference to function to call when button is pressed
+        """Constructor @param x: X coordinate of Button in Graphic Viewer @param
+        y: Y coordinate of Button in Graphic Viewer @param bitmap: Name of
+        bitmap to use for button @param callback: Reference to function to call
+        when button is pressed
+
+        Args:
+            x:
+            y:
+            bitmap:
+            callback:
         """
         # Save button position
         self.SetPosition(x, y)
@@ -60,85 +62,83 @@ class GraphButton(object):
         self.Callback = callback
 
     def __del__(self):
-        """
-        Destructor
-        """
+        """Destructor"""
         # Remove reference to callback function
         self.callback = None
 
     def SetBitmap(self, bitmap):
-        """
-        Set bitmap to use for button
-        @param bitmap: Name of bitmap to use for button
+        """Set bitmap to use for button @param bitmap: Name of bitmap to use for
+        button
+
+        Args:
+            bitmap:
         """
         # Get wx.Bitmap object corresponding to bitmap
         self.Bitmap = GetBitmap(bitmap)
 
     def GetSize(self):
-        """
-        Return size of button
-        @return: wx.Size object containing button size
+        """Return size of button @return: wx.Size object containing button
+        size
         """
         # Button size is size of bitmap
         return self.Bitmap.GetSize()
 
     def SetPosition(self, x, y):
-        """
-        Set button position
-        @param x: X coordinate of Button in Graphic Viewer
-        @param y: Y coordinate of Button in Graphic Viewer
+        """Set button position @param x: X coordinate of Button in Graphic
+        Viewer @param y: Y coordinate of Button in Graphic Viewer
+
+        Args:
+            x:
+            y:
         """
         self.Position = wx.Point(x, y)
 
     def Show(self, show=True):
-        """
-        Mark if button to be displayed in Graphic Viewer
-        @param show: True if button to be displayed in Graphic Viewer
-        (default True)
+        """Mark if button to be displayed in Graphic Viewer @param show: True if
+        button to be displayed in Graphic Viewer (default True)
+
+        Args:
+            show:
         """
         self.Shown = show
 
     def Hide(self):
-        """
-        Hide button from Graphic Viewer
-        """
+        """Hide button from Graphic Viewer"""
         self.Show(False)
 
     def IsShown(self):
-        """
-        Return if button is displayed in Graphic Viewer
-        @return: True if button is displayed in Graphic Viewer
+        """Return if button is displayed in Graphic Viewer @return: True if
+        button is displayed in Graphic Viewer
         """
         return self.Shown
 
     def Enable(self, enable=True):
-        """
-        Mark if button is active in Graphic Viewer
-        @param enable: True if button is active in Graphic Viewer
-        (default True)
+        """Mark if button is active in Graphic Viewer @param enable: True if
+        button is active in Graphic Viewer (default True)
+
+        Args:
+            enable:
         """
         self.Enabled = enable
 
     def Disable(self):
-        """
-        Deactivate button in Graphic Viewer
-        """
+        """Deactivate button in Graphic Viewer"""
         self.Enabled = False
 
     def IsEnabled(self):
-        """
-        Return if button is active in Graphic Viewer
-        @return: True if button is active in Graphic Viewer
+        """Return if button is active in Graphic Viewer @return: True if button
+        is active in Graphic Viewer
         """
         return self.Enabled
 
     def HitTest(self, x, y):
-        """
-        Test if point is inside button
-        @param x: X coordinate of point
-        @param y: Y coordinate of point
-        @return: True if button is active and displayed and point is inside
-        button
+        """Test if point is inside button @param x: X coordinate of point @param
+        y: Y coordinate of point @return: True if button is active and displayed
+        and point is inside button
+
+        Args:
+            x:
+            y:
         """
         # Return immediately if button is hidden or inactive
         if not (self.IsShown() and self.IsEnabled()):
@@ -150,16 +150,16 @@ class GraphButton(object):
         return rect.Contains(x, y)
 
     def ProcessCallback(self):
-        """
-        Call callback function if defined
-        """
+        """Call callback function if defined"""
         if self.Callback is not None:
             self.Callback()
 
     def Draw(self, dc):
-        """
-        Draw button in Graphic Viewer
-        @param dc: wx.DC object corresponding to Graphic Viewer device context
+        """Draw button in Graphic Viewer @param dc: wx.DC object corresponding
+        to Graphic Viewer device context
+
+        Args:
+            dc:
         """
         # Only draw button if button is active and displayed
         if self.Shown and self.Enabled:

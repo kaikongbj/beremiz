@@ -35,35 +35,38 @@ from .GraphButton import GraphButton
 
 
 class DebugVariableTextDropTarget(wx.TextDropTarget):
-    """
-    Class that implements a custom drop target class for Debug Variable Text Viewer
+    """Class that implements a custom drop target class for Debug Variable Text
+    Viewer
     """
 
     def __init__(self, parent, window):
-        """
-        Constructor
-        @param parent: Reference to Debug Variable Text Viewer
+        """Constructor @param parent: Reference to Debug Variable Text Viewer
         @param window: Reference to the Debug Variable Panel
+
+        Args:
+            parent:
+            window:
         """
         wx.TextDropTarget.__init__(self)
         self.ParentControl = parent
         self.ParentWindow = window
 
     def __del__(self):
-        """
-        Destructor
-        """
+        """Destructor"""
         # Remove reference to Debug Variable Text Viewer and Debug Variable
         # Panel
         self.ParentControl = None
         self.ParentWindow = None
 
     def OnDragOver(self, x, y, d):
-        """
-        Function called when mouse is dragged over Drop Target
-        @param x: X coordinate of mouse pointer
-        @param y: Y coordinate of mouse pointer
+        """Function called when mouse is dragged over Drop Target @param x: X
+        coordinate of mouse pointer @param y: Y coordinate of mouse pointer
         @param d: Suggested default for return value
+
+        Args:
+            x:
+            y:
+            d:
         """
         # Signal parent that mouse is dragged over
         self.ParentControl.OnMouseDragging(x, y)
@@ -71,11 +74,14 @@ class DebugVariableTextDropTarget(wx.TextDropTarget):
         return wx.TextDropTarget.OnDragOver(self, x, y, d)
 
     def OnDropText(self, x, y, data):
-        """
-        Function called when mouse is released in Drop Target
-        @param x: X coordinate of mouse pointer
-        @param y: Y coordinate of mouse pointer
+        """Function called when mouse is released in Drop Target @param x: X
+        coordinate of mouse pointer @param y: Y coordinate of mouse pointer
         @param data: Text associated to drag'n drop
+
+        Args:
+            x:
+            y:
+            data:
         """
         # Signal Debug Variable Panel to reset highlight
         self.ParentWindow.ResetHighlight()
@@ -119,18 +125,18 @@ class DebugVariableTextDropTarget(wx.TextDropTarget):
         return True
 
     def OnLeave(self):
-        """
-        Function called when mouse is leave Drop Target
-        """
+        """Function called when mouse is leave Drop Target"""
         # Signal Debug Variable Panel to reset highlight
         self.ParentWindow.ResetHighlight()
 
         return wx.TextDropTarget.OnLeave(self)
 
     def ShowMessage(self, message):
-        """
-        Show error message in Error Dialog
-        @param message: Error message to display
+        """Show error message in Error Dialog @param message: Error message to
+        display
+
+        Args:
+            message:
         """
         dialog = wx.MessageDialog(self.ParentWindow,
                                   message,
@@ -145,16 +151,17 @@ class DebugVariableTextDropTarget(wx.TextDropTarget):
 # -------------------------------------------------------------------------------
 
 class DebugVariableTextViewer(DebugVariableViewer, wx.Panel):
-    """
-    Class that implements a Viewer that display variable values as a text
-    """
+    """Class that implements a Viewer that display variable values as a text"""
 
     def __init__(self, parent, window, items=None):
-        """
-        Constructor
-        @param parent: Parent wx.Window of DebugVariableText
-        @param window: Reference to the Debug Variable Panel
-        @param items: List of DebugVariableItem displayed by Viewer
+        """Constructor @param parent: Parent wx.Window of DebugVariableText
+        @param window: Reference to the Debug Variable Panel @param items: List
+        of DebugVariableItem displayed by Viewer
+
+        Args:
+            parent:
+            window:
+            items:
         """
         DebugVariableViewer.__init__(self, window, items)
 
@@ -188,9 +195,7 @@ class DebugVariableTextViewer(DebugVariableViewer, wx.Panel):
         self.Refresh()
 
     def DrawViewer(self):
-        """
-        Redraw content displayed by Viewer
-        """
+        """Redraw content displayed by Viewer"""
 
         # Create buffered DC for drawing in panel
         width, height = self.GetSize()
@@ -234,9 +239,11 @@ class DebugVariableTextViewer(DebugVariableViewer, wx.Panel):
         # gc.EndDrawing()
 
     def OnLeftDown(self, event):
-        """
-        Function called when mouse left button is pressed
-        @param event: wx.MouseEvent
+        """Function called when mouse left button is pressed @param event:
+        wx.MouseEvent
+
+        Args:
+            event:
         """
         # Get first item
         item = list(self.ItemsDict.values())[0]
@@ -263,9 +270,11 @@ class DebugVariableTextViewer(DebugVariableViewer, wx.Panel):
             event.Skip()
 
     def OnLeftUp(self, event):
-        """
-        Function called when mouse left button is released
-        @param event: wx.MouseEvent
+        """Function called when mouse left button is released @param event:
+        wx.MouseEvent
+
+        Args:
+            event:
         """
         # Execute callback on button under mouse pointer if it exists
         x, y = event.GetPosition()
@@ -273,18 +282,22 @@ class DebugVariableTextViewer(DebugVariableViewer, wx.Panel):
         event.Skip()
 
     def OnLeftDClick(self, event):
-        """
-        Function called when mouse left button is double clicked
-        @param event: wx.MouseEvent
+        """Function called when mouse left button is double clicked @param
+        event: wx.MouseEvent
+
+        Args:
+            event:
         """
         # Only numeric variables can be toggled to graph canvas
         if list(self.ItemsDict.values())[0].IsNumVariable():
             self.ParentWindow.ToggleViewerType(self)
 
     def OnPaint(self, event):
-        """
-        Function called when redrawing Viewer content is needed
-        @param event: wx.PaintEvent
+        """Function called when redrawing Viewer content is needed @param event:
+        wx.PaintEvent
+
+        Args:
+            event:
         """
         self.DrawViewer()
         event.Skip()

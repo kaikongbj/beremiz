@@ -36,14 +36,13 @@ from .GraphicCommons import GetScaledEventPosition
 
 
 class RubberBand(object):
-    """
-    Class that implements a rubberband for graphic Viewers
-    """
+    """Class that implements a rubberband for graphic Viewers"""
 
     def __init__(self, viewer):
-        """
-        Constructor
-        @param viewer: Viewer on which rubberband must be drawn
+        """Constructor @param viewer: Viewer on which rubberband must be drawn
+
+        Args:
+            viewer:
         """
         self.Viewer = viewer
 
@@ -53,24 +52,20 @@ class RubberBand(object):
         self.Reset()
 
     def Reset(self):
-        """
-        Initialize internal attributes of rubberband
-        """
+        """Initialize internal attributes of rubberband"""
         self.StartPoint = None
         self.CurrentBBox = None
         self.LastBBox = None
 
     def IsShown(self):
-        """
-        Indicate if rubberband is drawn on viewer
-        @return: True if rubberband is drawn
+        """Indicate if rubberband is drawn on viewer @return: True if rubberband
+        is drawn
         """
         return self.CurrentBBox is not None
 
     def GetCurrentExtent(self):
-        """
-        Return the rubberband bounding box
-        @return: Rubberband bounding box (wx.Rect object)
+        """Return the rubberband bounding box @return: Rubberband bounding box
+        (wx.Rect object)
         """
         # In case of rubberband not shown, return the last rubberband
         # bounding box
@@ -79,12 +74,14 @@ class RubberBand(object):
         return self.LastBBox
 
     def OnLeftDown(self, event, dc, scaling):
-        """
-        Called when left mouse is pressed on Viewer. Starts to edit a new
-        rubberband bounding box
-        @param event: Mouse event
-        @param dc: Device Context of Viewer
-        @param scaling: PLCOpen scaling applied on Viewer
+        """Called when left mouse is pressed on Viewer. Starts to edit a new
+        rubberband bounding box @param event: Mouse event @param dc: Device
+        Context of Viewer @param scaling: PLCOpen scaling applied on Viewer
+
+        Args:
+            event:
+            dc:
+            scaling:
         """
         # Save the point where mouse was pressed in Viewer unit, position may
         # be modified by scroll and zoom applied on viewer
@@ -100,12 +97,14 @@ class RubberBand(object):
         self.Redraw()
 
     def OnMotion(self, event, dc, scaling):
-        """
-        Called when mouse is dragging over Viewer. Update the current edited
-        rubberband bounding box
-        @param event: Mouse event
-        @param dc: Device Context of Viewer
-        @param scaling: PLCOpen scaling applied on Viewer
+        """Called when mouse is dragging over Viewer. Update the current edited
+        rubberband bounding box @param event: Mouse event @param dc: Device
+        Context of Viewer @param scaling: PLCOpen scaling applied on Viewer
+
+        Args:
+            event:
+            dc:
+            scaling:
         """
         # Get mouse position in Viewer unit, position may be modified by scroll
         # and zoom applied on viewer
@@ -124,12 +123,14 @@ class RubberBand(object):
         self.Redraw()
 
     def OnLeftUp(self, event, dc, scaling):
-        """
-        Called when mouse is release from Viewer. Erase the current edited
-        rubberband bounding box
-        @param event: Mouse event
-        @param dc: Device Context of Viewer
-        @param scaling: PLCOpen scaling applied on Viewer
+        """Called when mouse is release from Viewer. Erase the current edited
+        rubberband bounding box @param event: Mouse event @param dc: Device
+        Context of Viewer @param scaling: PLCOpen scaling applied on Viewer
+
+        Args:
+            event:
+            dc:
+            scaling:
         """
         # Change viewer mouse cursor to default
         self.DrawingSurface.SetCursor(wx.NullCursor)
@@ -141,11 +142,13 @@ class RubberBand(object):
         self.Redraw()
 
     def DrawBoundingBoxes(self, bboxes, dc=None):
-        """
-        Draw a list of bounding box on Viewer in the order given using XOR
-        logical function
-        @param bboxes: List of bounding boxes to draw on viewer
+        """Draw a list of bounding box on Viewer in the order given using XOR
+        logical function @param bboxes: List of bounding boxes to draw on viewer
         @param dc: Device Context of Viewer (default None)
+
+        Args:
+            bboxes:
+            dc:
         """
         # Get viewer Device Context if not given
         if dc is None:
@@ -174,25 +177,31 @@ class RubberBand(object):
         dc.SetUserScale(scalex, scaley)
 
     def Redraw(self, dc=None):
-        """
-        Redraw rubberband on Viewer
-        @param dc: Device Context of Viewer (default None)
+        """Redraw rubberband on Viewer @param dc: Device Context of Viewer
+        (default None)
+
+        Args:
+            dc:
         """
         # Erase last bbox and draw current bbox
         self.DrawBoundingBoxes([self.LastBBox, self.CurrentBBox], dc)
 
     def Erase(self, dc=None):
-        """
-        Erase rubberband from Viewer
-        @param dc: Device Context of Viewer (default None)
+        """Erase rubberband from Viewer @param dc: Device Context of Viewer
+        (default None)
+
+        Args:
+            dc:
         """
         # Erase last bbox
         self.DrawBoundingBoxes([self.LastBBox], dc)
 
     def Draw(self, dc=None):
-        """
-        Draw rubberband on Viewer
-        @param dc: Device Context of Viewer (default None)
+        """Draw rubberband on Viewer @param dc: Device Context of Viewer
+        (default None)
+
+        Args:
+            dc:
         """
         # Erase last bbox and draw current bbox
         self.DrawBoundingBoxes([self.CurrentBBox], dc)

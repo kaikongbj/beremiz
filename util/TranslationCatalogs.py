@@ -40,6 +40,10 @@ builtins.__dict__['_'] = wx.GetTranslation
 
 
 def GetDomain(path):
+    """
+    Args:
+        path:
+    """
     for name in os.listdir(path):
         filepath = os.path.join(path, name)
         basename, fileext = os.path.splitext(name)
@@ -53,6 +57,10 @@ def GetDomain(path):
 
 
 def AddCatalog(locale_dir):
+    """
+    Args:
+        locale_dir:
+    """
     if os.path.exists(locale_dir) and os.path.isdir(locale_dir):
         domain = GetDomain(locale_dir)
         if domain is not None:
@@ -69,5 +77,10 @@ def AddCatalog(locale_dir):
             else:
                 logger.error("add locale %s %s Failed." % (domain, locale_dir))
 
+
 def NoTranslate(x):
+    """
+    Args:
+        x:
+    """
     return x

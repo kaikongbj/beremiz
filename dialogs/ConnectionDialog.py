@@ -39,19 +39,22 @@ from ..graphics.GraphicCommons import CONNECTOR, CONTINUATION
 
 
 class ConnectionDialog(BlockPreviewDialog):
-    """
-    Class that implements a dialog for defining parameters of a connection graphic
-    element
+    """Class that implements a dialog for defining parameters of a connection
+    graphic element
     """
 
     def __init__(self, parent, controller, tagname, apply_button=False):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
-        @param apply_button: Enable button for applying connector modification
-        to all connector having the same name in POU (default: False)
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited @param apply_button: Enable button for
+        applying connector modification to all connector having the same name in
+        POU (default: False)
+
+        Args:
+            parent:
+            controller:
+            tagname:
+            apply_button:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=_('Connection Properties'))
@@ -115,18 +118,19 @@ class ConnectionDialog(BlockPreviewDialog):
         self.TypeRadioButtons[CONNECTOR].SetFocus()
 
     def GetConnectionType(self):
-        """
-        Return type selected for connection
-        @return: Type selected (CONNECTOR or CONTINUATION)
+        """Return type selected for connection @return: Type selected (CONNECTOR
+        or CONTINUATION)
         """
         return (CONNECTOR
                 if self.TypeRadioButtons[CONNECTOR].GetValue()
                 else CONTINUATION)
 
     def SetValues(self, values):
-        """
-        Set default connection parameters
-        @param values: Connection parameters values
+        """Set default connection parameters @param values: Connection
+        parameters values
+
+        Args:
+            values:
         """
         # For each parameters defined, set corresponding control value
         for name, value in values.items():
@@ -143,9 +147,8 @@ class ConnectionDialog(BlockPreviewDialog):
         self.RefreshPreview()
 
     def GetValues(self):
-        """
-        Return connection parameters defined in dialog
-        @return: {parameter_name: parameter_value,...}
+        """Return connection parameters defined in dialog @return:
+        {parameter_name: parameter_value,...}
         """
         values = {
             "type": self.GetConnectionType(),
@@ -154,9 +157,8 @@ class ConnectionDialog(BlockPreviewDialog):
         return values
 
     def TestConnectionName(self):
-        """
-        Test that connection name is valid
-        @return: True if connection name is valid
+        """Test that connection name is valid @return: True if connection name
+        is valid
         """
         message = None
 
@@ -177,45 +179,48 @@ class ConnectionDialog(BlockPreviewDialog):
         return self.TestElementName(connection_name)
 
     def OnOK(self, event):
-        """
-        Called when dialog OK button is pressed
-        Test if connection name is valid
-        @param event: wx.Event from OK button
+        """Called when dialog OK button is pressed Test if connection name is
+        valid @param event: wx.Event from OK button
+
+        Args:
+            event:
         """
         # Close dialog if connection name is valid
         if self.TestConnectionName():
             self.EndModal(wx.ID_OK)
 
     def OnApplyToAll(self, event):
-        """
-        Called when Apply To All button is pressed
-        Test if connection name is valid
-        @param event: wx.Event from OK button
+        """Called when Apply To All button is pressed Test if connection name is
+        valid @param event: wx.Event from OK button
+
+        Args:
+            event:
         """
         # Close dialog if connection name is valid
         if self.TestConnectionName():
             self.EndModal(wx.ID_YESTOALL)
 
     def OnTypeChanged(self, event):
-        """
-        Called when connection type changed
-        @param event: wx.RadioButtonEvent
+        """Called when connection type changed @param event: wx.RadioButtonEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnNameChanged(self, event):
-        """
-        Called when connection name value changed
-        @param event: wx.TextEvent
+        """Called when connection name value changed @param event: wx.TextEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
         # Set graphic element displayed, creating a FBD connection element
         self.Element = FBD_Connector(self.Preview,

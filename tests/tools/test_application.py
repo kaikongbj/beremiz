@@ -65,6 +65,10 @@ class UserApplicationTest(unittest.TestCase):
             self.FinishApp()
 
     def RunUIActions(self, actions):
+        """
+        Args:
+            actions:
+        """
         for act in actions:
             wx.CallAfter(*act)
             self.ProcessEvents()
@@ -109,8 +113,7 @@ class BeremizApplicationTest(UserApplicationTest):
         self.app = None
 
     def GetSkippedProjectTreeItems(self):
-        """
-        Returns the list of skipped items in the project tree.
+        """Returns the list of skipped items in the project tree.
 
         Beremiz test don't need to skip any elemnts in the project tree.
         """
@@ -135,6 +138,10 @@ class BeremizApplicationTest(UserApplicationTest):
             item = self.app.frame.ProjectTree.GetNextVisible(item)
 
     def CheckTestProject(self, project):
+        """
+        Args:
+            project:
+        """
         sys.argv = ["", project]
         self.StartApp()
         self.OpenAllProjectElements()
@@ -143,12 +150,15 @@ class BeremizApplicationTest(UserApplicationTest):
         self.FinishApp()
 
     def GetProjectPath(self, project):
+        """
+        Args:
+            project:
+        """
         return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", project))
 
     def GetUserActions(self):
-        """
-        Returns list of user actions that will be executed
-        on every test project by testCheckProject test.
+        """Returns list of user actions that will be executed on every test
+        project by testCheckProject test.
         """
         user_actions = [
             [self.app.frame.SwitchFullScrMode, None],
@@ -182,9 +192,11 @@ class BeremizApplicationTest(UserApplicationTest):
     )
     @pytest.mark.timeout(30)
     def testCheckProject(self, name):
-        """
-        Checks that test PLC project can be open,
-        compiled and run on SoftPLC.
+        """Checks that test PLC project can be open, compiled and run on
+        SoftPLC.
+
+        Args:
+            name:
         """
         project = self.GetProjectPath(name)
         print("Testing example " + name)
@@ -211,11 +223,10 @@ class PLCOpenEditorApplicationTest(BeremizApplicationTest):
         self.app = None
 
     def GetSkippedProjectTreeItems(self):
-        """
-        Returns the list of skipped items in the project tree.
+        """Returns the list of skipped items in the project tree.
 
-        Root item opens dialog window for project settings.
-        To avoid code that handles closing dialog windows just skip this item.
+        Root item opens dialog window for project settings. To avoid code
+        that handles closing dialog windows just skip this item.
         """
         return [self.app.frame.ProjectTree.GetRootItem()]
 
@@ -223,7 +234,11 @@ class PLCOpenEditorApplicationTest(BeremizApplicationTest):
         return []
 
     def GetProjectPath(self, project):
-        """Open PLC program in every Beremiz test project"""
+        """Open PLC program in every Beremiz test project
+
+        Args:
+            project:
+        """
         project_dir = BeremizApplicationTest.GetProjectPath(self, project)
         return os.path.join(project_dir, "plc.xml")
 

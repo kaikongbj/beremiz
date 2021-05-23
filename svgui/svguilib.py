@@ -29,6 +29,12 @@
 class button:
 
     def __init__(self, parent, id, args):
+        """
+        Args:
+            parent:
+            id:
+            args:
+        """
         self.parent = parent
         self.id = id
         self.back_elt = getSVGElementById(args.back_id)
@@ -72,6 +78,10 @@ class button:
             self.back_elt.setAttribute("display", "none")
 
     def updateValues(self, values):
+        """
+        Args:
+            values:
+        """
         if values.state != self.state:
             self.state = values.state
             self.up = not self.state
@@ -81,6 +91,10 @@ class button:
 
     def handleEvent(self, evt):
         # Quand le bouton de la souris est presse
+        """
+        Args:
+            evt:
+        """
         if evt.type == "mousedown":
             evt.stopPropagation()
             setCurrentObject(self)
@@ -123,6 +137,12 @@ class button:
 class textControl:
 
     def __init__(self, parent, id, args):
+        """
+        Args:
+            parent:
+            id:
+            args:
+        """
         self.parent = parent
         self.id = id
         self.back_elt = getSVGElementById(args.back_id)
@@ -133,6 +153,10 @@ class textControl:
         self.updateElements()
 
     def updateValues(self, values):
+        """
+        Args:
+            values:
+        """
         if values.text != self.value:
             self.text = values.text
             updateAttr(self.id, 'text', self.text)
@@ -142,4 +166,8 @@ class textControl:
         self.back_elt.firstChild.firstChild.textContent = self.text
 
     def handleEvent(self, evt):
+        """
+        Args:
+            evt:
+        """
         pass

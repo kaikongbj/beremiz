@@ -35,6 +35,10 @@ from ..util.BitmapLibrary import GetBitmap
 
 
 def GenerateName(infos):
+    """
+    Args:
+        infos:
+    """
     if infos[0] in ["input", "output", "value"]:
         return "%s %d:" % (infos[0], infos[1])
     elif infos[0] == "range":
@@ -58,18 +62,34 @@ def GenerateName(infos):
 class SearchResultPanel(wx.Panel):
 
     def _init_coll_MainSizer_Items(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.Add(self.HeaderSizer, 0, border=0, flag=wx.GROW)
         parent.Add(self.SearchResultsTree, 1, border=0, flag=wx.GROW)
 
     def _init_coll_MainSizer_Growables(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.AddGrowableCol(0)
         parent.AddGrowableRow(1)
 
     def _init_coll_HeaderSizer_Items(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.Add(self.HeaderLabel, 1, border=5, flag=wx.LEFT | wx.RIGHT | wx.ALIGN_CENTER_VERTICAL)
         parent.Add(self.ResetButton, 0, border=0, flag=0)
 
     def _init_coll_HeaderSizer_Growables(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.AddGrowableCol(0)
 
     def _init_sizers(self):
@@ -83,6 +103,10 @@ class SearchResultPanel(wx.Panel):
         self.SetSizer(self.MainSizer)
 
     def _init_ctrls(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.HeaderLabel = wx.StaticText(id=ID_SEARCHRESULTPANELHEADERLABEL,
                                          name='HeaderLabel', parent=self,
                                          pos=wx.Point(0, 0), size=wx.Size(0, 17), style=0)
@@ -105,6 +129,11 @@ class SearchResultPanel(wx.Panel):
         self._init_sizers()
 
     def __init__(self, parent, window):
+        """
+        Args:
+            parent:
+            window:
+        """
         wx.Panel.__init__(self, id=ID_SEARCHRESULTPANEL,
                           name='SearchResultPanel', parent=parent,
                           pos=wx.Point(0, 0),
@@ -146,6 +175,11 @@ class SearchResultPanel(wx.Panel):
         self.ResetSearchResults()
 
     def SetSearchResults(self, criteria, search_results):
+        """
+        Args:
+            criteria:
+            search_results:
+        """
         self.Criteria = criteria
         self.SearchResults = {}
         self.ElementsOrder = []
@@ -259,6 +293,11 @@ class SearchResultPanel(wx.Panel):
                 self.SearchResultsTree.Expand(root)
 
     def GetTextCtrlClickFunction(self, item):
+        """
+        Args:
+            item:
+        """
+
         def OnTextCtrlClick(event):
             self.SearchResultsTree.SelectItem(item)
             event.Skip()
@@ -266,6 +305,11 @@ class SearchResultPanel(wx.Panel):
         return OnTextCtrlClick
 
     def GetTextCtrlDClickFunction(self, item):
+        """
+        Args:
+            item:
+        """
+
         def OnTextCtrlDClick(event):
             self.ShowSearchResults(item)
             event.Skip()
@@ -273,6 +317,11 @@ class SearchResultPanel(wx.Panel):
         return OnTextCtrlDClick
 
     def GenerateSearchResultsTreeBranch(self, root, infos):
+        """
+        Args:
+            root:
+            infos:
+        """
         if infos["name"] == "body":
             item_name = "%d:" % infos["data"][1][0]
         else:
@@ -327,9 +376,12 @@ class SearchResultPanel(wx.Panel):
             item, root_cookie = self.SearchResultsTree.GetNextChild(root, root_cookie)
 
     def ShowSearchResults(self, item):
-        '''
-                @defgroup 定位搜索结果
-                '''
+        """
+        @defgroup 瀹氫綅鎼滅储缁撴灉
+
+        Args:
+            item:
+        """
         data = self.SearchResultsTree.GetItemData(item)
         if isinstance(data, tuple):
             search_results = [data]
@@ -340,13 +392,20 @@ class SearchResultPanel(wx.Panel):
             self.ParentWindow.ShowSearchResult(infos, start, end)
 
     def OnSearchResultsTreeItemActivated(self, event):
-        '''
-        @defgroup 定位搜索结果
-        @event wx.EVT_TREE_ITEM_ACTIVATED'''
+        """
+        @defgroup 瀹氫綅鎼滅储缁撴灉 @event wx.EVT_TREE_ITEM_ACTIVATED
+
+        Args:
+            event:
+        """
         self.ShowSearchResults(event.GetItem())
         event.Skip()
 
     def OnResetButton(self, event):
+        """
+        Args:
+            event:
+        """
         self.ResetSearchResults()
         self.ParentWindow.ClearSearchResults()
         event.Skip()

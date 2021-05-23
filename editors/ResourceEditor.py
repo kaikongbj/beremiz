@@ -78,10 +78,19 @@ class ConfigurationEditor(EditorPanel):
 
 
 def SingleCellEditor(*x):
+    """
+    Args:
+        *x:
+    """
     return wx.grid.GridCellChoiceEditor([])
 
 
 def CheckSingle(single, varlist):
+    """
+    Args:
+        single:
+        varlist:
+    """
     return single in varlist
 
 
@@ -91,9 +100,7 @@ def GetInstancesTableColnames():
 
 
 class ResourceTable(CustomTable):
-    """
-    A custom wx.grid.Grid Table using user supplied data
-    """
+    """A custom wx.grid.Grid Table using user supplied data"""
 
     def GetTaskTriggeringOptions(self):
         _ = NoTranslate
@@ -101,6 +108,12 @@ class ResourceTable(CustomTable):
 
     def __init__(self, parent, data, colnames):
         # The base class must be initialized *first*
+        """
+        Args:
+            parent:
+            data:
+            colnames:
+        """
         CustomTable.__init__(self, parent, data, colnames)
         self.ColAlignements = []
         self.ColSizes = []
@@ -111,15 +124,28 @@ class ResourceTable(CustomTable):
         return self.ColAlignements
 
     def SetColAlignements(self, list):
+        """
+        Args:
+            list:
+        """
         self.ColAlignements = list
 
     def GetColSizes(self):
         return self.ColSizes
 
     def SetColSizes(self, list):
+        """
+        Args:
+            list:
+        """
         self.ColSizes = list
 
     def GetValue(self, row, col):
+        """
+        Args:
+            row:
+            col:
+        """
         if row < self.GetNumberRows():
             colname = self.GetColLabelValue(col, False)
             value = self.data[row].get(colname, "")
@@ -128,6 +154,12 @@ class ResourceTable(CustomTable):
             return value
 
     def SetValue(self, row, col, value):
+        """
+        Args:
+            row:
+            col:
+            value:
+        """
         if col < len(self.colnames):
             colname = self.GetColLabelValue(col, False)
             if colname == "Triggering":
@@ -135,11 +167,14 @@ class ResourceTable(CustomTable):
             self.data[row][colname] = value
 
     def _updateColAttrs(self, grid, row=None):
-        """
-        wx.grid.Grid -> update the column attributes to add the
-        appropriate renderer given the column name.
+        """wx.grid.Grid -> update the column attributes to add the appropriate
+        renderer given the column name.
 
         Otherwise default to the default renderer.
+
+        Args:
+            grid:
+            row:
         """
 
         for col in range(self.GetNumberCols()):
@@ -217,11 +252,20 @@ class ResourceTable(CustomTable):
     # -------------------------------------------------------------------------------
 
     def AddHighlight(self, infos, highlight_type):
+        """
+        Args:
+            infos:
+            highlight_type:
+        """
         row_highlights = self.Highlights.setdefault(infos[0], {})
         col_highlights = row_highlights.setdefault(infos[1], [])
         col_highlights.append(highlight_type)
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -242,6 +286,10 @@ class ResourceEditor(EditorPanel):
         return [_("Name"), _("Triggering"), _("Single"), _("Interval"), _("Priority")]
 
     def _init_Editor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.Editor = wx.Panel(parent, style=wx.SUNKEN_BORDER | wx.TAB_TRAVERSAL)
 
         main_sizer = wx.FlexGridSizer(cols=1, hgap=0, rows=2, vgap=5)
@@ -313,6 +361,13 @@ class ResourceEditor(EditorPanel):
         self.Editor.SetSizer(main_sizer)
 
     def __init__(self, parent, tagname, window, controler):
+        """
+        Args:
+            parent:
+            tagname:
+            window:
+            controler:
+        """
         EditorPanel.__init__(self, parent, tagname, window, controler)
 
         self.RefreshHighlightsTimer = wx.Timer(self, -1)
@@ -478,6 +533,11 @@ class ResourceEditor(EditorPanel):
         return self.Controler.GetEditedElement(self.TagName) is None
 
     def RefreshView(self, variablepanel=True, reload=False):
+        """
+        Args:
+            variablepanel:
+            reload:
+        """
         EditorPanel.RefreshView(self, variablepanel, reload)
 
         tasks, instances = self.Controler.GetEditedResourceInfos(self.TagName)
@@ -492,11 +552,19 @@ class ResourceEditor(EditorPanel):
         self.InstancesGrid.RefreshButtons()
 
     def ShowErrorMessage(self, message):
+        """
+        Args:
+            message:
+        """
         dialog = wx.MessageDialog(self, message, _("Error"), wx.OK | wx.ICON_ERROR)
         dialog.ShowModal()
         dialog.Destroy()
 
     def OnTasksGridCellChange(self, event):
+        """
+        Args:
+            event:
+        """
         row, col = event.GetRow(), event.GetCol()
         if self.TasksTable.GetColLabelValue(col, False) == "Name":
             value = self.TasksTable.GetValue(row, col)
@@ -534,6 +602,10 @@ class ResourceEditor(EditorPanel):
         event.Skip()
 
     def OnInstancesGridCellChange(self, event):
+        """
+        Args:
+            event:
+        """
         row, col = event.GetRow(), event.GetCol()
         if self.InstancesTable.GetColLabelValue(col, False) == "Name":
             value = self.InstancesTable.GetValue(row, col)
@@ -560,10 +632,21 @@ class ResourceEditor(EditorPanel):
     # -------------------------------------------------------------------------------
 
     def OnRefreshHighlightsTimer(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshView()
         event.Skip()
 
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         EditorPanel.AddHighlight(self, infos, start, end, highlight_type)
 
         if infos[0] == "task":
@@ -573,6 +656,10 @@ class ResourceEditor(EditorPanel):
         self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         EditorPanel.ClearHighlights(self, highlight_type)
 
         self.TasksTable.ClearHighlights(highlight_type)

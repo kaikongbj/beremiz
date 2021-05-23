@@ -44,6 +44,12 @@ class ServicePublisher(object):
         self.retrytimer = None
 
     def RegisterService(self, name, ip, port):
+        """
+        Args:
+            name:
+            ip:
+            port:
+        """
         try:
             self._RegisterService(name, ip, port)
         except Exception:
@@ -52,6 +58,12 @@ class ServicePublisher(object):
 
     def _RegisterService(self, name, ip, port):
         # name: fully qualified service name
+        """
+        Args:
+            name:
+            ip:
+            port:
+        """
         self.service_name = 'Beremiz_%s.%s' % (name, service_type)
         self.name = name
         self.port = port
@@ -87,6 +99,10 @@ class ServicePublisher(object):
             self.server = None
 
     def gethostaddr(self, dst='224.0.1.41'):
+        """
+        Args:
+            dst:
+        """
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             s.connect((dst, 7))

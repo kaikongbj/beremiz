@@ -37,18 +37,21 @@ from ..graphics.SFC_Objects import SFC_Step
 
 
 class SFCStepDialog(BlockPreviewDialog):
-    """
-    Class that implements a dialog for defining parameters of a SFC step graphic
-    element
+    """Class that implements a dialog for defining parameters of a SFC step
+    graphic element
     """
 
     def __init__(self, parent, controller, tagname, initial=False):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
-        @param initial: True if step is initial (default: False)
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited @param initial: True if step is initial
+        (default: False)
+
+        Args:
+            parent:
+            controller:
+            tagname:
+            initial:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=_('Edit Step'))
@@ -103,9 +106,10 @@ class SFCStepDialog(BlockPreviewDialog):
         self.StepName.SetFocus()
 
     def SetValues(self, values):
-        """
-        Set default block parameters
-        @param values: Block parameters values
+        """Set default block parameters @param values: Block parameters values
+
+        Args:
+            values:
         """
         # For each parameters defined, set corresponding control value
         for name, value in values.items():
@@ -124,9 +128,8 @@ class SFCStepDialog(BlockPreviewDialog):
         self.RefreshPreview()
 
     def GetValues(self):
-        """
-        Return step parameters defined in dialog
-        @return: {parameter_name: parameter_value,...}
+        """Return step parameters defined in dialog @return: {parameter_name:
+        parameter_value,...}
         """
         values = {"name": self.StepName.GetValue()}
         values.update({
@@ -136,10 +139,11 @@ class SFCStepDialog(BlockPreviewDialog):
         return values
 
     def OnOK(self, event):
-        """
-        Called when dialog OK button is pressed
-        Test if step name defined is valid
-        @param event: wx.Event from OK button
+        """Called when dialog OK button is pressed Test if step name defined is
+        valid @param event: wx.Event from OK button
+
+        Args:
+            event:
         """
         message = None
 
@@ -160,25 +164,27 @@ class SFCStepDialog(BlockPreviewDialog):
             BlockPreviewDialog.OnOK(self, event)
 
     def OnConnectorsChanged(self, event):
-        """
-        Called when a step connector value changed
-        @param event: wx.CheckBoxEvent
+        """Called when a step connector value changed @param event:
+        wx.CheckBoxEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnNameChanged(self, event):
-        """
-        Called when step name value changed
-        @param event: wx.TextEvent
+        """Called when step name value changed @param event: wx.TextEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
         # Set graphic element displayed, creating a SFC step element
         self.Element = SFC_Step(self.Preview,

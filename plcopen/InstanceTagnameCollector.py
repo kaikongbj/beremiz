@@ -17,24 +17,54 @@ class InstanceTagName(object):
         return self.TagName
 
     def ConfigTagName(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.TagName = ComputeConfigurationName(args[0][0])
 
     def ResourceTagName(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.TagName = ComputeConfigurationResourceName(args[0][0], args[1][0])
 
     def PouTagName(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.TagName = ComputePouName(args[0][0])
 
     def ActionTagName(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.TagName = ComputePouActionName(args[0][0], args[0][1])
 
     def TransitionTagName(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.TagName = ComputePouTransitionName(args[0][0], args[0][1])
 
 
 class InstanceTagnameCollector(XSLTModelQuery):
-    """ object for collecting instances path list"""
+    """object for collecting instances path list"""
+
     def __init__(self, controller):
+        """
+        Args:
+            controller:
+        """
         XSLTModelQuery.__init__(self,
                                 controller,
                                 "instance_tagname.xslt",
@@ -46,11 +76,23 @@ class InstanceTagnameCollector(XSLTModelQuery):
                                               "TransitionTagName"]])
 
     def FactoryCaller(self, funcname):
+        """
+        Args:
+            funcname:
+        """
+
         def CallFactory(*args):
             return getattr(self.factory, funcname)(*args)
+
         return CallFactory
 
     def Collect(self, root, debug, instance_path):
+        """
+        Args:
+            root:
+            debug:
+            instance_path:
+        """
         self.factory = InstanceTagName()
         self._process_xslt(root, debug, instance_path=instance_path)
         res = self.factory.GetTagName()

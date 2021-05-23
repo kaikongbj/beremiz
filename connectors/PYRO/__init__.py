@@ -45,8 +45,11 @@ service_type = '_PYRO._tcp.local.'
 
 
 def PYRO_connector_factory(uri, confnodesroot):
-    """
-    This returns the connector to Pyro style PLCobject
+    """This returns the connector to Pyro style PLCobject
+
+    Args:
+        uri:
+        confnodesroot:
     """
     confnodesroot.logger.write(_("PYRO connecting to URI : %s\n") % uri)
 

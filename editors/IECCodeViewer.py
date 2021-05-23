@@ -30,6 +30,15 @@ from ..plcopen.plcopen import TestTextElement
 class IECCodeViewer(TextViewer):
 
     def __init__(self, parent, tagname, window, controler, debug=False, instancepath=""):
+        """
+        Args:
+            parent:
+            tagname:
+            window:
+            controler:
+            debug:
+            instancepath:
+        """
         TextViewer.__init__(self, parent, tagname, window, controler, debug, instancepath)
         self.Bind(wx.EVT_CLOSE, self.onClose)
 
@@ -39,6 +48,10 @@ class IECCodeViewer(TextViewer):
             self._OnClose(self)
 
     def onClose(self, event):
+        """
+        Args:
+            event:
+        """
         self.__del__()
         event.Skip()
 
@@ -47,4 +60,8 @@ class IECCodeViewer(TextViewer):
             TextViewer.Paste(self)
 
     def Search(self, criteria):
+        """
+        Args:
+            criteria:
+        """
         return [((self.TagName, "body", 0),) + result for result in TestTextElement(self.Editor.GetText(), criteria)]

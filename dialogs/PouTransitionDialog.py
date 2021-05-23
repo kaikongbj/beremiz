@@ -43,6 +43,10 @@ def GetTransitionLanguages():
 
 class PouTransitionDialog(wx.Dialog):
     def __init__(self, parent):
+        """
+        Args:
+            parent:
+        """
         wx.Dialog.__init__(self, parent, title=_('Create a new transition'))
 
         self.TRANSITION_LANGUAGES_DICT = dict([(_(language), language)
@@ -84,7 +88,12 @@ class PouTransitionDialog(wx.Dialog):
         self.PouNames = []
         self.PouElementNames = []
         self.CenterOnParent()
+
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         error = []
         transition_name = self.TransitionName.GetValue()
         if self.TransitionName.GetValue() == "":
@@ -118,12 +127,24 @@ class PouTransitionDialog(wx.Dialog):
             self.EndModal(wx.ID_OK)
 
     def SetPouNames(self, pou_names):
+        """
+        Args:
+            pou_names:
+        """
         self.PouNames = [pou_name.upper() for pou_name in pou_names]
 
     def SetPouElementNames(self, pou_names):
+        """
+        Args:
+            pou_names:
+        """
         self.PouElementNames = [pou_name.upper() for pou_name in pou_names]
 
     def SetValues(self, values):
+        """
+        Args:
+            values:
+        """
         for item, value in values.items():
             if item == "transitionName":
                 self.TransitionName.SetValue(value)

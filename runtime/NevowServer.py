@@ -25,6 +25,7 @@
 
 
 import os
+
 import util.paths as paths
 from nevow import appserver, inevow, tags, loaders, athena
 from nevow.page import renderer
@@ -43,6 +44,10 @@ class PLCHMI(athena.LiveElement):
     initialised = False
 
     def HMIinitialised(self, result):
+        """
+        Args:
+            result:
+        """
         self.initialised = True
 
     def HMIinitialisation(self):
@@ -72,17 +77,30 @@ class MainPage(athena.LiveElement):
         ])
 
     def __init__(self, *a, **kw):
+        """
+        Args:
+            *a:
+            **kw:
+        """
         athena.LiveElement.__init__(self, *a, **kw)
         self.pcl_state = False
         self.HMI = None
         self.resetPLCStartedHMI()
 
     def setPLCState(self, state):
+        """
+        Args:
+            state:
+        """
         self.pcl_state = state
         if self.HMI is not None:
             self.callRemote('updateHMI')
 
     def setPLCStartedHMI(self, hmi):
+        """
+        Args:
+            hmi:
+        """
         self.PLCStartedHMIClass = hmi
 
     def resetPLCStartedHMI(self):
@@ -92,6 +110,12 @@ class MainPage(athena.LiveElement):
         return self.HMI
 
     def HMIexec(self, function, *args, **kwargs):
+        """
+        Args:
+            function:
+            *args:
+            **kwargs:
+        """
         if self.HMI is not None:
             getattr(self.HMI, function, lambda: None)(*args, **kwargs)
     athena.expose(HMIexec)
@@ -100,6 +124,11 @@ class MainPage(athena.LiveElement):
         self.HMI = None
 
     def PLCElement(self, ctx, data):
+        """
+        Args:
+            ctx:
+            data:
+        """
         return self.getPLCElement()
     renderer(PLCElement)
 
@@ -132,9 +161,19 @@ class WebInterface(athena.LivePage):
     PLCHMI = PLCHMI
 
     def child_settings(self, context):
+        """
+        Args:
+            context:
+        """
         return SettingsPage()
 
     def __init__(self, plcState=False, *a, **kw):
+        """
+        Args:
+            plcState:
+            *a:
+            **kw:
+        """
         super(WebInterface, self).__init__(*a, **kw)
         self.jsModules.mapping[u'WebInterface'] = paths.AbsNeighbourFile(__file__, 'webinterface.js')
         self.plcState = plcState
@@ -144,6 +183,11 @@ class WebInterface(athena.LivePage):
         return self.MainPage.getHMI()
 
     def LoadHMI(self, hmi, jsmodules):
+        """
+        Args:
+            hmi:
+            jsmodules:
+        """
         for name, path in list(jsmodules.items()):
             self.jsModules.mapping[name] = os.path.join(WorkingDir, path)
         self.MainPage.setPLCStartedHMI(hmi)
@@ -160,33 +204,56 @@ class WebInterface(athena.LivePage):
         self.MainPage.setPLCState(False)
 
     def renderHTTP(self, ctx):
-        """
-        Force content type to fit with SVG
+        """Force content type to fit with SVG
+
+        Args:
+            ctx:
         """
         req = ctx.locate(inevow.IRequest)
         req.setHeader('Content-type', 'application/xhtml+xml')
         return super(WebInterface, self).renderHTTP(ctx)
 
     def render_MainPage(self, ctx, data):
+        """
+        Args:
+            ctx:
+            data:
+        """
         f = self.MainPage
         f.setFragmentParent(self)
         return ctx.tag[f]
 
     def child_(self, ctx):
+        """
+        Args:
+            ctx:
+        """
         self.MainPage.detachFragmentChildren()
         return WebInterface(plcState=self.plcState)
 
     def beforeRender(self, ctx):
+        """
+        Args:
+            ctx:
+        """
         d = self.notifyOnDisconnect()
         d.addErrback(self.disconnected)
 
     def disconnected(self, reason):
+        """
+        Args:
+            reason:
+        """
         self.MainPage.resetHMI()
         # print reason
         # print "We will be called back when the client disconnects"
 
 
 def RegisterWebsite(port):
+    """
+    Args:
+        port:
+    """
     website = WebInterface()
     site = appserver.NevowSite(website)
 
@@ -198,10 +265,18 @@ def RegisterWebsite(port):
 class statuslistener(object):
 
     def __init__(self, site):
+        """
+        Args:
+            site:
+        """
         self.oldstate = None
         self.site = site
 
     def listen(self, state):
+        """
+        Args:
+            state:
+        """
         if state != self.oldstate:
             action = {'Started': self.site.PLCStarted,
                       'Stopped': self.site.PLCStopped}.get(state, None)
@@ -211,4 +286,8 @@ class statuslistener(object):
 
 
 def website_statuslistener_factory(site):
+    """
+    Args:
+        site:
+    """
     return statuslistener(site).listen

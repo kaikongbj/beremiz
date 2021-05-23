@@ -29,11 +29,18 @@ import wx
 
 
 class BrowseValuesLibraryDialog(wx.Dialog):
-    """
-    Modal dialog that helps in selecting predefined XML attributes sets out of hierarchically organized list
+    """Modal dialog that helps in selecting predefined XML attributes sets out
+    of hierarchically organized list
     """
 
     def __init__(self, parent, name, library, default=None):
+        """
+        Args:
+            parent:
+            name:
+            library:
+            default:
+        """
         wx.Dialog.__init__(self,
                            name='BrowseValueDialog', parent=parent,
                            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
@@ -68,7 +75,14 @@ class BrowseValuesLibraryDialog(wx.Dialog):
         root = self.ValuesLibrary.AddRoot("")
         self.GenerateValuesLibraryBranch(root, library, default)
         self.CenterOnParent()
+
     def GenerateValuesLibraryBranch(self, root, children, default):
+        """
+        Args:
+            root:
+            children:
+            default:
+        """
         for infos in children:
             item = self.ValuesLibrary.AppendItem(root, infos["name"])
             self.ValuesLibrary.SetItemData(item, infos["infos"])
@@ -82,6 +96,10 @@ class BrowseValuesLibraryDialog(wx.Dialog):
         return self.ValuesLibrary.GetItemData(selected)
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         selected = self.ValuesLibrary.GetSelection()
         if not selected.IsOk() or self.ValuesLibrary.GetItemData(selected) is None:
             message = wx.MessageDialog(self, _("No valid value selected!"), _("Error"), wx.OK | wx.ICON_ERROR)

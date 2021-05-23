@@ -22,7 +22,14 @@ from __pyjamas__ import JS
 
 
 def import_module(path, parent_module, module_name, dynamic=1, async=False):
-
+    """
+    Args:
+        path:
+        parent_module:
+        module_name:
+        dynamic:
+        async:
+    """
     JS("""
         var cache_file;
 
@@ -199,6 +206,14 @@ class Modload:
 
     def __init__(self, path, app_modlist, app_imported_fn, dynamic,
                  parent_mod):
+        """
+        Args:
+            path:
+            app_modlist:
+            app_imported_fn:
+            dynamic:
+            parent_mod:
+        """
         self.app_modlist = app_modlist
         self.app_imported_fn = app_imported_fn
         self.path = path
@@ -220,6 +235,10 @@ class Modload:
 
 
 def get_module(module_name):
+    """
+    Args:
+        module_name:
+    """
     _ev = "__mod = %s;" % module_name
     JS("pyjs_eval(_ev);")
     return __mod
@@ -227,7 +246,14 @@ def get_module(module_name):
 
 def preload_app_modules(path, app_modnames, app_imported_fn, dynamic,
                         parent_mod=None):
-
+    """
+    Args:
+        path:
+        app_modnames:
+        app_imported_fn:
+        dynamic:
+        parent_mod:
+    """
     loader = Modload(path, app_modnames, app_imported_fn, dynamic, parent_mod)
     loader.next()
 
@@ -241,6 +267,10 @@ class BaseException:
     name = "BaseException"
 
     def __init__(self, *args):
+        """
+        Args:
+            *args:
+        """
         self.args = args
 
     def __str__(self):
@@ -426,6 +456,10 @@ pyjslib.abs = Math.abs;
 
 class Class:
     def __init__(self, name):
+        """
+        Args:
+            name:
+        """
         self.name = name
 
     def __str___(self):
@@ -433,6 +467,11 @@ class Class:
 
 
 def eq(a, b):
+    """
+    Args:
+        a:
+        b:
+    """
     JS("""
     if (pyjslib.hasattr(a, "__cmp__")) {
         return a.__cmp__(b) == 0;
@@ -444,6 +483,11 @@ def eq(a, b):
 
 
 def cmp(a, b):
+    """
+    Args:
+        a:
+        b:
+    """
     if hasattr(a, "__cmp__"):
         return a.__cmp__(b)
     elif hasattr(b, "__cmp__"):
@@ -460,6 +504,10 @@ def bool(v):
     # this needs to stay in native code without any dependencies here,
     # because this is used by if and while, we need to prevent
     # recursion
+    """
+    Args:
+        v:
+    """
     JS("""
     if (!v) return false;
     switch(typeof v){
@@ -479,15 +527,27 @@ def bool(v):
 
 class List:
     def __init__(self, data=None):
+        """
+        Args:
+            data:
+        """
         JS("""
         this.l = [];
         this.extend(data);
         """)
 
     def append(self, item):
+        """
+        Args:
+            item:
+        """
         JS("""    this.l[this.l.length] = item;""")
 
     def extend(self, data):
+        """
+        Args:
+            data:
+        """
         JS("""
         if (pyjslib.isArray(data)) {
             n = this.l.length;
@@ -511,6 +571,10 @@ class List:
         """)
 
     def remove(self, value):
+        """
+        Args:
+            value:
+        """
         JS("""
         var index=this.index(value);
         if (index<0) return false;
@@ -519,6 +583,11 @@ class List:
         """)
 
     def index(self, value, start=0):
+        """
+        Args:
+            value:
+            start:
+        """
         JS("""
         var length=this.l.length;
         for (var i=start; i<length; i++) {
@@ -530,9 +599,18 @@ class List:
         """)
 
     def insert(self, index, value):
+        """
+        Args:
+            index:
+            value:
+        """
         JS("""    var a = this.l; this.l=a.slice(0, index).concat(value, a.slice(index));""")
 
     def pop(self, index=-1):
+        """
+        Args:
+            index:
+        """
         JS("""
         if (index<0) index = this.l.length + index;
         var a = this.l[index];
@@ -541,6 +619,10 @@ class List:
         """)
 
     def __cmp__(self, l):
+        """
+        Args:
+            l:
+        """
         if not isinstance(l, List):
             return -1
         ll = len(self) - len(l)
@@ -553,27 +635,49 @@ class List:
         return 0
 
     def slice(self, lower, upper):
+        """
+        Args:
+            lower:
+            upper:
+        """
         JS("""
         if (upper==null) return pyjslib.List(this.l.slice(lower));
         return pyjslib.List(this.l.slice(lower, upper));
         """)
 
     def __getitem__(self, index):
+        """
+        Args:
+            index:
+        """
         JS("""
         if (index<0) index = this.l.length + index;
         return this.l[index];
         """)
 
     def __setitem__(self, index, value):
+        """
+        Args:
+            index:
+            value:
+        """
         JS("""    this.l[index]=value;""")
 
     def __delitem__(self, index):
+        """
+        Args:
+            index:
+        """
         JS("""    this.l.splice(index, 1);""")
 
     def __len__(self):
         JS("""    return this.l.length;""")
 
     def __contains__(self, value):
+        """
+        Args:
+            value:
+        """
         return self.index(value) >= 0
 
     def __iter__(self):
@@ -597,15 +701,23 @@ class List:
         JS("""    this.l.reverse();""")
 
     def sort(self, compareFunc=None, keyFunc=None, reverse=False):
+        """
+        Args:
+            compareFunc:
+            keyFunc:
+            reverse:
+        """
         if not compareFunc:
             compareFunc = cmp
         if keyFunc and reverse:
             def thisSort1(a, b):
                 return -compareFunc(keyFunc(a), keyFunc(b))
+
             self.l.sort(thisSort1)
         elif keyFunc:
             def thisSort2(a, b):
                 return compareFunc(keyFunc(a), keyFunc(b))
+
             self.l.sort(thisSort2)
         elif reverse:
             def thisSort3(a, b):
@@ -615,9 +727,7 @@ class List:
             self.l.sort(compareFunc)
 
     def getArray(self):
-        """
-        Access the javascript Array that is used internally by this list
-        """
+        """Access the javascript Array that is used internally by this list"""
         return self.l
 
     def __str__(self):
@@ -629,15 +739,27 @@ list = List
 
 class Tuple:
     def __init__(self, data=None):
+        """
+        Args:
+            data:
+        """
         JS("""
         this.l = [];
         this.extend(data);
         """)
 
     def append(self, item):
+        """
+        Args:
+            item:
+        """
         JS("""    this.l[this.l.length] = item;""")
 
     def extend(self, data):
+        """
+        Args:
+            data:
+        """
         JS("""
         if (pyjslib.isArray(data)) {
             n = this.l.length;
@@ -661,6 +783,10 @@ class Tuple:
         """)
 
     def remove(self, value):
+        """
+        Args:
+            value:
+        """
         JS("""
         var index=this.index(value);
         if (index<0) return false;
@@ -669,6 +795,11 @@ class Tuple:
         """)
 
     def index(self, value, start=0):
+        """
+        Args:
+            value:
+            start:
+        """
         JS("""
         var length=this.l.length;
         for (var i=start; i<length; i++) {
@@ -680,9 +811,18 @@ class Tuple:
         """)
 
     def insert(self, index, value):
+        """
+        Args:
+            index:
+            value:
+        """
         JS("""    var a = this.l; this.l=a.slice(0, index).concat(value, a.slice(index));""")
 
     def pop(self, index=-1):
+        """
+        Args:
+            index:
+        """
         JS("""
         if (index<0) index = this.l.length + index;
         var a = this.l[index];
@@ -691,6 +831,10 @@ class Tuple:
         """)
 
     def __cmp__(self, l):
+        """
+        Args:
+            l:
+        """
         if not isinstance(l, Tuple):
             return -1
         ll = len(self) - len(l)
@@ -703,27 +847,49 @@ class Tuple:
         return 0
 
     def slice(self, lower, upper):
+        """
+        Args:
+            lower:
+            upper:
+        """
         JS("""
         if (upper==null) return pyjslib.Tuple(this.l.slice(lower));
         return pyjslib.Tuple(this.l.slice(lower, upper));
         """)
 
     def __getitem__(self, index):
+        """
+        Args:
+            index:
+        """
         JS("""
         if (index<0) index = this.l.length + index;
         return this.l[index];
         """)
 
     def __setitem__(self, index, value):
+        """
+        Args:
+            index:
+            value:
+        """
         JS("""    this.l[index]=value;""")
 
     def __delitem__(self, index):
+        """
+        Args:
+            index:
+        """
         JS("""    this.l.splice(index, 1);""")
 
     def __len__(self):
         JS("""    return this.l.length;""")
 
     def __contains__(self, value):
+        """
+        Args:
+            value:
+        """
         return self.index(value) >= 0
 
     def __iter__(self):
@@ -747,15 +913,23 @@ class Tuple:
         JS("""    this.l.reverse();""")
 
     def sort(self, compareFunc=None, keyFunc=None, reverse=False):
+        """
+        Args:
+            compareFunc:
+            keyFunc:
+            reverse:
+        """
         if not compareFunc:
             compareFunc = cmp
         if keyFunc and reverse:
             def thisSort1(a, b):
                 return -compareFunc(keyFunc(a), keyFunc(b))
+
             self.l.sort(thisSort1)
         elif keyFunc:
             def thisSort2(a, b):
                 return compareFunc(keyFunc(a), keyFunc(b))
+
             self.l.sort(thisSort2)
         elif reverse:
             def thisSort3(a, b):
@@ -765,9 +939,7 @@ class Tuple:
             self.l.sort(compareFunc)
 
     def getArray(self):
-        """
-        Access the javascript Array that is used internally by this list
-        """
+        """Access the javascript Array that is used internally by this list"""
         return self.l
 
     def __str__(self):
@@ -779,6 +951,10 @@ tuple = Tuple
 
 class Dict:
     def __init__(self, data=None):
+        """
+        Args:
+            data:
+        """
         JS("""
         this.d = {};
 
@@ -810,12 +986,21 @@ class Dict:
         """)
 
     def __setitem__(self, key, value):
+        """
+        Args:
+            key:
+            value:
+        """
         JS("""
         var sKey = pyjslib.hash(key);
         this.d[sKey]=[key, value];
         """)
 
     def __getitem__(self, key):
+        """
+        Args:
+            key:
+        """
         JS("""
         var sKey = pyjslib.hash(key);
         var value=this.d[sKey];
@@ -841,15 +1026,27 @@ class Dict:
         """)
 
     def has_key(self, key):
+        """
+        Args:
+            key:
+        """
         return self.__contains__(key)
 
     def __delitem__(self, key):
+        """
+        Args:
+            key:
+        """
         JS("""
         var sKey = pyjslib.hash(key);
         delete this.d[sKey];
         """)
 
     def __contains__(self, key):
+        """
+        Args:
+            key:
+        """
         JS("""
         var sKey = pyjslib.hash(key);
         return (pyjslib.isUndefined(this.d[sKey])) ? false : true;
@@ -894,21 +1091,34 @@ class Dict:
         return self.items().__iter__()
 
     def setdefault(self, key, default_value):
+        """
+        Args:
+            key:
+            default_value:
+        """
         if key not in self:
             self[key] = default_value
 
     def get(self, key, default_=None):
+        """
+        Args:
+            key:
+            default_:
+        """
         if key not in self:
             return default_
         return self[key]
 
     def update(self, d):
+        """
+        Args:
+            d:
+        """
         for k, v in d.items():
             self[k] = v
 
     def getObject(self):
-        """
-        Return the javascript Object which this class uses to store
+        """Return the javascript Object which this class uses to store
         dictionary keys and values
         """
         return self.d
@@ -957,6 +1167,12 @@ def range():
 
 
 def slice(object, lower, upper):
+    """
+    Args:
+        object:
+        lower:
+        upper:
+    """
     JS("""
     if (pyjslib.isString(object)) {
         if (lower < 0) {
@@ -976,6 +1192,10 @@ def slice(object, lower, upper):
 
 
 def str(text):
+    """
+    Args:
+        text:
+    """
     JS("""
     if (pyjslib.hasattr(text,"__str__")) {
         return text.__str__();
@@ -985,6 +1205,10 @@ def str(text):
 
 
 def ord(x):
+    """
+    Args:
+        x:
+    """
     if isString(x) and len(x) is 1:
         JS("""
             return x.charCodeAt(0);
@@ -997,12 +1221,20 @@ def ord(x):
 
 
 def chr(x):
+    """
+    Args:
+        x:
+    """
     JS("""
         return String.fromCharCode(x)
     """)
 
 
 def is_basetype(x):
+    """
+    Args:
+        x:
+    """
     JS("""
        var t = typeof(x);
        return t == 'boolean' ||
@@ -1015,6 +1247,10 @@ def is_basetype(x):
 
 
 def get_pyjs_classtype(x):
+    """
+    Args:
+        x:
+    """
     JS("""
        if (pyjslib.hasattr(x, "__class__"))
            if (pyjslib.hasattr(x.__class__, "__new__"))
@@ -1025,7 +1261,10 @@ def get_pyjs_classtype(x):
 
 
 def repr(x):
-    """ Return the string representation of 'x'.
+    """Return the string representation of 'x'.
+
+    Args:
+        x:
     """
     JS("""
        if (x === null)
@@ -1122,18 +1361,31 @@ def repr(x):
 
 
 def float(text):
+    """
+    Args:
+        text:
+    """
     JS("""
     return parseFloat(text);
     """)
 
 
 def int(text, radix=0):
+    """
+    Args:
+        text:
+        radix:
+    """
     JS("""
     return parseInt(text, radix);
     """)
 
 
 def len(object):
+    """
+    Args:
+        object:
+    """
     JS("""
     if (object==null) return 0;
     if (pyjslib.isObject(object) && object.__len__) return object.__len__();
@@ -1142,10 +1394,14 @@ def len(object):
 
 
 def isinstance(object_, classinfo):
+    """
+    Args:
+        object_:
+        classinfo:
+    """
     if pyjslib.isUndefined(object_):
         return False
     if not pyjslib.isObject(object_):
-
         return False
     if _isinstance(classinfo, Tuple):
         for ci in classinfo:
@@ -1157,6 +1413,11 @@ def isinstance(object_, classinfo):
 
 
 def _isinstance(object_, classinfo):
+    """
+    Args:
+        object_:
+        classinfo:
+    """
     if not pyjslib.isObject(object_):
         return False
     JS("""
@@ -1169,6 +1430,12 @@ def _isinstance(object_, classinfo):
 
 
 def getattr(obj, name, default_=None):
+    """
+    Args:
+        obj:
+        name:
+        default_:
+    """
     JS("""
     if ((!pyjslib.isObject(obj))||(pyjslib.isUndefined(obj[name]))){
         if (pyjslib.isUndefined(default_)){
@@ -1191,6 +1458,12 @@ def getattr(obj, name, default_=None):
 
 
 def setattr(obj, name, value):
+    """
+    Args:
+        obj:
+        name:
+        value:
+    """
     JS("""
     if (!pyjslib.isObject(obj)) return null;
 
@@ -1200,6 +1473,11 @@ def setattr(obj, name, value):
 
 
 def hasattr(obj, name):
+    """
+    Args:
+        obj:
+        name:
+    """
     JS("""
     if (!pyjslib.isObject(obj)) return false;
     if (pyjslib.isUndefined(obj[name])) return false;
@@ -1209,6 +1487,10 @@ def hasattr(obj, name):
 
 
 def dir(obj):
+    """
+    Args:
+        obj:
+    """
     JS("""
     var properties=new pyjslib.List();
     for (property in obj) properties.append(property);
@@ -1219,6 +1501,12 @@ def dir(obj):
 def filter(obj, method, sequence=None):
     # object context is LOST when a method is passed, hence object must be passed separately
     # to emulate python behaviour, should generate this code inline rather than as a function call
+    """
+    Args:
+        obj:
+        method:
+        sequence:
+    """
     items = []
     if sequence is None:
         sequence = method
@@ -1236,6 +1524,12 @@ def filter(obj, method, sequence=None):
 
 
 def map(obj, method, sequence=None):
+    """
+    Args:
+        obj:
+        method:
+        sequence:
+    """
     items = []
 
     if sequence is None:
@@ -1252,6 +1546,10 @@ def map(obj, method, sequence=None):
 
 
 def enumerate(sequence):
+    """
+    Args:
+        sequence:
+    """
     enumeration = []
     nextIndex = 0
     for item in sequence:
@@ -1261,6 +1559,10 @@ def enumerate(sequence):
 
 
 def min(*sequence):
+    """
+    Args:
+        *sequence:
+    """
     minValue = None
     for item in sequence:
         if minValue is None:
@@ -1271,6 +1573,10 @@ def min(*sequence):
 
 
 def max(*sequence):
+    """
+    Args:
+        *sequence:
+    """
     maxValue = None
     for item in sequence:
         if maxValue is None:
@@ -1284,6 +1590,10 @@ next_hash_id = 0
 
 
 def hash(obj):
+    """
+    Args:
+        obj:
+    """
     JS("""
     if (obj == null) return null;
 
@@ -1298,57 +1608,91 @@ def hash(obj):
 
 # type functions from Douglas Crockford's Remedial Javascript: http://www.crockford.com/javascript/remedial.html
 def isObject(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return (a != null && (typeof a == 'object')) || pyjslib.isFunction(a);
     """)
 
 
 def isFunction(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return typeof a == 'function';
     """)
 
 
 def isString(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return typeof a == 'string';
     """)
 
 
 def isNull(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return typeof a == 'object' && !a;
     """)
 
 
 def isArray(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return pyjslib.isObject(a) && a.constructor == Array;
     """)
 
 
 def isUndefined(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return typeof a == 'undefined';
     """)
 
 
 def isIteratable(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return pyjslib.isString(a) || (pyjslib.isObject(a) && a.__iter__);
     """)
 
 
 def isNumber(a):
+    """
+    Args:
+        a:
+    """
     JS("""
     return typeof a == 'number' && isFinite(a);
     """)
 
 
 def toJSObjects(x):
-    """
-       Convert the pyjs pythonic List and Dict objects into javascript Object and Array
-       objects, recursively.
+    """Convert the pyjs pythonic List and Dict objects into javascript Object
+    and Array objects, recursively.
+
+    Args:
+        x:
     """
     if isArray(x):
         JS("""
@@ -1390,6 +1734,10 @@ def toJSObjects(x):
 
 
 def printFunc(objs):
+    """
+    Args:
+        objs:
+    """
     JS("""
     if ($wnd.console==undefined)  return;
     var s = "";
@@ -1402,7 +1750,12 @@ def printFunc(objs):
 
 
 def type(clsname, bases=None, methods=None):
-    """ creates a class, derived from bases, with methods and variables
+    """creates a class, derived from bases, with methods and variables
+
+    Args:
+        clsname:
+        bases:
+        methods:
     """
 
     JS(" var mths = {}; ")

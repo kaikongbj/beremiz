@@ -17,6 +17,11 @@ from ..dialogs.IDMergeDialog import IDMergeDialog
 
 class IDBrowserModel(dv.DataViewIndexListModel):
     def __init__(self, project_path, columncount):
+        """
+        Args:
+            project_path:
+            columncount:
+        """
         self.project_path = project_path
         self.columncount = columncount
         self.data = PSKManagement.GetData(project_path)
@@ -26,12 +31,27 @@ class IDBrowserModel(dv.DataViewIndexListModel):
         PSKManagement.SaveData(self.project_path, self.data)
 
     def GetColumnType(self, col):
+        """
+        Args:
+            col:
+        """
         return "string"
 
     def GetValueByRow(self, row, col):
+        """
+        Args:
+            row:
+            col:
+        """
         return self.data[row][col]
 
     def SetValueByRow(self, value, row, col):
+        """
+        Args:
+            value:
+            row:
+            col:
+        """
         self.data[row][col] = value
         self._saveData()
 
@@ -42,6 +62,13 @@ class IDBrowserModel(dv.DataViewIndexListModel):
         return len(self.data)
 
     def Compare(self, item1, item2, col, ascending):
+        """
+        Args:
+            item1:
+            item2:
+            col:
+            ascending:
+        """
         if not ascending:  # swap sort order?
             item2, item1 = item1, item2
         row1 = self.GetRow(item1)
@@ -52,6 +79,10 @@ class IDBrowserModel(dv.DataViewIndexListModel):
             return operator.eq(self.data[row1][col], self.data[row2][col])
 
     def DeleteRows(self, rows):
+        """
+        Args:
+            rows:
+        """
         rows = list(rows)
         rows.sort(reverse=True)
 
@@ -62,17 +93,30 @@ class IDBrowserModel(dv.DataViewIndexListModel):
         self._saveData()
 
     def AddRow(self, value):
+        """
+        Args:
+            value:
+        """
         self.data.append(value)
         self.RowAppended()
         self._saveData()
 
     def Import(self, filepath, sircb):
+        """
+        Args:
+            filepath:
+            sircb:
+        """
         data = PSKManagement.ImportIDs(self.project_path, filepath, sircb)
         if data is not None:
             self.data = data
             self.Reset(len(self.data))
 
     def Export(self, filepath):
+        """
+        Args:
+            filepath:
+        """
         PSKManagement.ExportIDs(self.project_path, filepath)
 
 
@@ -81,6 +125,14 @@ colflags = dv.DATAVIEW_COL_RESIZABLE | dv.DATAVIEW_COL_SORTABLE
 
 class IDBrowser(wx.Panel):
     def __init__(self, parent, ctr, SelectURICallBack=None, SelectIDCallBack=None, **kwargs):
+        """
+        Args:
+            parent:
+            ctr:
+            SelectURICallBack:
+            SelectIDCallBack:
+            **kwargs:
+        """
         big = self.isManager = SelectURICallBack is None and SelectIDCallBack is None
         wx.Panel.__init__(self, parent, -1, size=(800 if big else 450,
                                                   600 if big else 200))
@@ -150,6 +202,10 @@ class IDBrowser(wx.Panel):
         self.Bind(dv.EVT_DATAVIEW_SELECTION_CHANGED, self.OnSelectionChanged, self.dvc)
 
     def OnDeleteButton(self, evt):
+        """
+        Args:
+            evt:
+        """
         items = self.dvc.GetSelections()
         rows = [self.model.GetRow(item) for item in items]
 
@@ -162,6 +218,10 @@ class IDBrowser(wx.Panel):
         self.model.DeleteRows(rows)
 
     def OnSelectionChanged(self, evt):
+        """
+        Args:
+            evt:
+        """
         if not self.isManager:
             items = self.dvc.GetSelections()
             somethingSelected = len(items) > 0
@@ -172,12 +232,20 @@ class IDBrowser(wx.Panel):
                 self.SelectIDCallBack(ID)
 
     def OnUseURIButton(self, evt):
+        """
+        Args:
+            evt:
+        """
         row = self.model.GetRow(self.dvc.GetSelections()[0])
         URI = self.model.GetValueByRow(row, COL_URI)
         if URI:
             self.SelectURICallBack(URI)
 
     def OnExportButton(self, evt):
+        """
+        Args:
+            evt:
+        """
         dialog = wx.FileDialog(self, _("Choose a file"),
                                wildcard=_("PSKManagement ZIP files (*.zip)|*.zip"),
                                style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
@@ -186,6 +254,11 @@ class IDBrowser(wx.Panel):
 
     # pylint: disable=unused-variable
     def ShouldIReplaceCallback(self, existing, replacement):
+        """
+        Args:
+            existing:
+            replacement:
+        """
         ID, URI, DESC, LAST = existing
         _ID, _URI, _DESC, _LAST = replacement
         dlg = IDMergeDialog(
@@ -217,6 +290,10 @@ class IDBrowser(wx.Panel):
             return KEEP
 
     def OnImportButton(self, evt):
+        """
+        Args:
+            evt:
+        """
         dialog = wx.FileDialog(self, _("Choose a file"),
                                wildcard=_("PSKManagement ZIP files (*.zip)|*.zip"),
                                style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)

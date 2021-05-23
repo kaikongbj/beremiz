@@ -28,6 +28,10 @@ from .GraphicCommons import *
 
 
 def GetWireSize(block):
+    """
+    Args:
+        block:
+    """
     if isinstance(block, SFC_Step):
         return SFC_WIRE_MIN_SIZE + block.GetActionExtraLineNumber() * SFC_ACTION_MIN_SIZE[1]
     else:
@@ -39,12 +43,17 @@ def GetWireSize(block):
 
 
 class SFC_Step(Graphic_Element, DebugDataConsumer):
-    """
-    Class that implements the graphic representation of a step
-    """
+    """Class that implements the graphic representation of a step"""
 
     # Create a new step
     def __init__(self, parent, name, initial=False, id=None):
+        """
+        Args:
+            parent:
+            name:
+            initial:
+            id:
+        """
         Graphic_Element.__init__(self, parent)
         DebugDataConsumer.__init__(self)
         self.SetName(name)
@@ -74,12 +83,20 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
             self.Action = None
 
     def SetForced(self, forced):
+        """
+        Args:
+            forced:
+        """
         if self.Forced != forced:
             self.Forced = forced
             if self.Visible:
                 self.Parent.ElementNeedRefresh(self)
 
     def SetValue(self, value):
+        """
+        Args:
+            value:
+        """
         self.PreviousValue = self.Value
         self.Value = value
         if self.Value != self.PreviousValue:
@@ -104,6 +121,13 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Make a clone of this SFC_Step
     def Clone(self, parent, id=None, name="Step", pos=None):
+        """
+        Args:
+            parent:
+            id:
+            name:
+            pos:
+        """
         step = SFC_Step(parent, name, self.Initial, id)
         step.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -119,6 +143,10 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
         return step
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         connectors = {}
         if self.Input is not None:
             connectors[self.Input] = element.Input
@@ -130,6 +158,11 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if self.Input:
             rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
@@ -245,6 +278,10 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Refresh the position of wires connected to step
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         if self.Input:
             self.Input.MoveConnected(exclude)
         if self.Output:
@@ -255,6 +292,11 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
     # Returns the step connector that starts with the point given if it exists
     def GetConnector(self, position, name=None):
         # if a name is given
+        """
+        Args:
+            position:
+            name:
+        """
         if name is not None:
             # Test input, output and action connector if they exists
             # if self.Input and name == self.Input.GetName():
@@ -291,6 +333,12 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
     # Test if point given is on step input or output connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector if it exists
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         if self.Input and self.Input.TestPoint(pt, direction, exclude):
             return self.Input
         # Test output connector
@@ -303,6 +351,10 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Changes the step name
     def SetName(self, name):
+        """
+        Args:
+            name:
+        """
         self.Name = name
         self.RefreshNameSize()
 
@@ -358,6 +410,11 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Updates the step size
     def UpdateSize(self, width, height):
+        """
+        Args:
+            width:
+            height:
+        """
         diffx = self.Size.GetWidth() // 2 - width // 2
         diffy = height - self.Size.GetHeight()
         self.Move(diffx, 0)
@@ -386,6 +443,10 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Align output element with this step
     def RefreshOutputPosition(self, move=None):
+        """
+        Args:
+            move:
+        """
         if self.Output:
             wires = self.Output.GetWires()
             if len(wires) != 1:
@@ -426,6 +487,10 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Refresh action element with this step
     def MoveActionBlock(self, move):
+        """
+        Args:
+            move:
+        """
         if self.Action:
             wires = self.Action.GetWires()
             if len(wires) != 1:
@@ -436,6 +501,13 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Resize the divergence from position and size given
     def Resize(self, x, y, width, height):
+        """
+        Args:
+            x:
+            y:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             self.UpdateSize(width, height)
         else:
@@ -444,15 +516,34 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the step properties
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.EditStepContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the menu with special items for a step
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.PopupDefaultMenu()
 
     # Refreshes the step state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         handle_type, _handle = self.Handle
         if handle_type == HANDLE_MOVE:
             movex = max(-self.BoundingBox.x, movex)
@@ -490,6 +581,10 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Refresh output element model
     def RefreshOutputModel(self, move=False):
+        """
+        Args:
+            move:
+        """
         if self.Output:
             output = self.GetNextConnector()
             if output:
@@ -500,6 +595,10 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Refreshes the step model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshStepModel(self)
         if self.Action:
             action = self.GetActionConnected()
@@ -516,20 +615,42 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
     # Adds an highlight to the connection
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] == "name" and start[0] == 0 and end[0] == 0:
             AddHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes an highlight from the connection
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] == "name":
             RemoveHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes all the highlights of one particular type from the connection
     def ClearHighlight(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         ClearHighlights(self.Highlights, highlight_type)
 
     # Draws step
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         if self.Value:
             if self.Forced:
@@ -573,12 +694,18 @@ class SFC_Step(Graphic_Element, DebugDataConsumer):
 
 
 class SFC_Transition(Graphic_Element, DebugDataConsumer):
-    """
-    Class that implements the graphic representation of a transition
-    """
+    """Class that implements the graphic representation of a transition"""
 
     # Create a new transition
     def __init__(self, parent, type="reference", condition=None, priority=0, id=None):
+        """
+        Args:
+            parent:
+            type:
+            condition:
+            priority:
+            id:
+        """
         Graphic_Element.__init__(self, parent)
         DebugDataConsumer.__init__(self)
         self.Type = None
@@ -586,7 +713,7 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
         self.Priority = 0
         self.Size = wx.Size(SFC_TRANSITION_SIZE[0], SFC_TRANSITION_SIZE[1])
         # Create an input and output connector
-        self.Input = Connector(self,  "", None, wx.Point(self.Size[0] // 2, 0),            NORTH, onlyone=True)
+        self.Input = Connector(self, "", None, wx.Point(self.Size[0] // 2, 0), NORTH, onlyone=True)
         self.Output = Connector(self, "", None, wx.Point(self.Size[0] // 2, self.Size[1]), SOUTH, onlyone=True)
         self.SetType(type, condition)
         self.SetPriority(priority)
@@ -606,12 +733,20 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
             self.Condition = None
 
     def SetForced(self, forced):
+        """
+        Args:
+            forced:
+        """
         if self.Forced != forced:
             self.Forced = forced
             if self.Visible:
                 self.Parent.ElementNeedRefresh(self)
 
     def SetValue(self, value):
+        """
+        Args:
+            value:
+        """
         self.PreviousValue = self.Value
         self.Value = value
         if self.Value != self.PreviousValue:
@@ -632,6 +767,12 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Make a clone of this SFC_Transition
     def Clone(self, parent, id=None, pos=None):
+        """
+        Args:
+            parent:
+            id:
+            pos:
+        """
         transition = SFC_Transition(parent, self.Type, self.Condition, self.Priority, id)
         transition.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -645,6 +786,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
         return transition
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         connectors = {self.Input: element.Input, self.Output: element.Output}
         if self.Type == "connection" and self.Condition is not None:
             connectors[self.Condition] = element.Condition
@@ -652,6 +797,11 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if self.Input:
             rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
@@ -668,11 +818,23 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Forbids to change the transition size
     def SetSize(self, width, height):
+        """
+        Args:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.SetSize(self, width, height)
 
     # Forbids to resize the transition
     def Resize(self, x, y, width, height):
+        """
+        Args:
+            x:
+            y:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.Resize(self, x, y, width, height)
 
@@ -704,6 +866,11 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Returns if the point given is in the bounding box
     def HitTest(self, pt, connectors=True):
+        """
+        Args:
+            pt:
+            connectors:
+        """
         if self.Type != "connection":
             # Calculate the bounding box of the condition outside the transition
             text_width, text_height = self.ConditionSize
@@ -766,6 +933,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Refresh the position of the wires connected to transition
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         self.Input.MoveConnected(exclude)
         self.Output.MoveConnected(exclude)
         if self.Type == "connection":
@@ -774,6 +945,11 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
     # Returns the transition connector that starts with the point given if it exists
     def GetConnector(self, position, name=None):
         # if a name is given
+        """
+        Args:
+            position:
+            name:
+        """
         if name is not None:
             # Test input and output connector
             # if name == self.Input.GetName():
@@ -800,6 +976,12 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
     # Test if point given is on transition input or output connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         if self.Input.TestPoint(pt, direction, exclude):
             return self.Input
         # Test output connector
@@ -812,6 +994,11 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Changes the transition type
     def SetType(self, type, condition=None):
+        """
+        Args:
+            type:
+            condition:
+        """
         if self.Type != type:
             if self.Type == "connection":
                 self.Condition.UnConnect(delete=self.Parent.GetDrawingMode() == FREEDRAWING_MODE)
@@ -836,6 +1023,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Changes the transition priority
     def SetPriority(self, priority):
+        """
+        Args:
+            priority:
+        """
         self.Priority = priority
         self.RefreshPrioritySize()
         self.RefreshBoundingBox()
@@ -872,6 +1063,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Align output element with this step
     def RefreshOutputPosition(self, move=None):
+        """
+        Args:
+            move:
+        """
         wires = self.Output.GetWires()
         if len(wires) != 1:
             return
@@ -900,15 +1095,34 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the transition properties
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.EditTransitionContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the menu with special items for a step
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.PopupDefaultMenu()
 
     # Refreshes the transition state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             movex = max(-self.BoundingBox.x, movex)
             if scaling is not None:
@@ -932,6 +1146,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Refresh output element model
     def RefreshOutputModel(self, move=False):
+        """
+        Args:
+            move:
+        """
         output = self.GetNextConnector()
         if output:
             output_block = output.GetParentBlock()
@@ -941,6 +1159,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Refreshes the transition model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshTransitionModel(self)
         # If transition has moved, refresh the model of wires connected to output
         if move:
@@ -952,12 +1174,26 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Adds an highlight to the block
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] in ["reference", "inline", "priority"] and start[0] == 0 and end[0] == 0:
             highlights = self.Highlights.setdefault(infos[0], [])
             AddHighlight(highlights, (start, end, highlight_type))
 
     # Removes an highlight from the block
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] in ["reference", "inline", "priority"]:
             highlights = self.Highlights.get(infos[0], [])
             if RemoveHighlight(highlights, (start, end, highlight_type)) and len(highlights) == 0:
@@ -965,6 +1201,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Removes all the highlights of one particular type from the block
     def ClearHighlight(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -976,6 +1216,10 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
     # Draws transition
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         if self.Value:
             if self.Forced:
@@ -1042,13 +1286,19 @@ class SFC_Transition(Graphic_Element, DebugDataConsumer):
 
 
 class SFC_Divergence(Graphic_Element):
-    """
-    Class that implements the graphic representation of a divergence or convergence,
-    selection or simultaneous
+    """Class that implements the graphic representation of a divergence or
+    convergence, selection or simultaneous
     """
 
     # Create a new divergence
     def __init__(self, parent, type, number=2, id=None):
+        """
+        Args:
+            parent:
+            type:
+            number:
+            id:
+        """
         Graphic_Element.__init__(self, parent)
         self.Type = type
         self.Id = id
@@ -1105,6 +1355,12 @@ class SFC_Divergence(Graphic_Element):
 
     # Make a clone of this SFC_Divergence
     def Clone(self, parent, id=None, pos=None):
+        """
+        Args:
+            parent:
+            id:
+            pos:
+        """
         divergence = SFC_Divergence(parent, self.Type, max(len(self.Inputs), len(self.Outputs)), id)
         divergence.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -1116,10 +1372,19 @@ class SFC_Divergence(Graphic_Element):
         return divergence
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         return dict(list(zip(self.Inputs + self.Outputs, element.Inputs + element.Outputs)))
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if movex != 0 or movey != 0:
             for input in self.Inputs:
@@ -1132,6 +1397,13 @@ class SFC_Divergence(Graphic_Element):
 
     # Forbids to resize the divergence
     def Resize(self, x, y, width, height):
+        """
+        Args:
+            x:
+            y:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.Resize(self, x, 0, width, self.GetMinSize()[1])
 
@@ -1171,6 +1443,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Remove a branch from the divergence
     def RemoveBranch(self, connector):
+        """
+        Args:
+            connector:
+        """
         if self.Type in [SELECTION_DIVERGENCE, SIMULTANEOUS_DIVERGENCE]:
             if connector in self.Outputs and len(self.Outputs) > 2:
                 self.Outputs.remove(connector)
@@ -1196,6 +1472,11 @@ class SFC_Divergence(Graphic_Element):
 
     # Returns if the point given is in the bounding box
     def HitTest(self, pt, connectors=True):
+        """
+        Args:
+            pt:
+            connectors:
+        """
         return self.BoundingBox.Contains(pt.x, pt.y) or self.TestConnector(pt, exclude=False) is not None
 
     # Refresh the divergence bounding box
@@ -1210,6 +1491,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Refresh the position of wires connected to divergence
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         for input in self.Inputs:
             input.MoveConnected(exclude)
         for output in self.Outputs:
@@ -1217,6 +1502,11 @@ class SFC_Divergence(Graphic_Element):
 
     # Moves the divergence connector given
     def MoveConnector(self, connector, movex):
+        """
+        Args:
+            connector:
+            movex:
+        """
         position = connector.GetRelPosition()
         connector.SetPosition(wx.Point(position.x + movex, position.y))
         minx = self.Size[0]
@@ -1246,6 +1536,11 @@ class SFC_Divergence(Graphic_Element):
     # Returns the divergence connector that starts with the point given if it exists
     def GetConnector(self, position, name=None):
         # if a name is given
+        """
+        Args:
+            position:
+            name:
+        """
         if name is not None:
             # Test each input and output connector
             # for input in self.Inputs:
@@ -1263,6 +1558,12 @@ class SFC_Divergence(Graphic_Element):
     # Test if point given is on divergence input or output connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         for input in self.Inputs:
             if input.TestPoint(pt, direction, exclude):
                 return input
@@ -1274,6 +1575,11 @@ class SFC_Divergence(Graphic_Element):
 
     # Changes the divergence size
     def SetSize(self, width, height):
+        """
+        Args:
+            width:
+            height:
+        """
         height = self.GetMinSize()[1]
         for i, input in enumerate(self.Inputs):
             position = input.GetRelPosition()
@@ -1294,6 +1600,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Returns the divergence minimum size
     def GetMinSize(self, default=False):
+        """
+        Args:
+            default:
+        """
         width = 0
         if default:
             if self.Type in [SELECTION_DIVERGENCE, SIMULTANEOUS_DIVERGENCE]:
@@ -1308,6 +1618,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Refresh the position of the block connected to connector
     def RefreshConnectedPosition(self, connector):
+        """
+        Args:
+            connector:
+        """
         wires = connector.GetWires()
         if len(wires) != 1:
             return
@@ -1344,6 +1658,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Align output element with this divergence
     def RefreshOutputPosition(self, move=None):
+        """
+        Args:
+            move:
+        """
         if move:
             for output_connector in self.Outputs:
                 wires = output_connector.GetWires()
@@ -1360,6 +1678,12 @@ class SFC_Divergence(Graphic_Element):
 
     # Method called when a LeftDown event have been generated
     def OnLeftDown(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.RealConnectors = {"Inputs": [], "Outputs": []}
         for input in self.Inputs:
             position = input.GetRelPosition()
@@ -1371,11 +1695,23 @@ class SFC_Divergence(Graphic_Element):
 
     # Method called when a LeftUp event have been generated
     def OnLeftUp(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         Graphic_Element.OnLeftUp(self, event, dc, scaling)
         self.RealConnectors = None
 
     # Method called when a RightDown event have been generated
     def OnRightDown(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         pos = GetScaledEventPosition(event, dc, scaling)
         # Test if a connector have been handled
         connector = self.TestConnector(pos, exclude=False)
@@ -1390,6 +1726,12 @@ class SFC_Divergence(Graphic_Element):
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         pos = GetScaledEventPosition(event, dc, scaling)
         handle_type, handle = self.Handle
         if handle_type == HANDLE_CONNECTOR and self.Dragging and self.oldPos:
@@ -1415,6 +1757,13 @@ class SFC_Divergence(Graphic_Element):
 
     # Refreshes the divergence state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         handle_type, handle = self.Handle
         # A connector has been handled
         if handle_type == HANDLE_CONNECTOR:
@@ -1431,6 +1780,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Refresh output element model
     def RefreshOutputModel(self, move=False):
+        """
+        Args:
+            move:
+        """
         if move and self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             for output in self.Outputs:
                 wires = output.GetWires()
@@ -1443,6 +1796,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Refreshes the divergence model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshDivergenceModel(self)
         # If divergence has moved, refresh the model of wires connected to outputs
         if move:
@@ -1454,6 +1811,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Draws the highlightment of this element if it is highlighted
     def DrawHighlightment(self, dc):
+        """
+        Args:
+            dc:
+        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         dc.SetPen(MiterPen(HIGHLIGHTCOLOR))
@@ -1474,6 +1835,10 @@ class SFC_Divergence(Graphic_Element):
 
     # Draws divergence
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         if self.Value:
             dc.SetPen(MiterPen(wx.GREEN))
@@ -1502,12 +1867,16 @@ class SFC_Divergence(Graphic_Element):
 
 
 class SFC_Jump(Graphic_Element):
-    """
-    Class that implements the graphic representation of a jump to step
-    """
+    """Class that implements the graphic representation of a jump to step"""
 
     # Create a new jump
     def __init__(self, parent, target, id=None):
+        """
+        Args:
+            parent:
+            target:
+            id:
+        """
         Graphic_Element.__init__(self, parent)
         self.SetTarget(target)
         self.Id = id
@@ -1532,6 +1901,12 @@ class SFC_Jump(Graphic_Element):
 
     # Make a clone of this SFC_Jump
     def Clone(self, parent, id=None, pos=None):
+        """
+        Args:
+            parent:
+            id:
+            pos:
+        """
         jump = SFC_Jump(parent, self.Target, id)
         jump.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -1542,10 +1917,19 @@ class SFC_Jump(Graphic_Element):
         return jump
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         return {self.Input: element.Input}
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if self.Input:
             rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
@@ -1556,11 +1940,23 @@ class SFC_Jump(Graphic_Element):
 
     # Forbids to change the jump size
     def SetSize(self, width, height):
+        """
+        Args:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.SetSize(self, width, height)
 
     # Forbids to resize jump
     def Resize(self, x, y, width, height):
+        """
+        Args:
+            x:
+            y:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
             Graphic_Element.Resize(self, x, y, width, height)
 
@@ -1579,6 +1975,11 @@ class SFC_Jump(Graphic_Element):
     # Returns if the point given is in the bounding box
     def HitTest(self, pt, connectors=True):
         # Calculate the bounding box of the condition outside the transition
+        """
+        Args:
+            pt:
+            connectors:
+        """
         text_width, text_height = self.TargetSize
         text_bbx = wx.Rect(self.Pos.x + self.Size[0] + 2,
                            self.Pos.y + (self.Size[1] - text_height) // 2,
@@ -1612,11 +2013,20 @@ class SFC_Jump(Graphic_Element):
 
     # Refresh the position of wires connected to jump
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         if self.Input:
             self.Input.MoveConnected(exclude)
 
     # Returns input jump connector
     def GetConnector(self, position=None, name=None):
+        """
+        Args:
+            position:
+            name:
+        """
         return self.Input
 
     # Returns all the jump connectors
@@ -1626,12 +2036,22 @@ class SFC_Jump(Graphic_Element):
     # Test if point given is on jump input connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         if self.Input and self.Input.TestPoint(pt, direction, exclude):
             return self.Input
         return None
 
     # Changes the jump target
     def SetTarget(self, target):
+        """
+        Args:
+            target:
+        """
         self.Target = target
         self.RefreshTargetSize()
         self.RefreshBoundingBox()
@@ -1663,20 +2083,43 @@ class SFC_Jump(Graphic_Element):
 
     # Can't align output element, because there is no output
     def RefreshOutputPosition(self, move=None):
+        """
+        Args:
+            move:
+        """
         pass
 
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the jump properties
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.EditJumpContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the default menu
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.PopupDefaultMenu()
 
     # Refreshes the jump state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             movex = max(-self.BoundingBox.x, movex)
             if scaling is not None:
@@ -1699,10 +2142,18 @@ class SFC_Jump(Graphic_Element):
 
     # Refresh output element model
     def RefreshOutputModel(self, move=False):
+        """
+        Args:
+            move:
+        """
         pass
 
     # Refreshes the jump model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshJumpModel(self)
         if move:
             if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
@@ -1710,20 +2161,42 @@ class SFC_Jump(Graphic_Element):
 
     # Adds an highlight to the variable
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] == "target" and start[0] == 0 and end[0] == 0:
             AddHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes an highlight from the variable
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] == "target":
             RemoveHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes all the highlights of one particular type from the variable
     def ClearHighlight(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         ClearHighlights(self.Highlights, highlight_type)
 
     # Draws the highlightment of this element if it is highlighted
     def DrawHighlightment(self, dc):
+        """
+        Args:
+            dc:
+        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         dc.SetPen(MiterPen(HIGHLIGHTCOLOR))
@@ -1741,6 +2214,10 @@ class SFC_Jump(Graphic_Element):
 
     # Draws divergence
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         if self.Value:
             dc.SetPen(MiterPen(wx.GREEN))
@@ -1778,12 +2255,16 @@ class SFC_Jump(Graphic_Element):
 
 
 class SFC_ActionBlock(Graphic_Element):
-    """
-    Class that implements the graphic representation of an action block
-    """
+    """Class that implements the graphic representation of an action block"""
 
     # Create a new action block
     def __init__(self, parent, actions=None, id=None):
+        """
+        Args:
+            parent:
+            actions:
+            id:
+        """
         Graphic_Element.__init__(self, parent)
         self.Id = id
         self.Size = wx.Size(SFC_ACTION_MIN_SIZE[0], SFC_ACTION_MIN_SIZE[1])
@@ -1809,6 +2290,12 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Make a clone of this SFC_ActionBlock
     def Clone(self, parent, id=None, pos=None):
+        """
+        Args:
+            parent:
+            id:
+            pos:
+        """
         actions = [action.copy() for action in self.Actions]
         action_block = SFC_ActionBlock(parent, actions, id)
         action_block.SetSize(self.Size[0], self.Size[1])
@@ -1820,10 +2307,19 @@ class SFC_ActionBlock(Graphic_Element):
         return action_block
 
     def GetConnectorTranslation(self, element):
+        """
+        Args:
+            element:
+        """
         return {self.Input: element.Input}
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
+        """
+        Args:
+            movex:
+            movey:
+        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if self.Input:
             rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
@@ -1844,6 +2340,13 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Forbids to resize the action block
     def Resize(self, x, y, width, height):
+        """
+        Args:
+            x:
+            y:
+            width:
+            height:
+        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             if x == 0:
                 self.SetSize(width, self.Size[1])
@@ -1864,10 +2367,19 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Refresh the position of wires connected to action block
     def RefreshConnected(self, exclude=None):
+        """
+        Args:
+            exclude:
+        """
         self.Input.MoveConnected(exclude)
 
     # Returns input action block connector
     def GetConnector(self, position=None, name=None):
+        """
+        Args:
+            position:
+            name:
+        """
         return self.Input
 
     # Returns all the action block connectors
@@ -1877,6 +2389,12 @@ class SFC_ActionBlock(Graphic_Element):
     # Test if point given is on action block input connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector
+        """
+        Args:
+            pt:
+            direction:
+            exclude:
+        """
         if self.Input.TestPoint(pt, direction, exclude):
             return self.Input
         return None
@@ -1892,6 +2410,10 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Changes the action block actions
     def SetActions(self, actions=None):
+        """
+        Args:
+            actions:
+        """
         actions = [] if actions is None else actions
         self.Actions = actions
         self.ColSize = [0, 0, 0]
@@ -1943,15 +2465,34 @@ class SFC_ActionBlock(Graphic_Element):
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the action block properties
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.EditActionBlockContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the default menu
+        """
+        Args:
+            event:
+            dc:
+            scaling:
+        """
         self.Parent.PopupDefaultMenu()
 
     # Refreshes the action block state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
+        """
+        Args:
+            movex:
+            movey:
+            event:
+            scaling:
+        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE:
             handle_type, _handle = self.Handle
             if handle_type == HANDLE_MOVE:
@@ -1972,10 +2513,21 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Refreshes the action block model
     def RefreshModel(self, move=True):
+        """
+        Args:
+            move:
+        """
         self.Parent.RefreshActionBlockModel(self)
 
     # Adds an highlight to the variable
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] == "action" and infos[1] < len(self.Actions):
             action_highlights = self.Highlights.setdefault(infos[1], {})
             attribute_highlights = action_highlights.setdefault(infos[2], [])
@@ -1983,6 +2535,13 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Removes an highlight from the block
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if infos[0] == "action" and infos[1] < len(self.Actions):
             action_highlights = self.Highlights.get(infos[1], {})
             attribute_highlights = action_highlights.setdefault(infos[2], [])
@@ -1993,6 +2552,10 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Removes all the highlights of one particular type from the block
     def ClearHighlight(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -2008,6 +2571,10 @@ class SFC_ActionBlock(Graphic_Element):
 
     # Draws divergence
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         Graphic_Element.Draw(self, dc)
         if self.Value:
             dc.SetPen(MiterPen(wx.GREEN))

@@ -56,9 +56,7 @@ class CppEditor(CodeEditor):
 
 
 class CFileEditor(CodeFileEditor):
-    """
-    CFileEditor Main Frame Class
-    """
+    """CFileEditor Main Frame Class"""
 
     CONFNODEEDITOR_TABS = [
         (_("C code"), "_create_CodePanel")]

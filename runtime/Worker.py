@@ -18,10 +18,15 @@ from six.moves import _thread
 
 
 class job(object):
-    """
-    job to be executed by a worker
-    """
+    """job to be executed by a worker"""
+
     def __init__(self, call, *args, **kwargs):
+        """
+        Args:
+            call:
+            *args:
+            **kwargs:
+        """
         self.job = (call, args, kwargs)
         self.result = None
         self.success = None
@@ -29,9 +34,7 @@ class job(object):
         self.enabled = False
 
     def do(self):
-        """
-        do the job by executing the call, and deal with exceptions
-        """
+        """do the job by executing the call, and deal with exceptions"""
         try:
             call, args, kwargs = self.job
             self.result = call(*args, **kwargs)
@@ -43,9 +46,7 @@ class job(object):
 
 
 class worker(object):
-    """
-    serialize main thread load/unload of PLC shared objects
-    """
+    """serialize main thread load/unload of PLC shared objects"""
     def __init__(self):
         # Only one job at a time
         self._finish = False
@@ -58,9 +59,11 @@ class worker(object):
         self.enabled = False
 
     def reraise(self, job):
-        """
-        reraise exception happend in a job
-        @param job: job where original exception happend
+        """reraise exception happend in a job @param job: job where original
+        exception happend
+
+        Args:
+            job:
         """
         exc_type = job.exc_info[0]
         exc_value = job.exc_info[1]
@@ -68,8 +71,11 @@ class worker(object):
         six.reraise(exc_type, exc_value, exc_traceback)
 
     def runloop(self, *args, **kwargs):
-        """
-        meant to be called by worker thread (blocking)
+        """meant to be called by worker thread (blocking)
+
+        Args:
+            *args:
+            **kwargs:
         """
         self._threadID = _thread.get_ident()
         self.mutex.acquire()
@@ -92,11 +98,14 @@ class worker(object):
         self.mutex.release()
 
     def call(self, *args, **kwargs):
-        """
-        creates a job, execute it in worker thread, and deliver result.
-        if job execution raise exception, re-raise same exception
-        meant to be called by non-worker threads, but this is accepted.
-        blocking until job done
+        """creates a job, execute it in worker thread, and deliver result. if
+        job execution raise exception, re-raise same exception meant to be
+        called by non-worker threads, but this is accepted. blocking until job
+        done
+
+        Args:
+            *args:
+            **kwargs:
         """
 
         _job = job(*args, **kwargs)
@@ -130,9 +139,7 @@ class worker(object):
             self.reraise(_job)
 
     def quit(self):
-        """
-        unblocks main thread, and terminate execution of runloop()
-        """
+        """unblocks main thread, and terminate execution of runloop()"""
         # mark queue
         self._finish = True
         self.mutex.acquire()

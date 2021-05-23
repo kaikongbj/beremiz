@@ -33,6 +33,11 @@ CT.GenericTreeItem._ExtraImage = None
 
 
 def SetExtraImage(self, image):
+    """
+    Args:
+        self:
+        image:
+    """
     self._type = (1 if image is not None else 0)
     self._ExtraImage = image
 
@@ -43,6 +48,10 @@ _DefaultGetCurrentCheckedImage = CT.GenericTreeItem.GetCurrentCheckedImage
 
 
 def GetCurrentCheckedImage(self):
+    """
+    Args:
+        self:
+    """
     if self._ExtraImage is not None:
         return self._ExtraImage
     return _DefaultGetCurrentCheckedImage(self)
@@ -54,6 +63,11 @@ CT.GenericTreeItem.GetCurrentCheckedImage = GetCurrentCheckedImage
 class CustomTree(CT.CustomTreeCtrl):
 
     def __init__(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         CT.CustomTreeCtrl.__init__(self, *args, **kwargs)
 
         self.BackgroundBitmap = None
@@ -66,10 +80,21 @@ class CustomTree(CT.CustomTreeCtrl):
         self.Bind(wx.EVT_LEFT_UP, self.OnLeftUp)
 
     def SetBackgroundBitmap(self, bitmap, align):
+        """
+        Args:
+            bitmap:
+            align:
+        """
         self.BackgroundBitmap = bitmap
         self.BackgroundAlign = align
 
     def SetImageListCheck(self, sizex: int, sizey: int, imglist: list = None):
+        """
+        Args:
+            sizex (int):
+            sizey (int):
+            imglist (list):
+        """
         CT.CustomTreeCtrl.SetImageListCheck(self, sizex, sizey, imglist=None)
 
         self.ExtraImages = {}
@@ -79,6 +104,11 @@ class CustomTree(CT.CustomTreeCtrl):
             self.ExtraImages[image] = self._imageListCheck.Add(img)
 
     def SetItemExtraImage(self, item, bitmap):
+        """
+        Args:
+            item:
+            bitmap:
+        """
         dc = wx.ClientDC(self)
         image = self.ExtraImages.get(bitmap)
         if image is not None:
@@ -89,9 +119,17 @@ class CustomTree(CT.CustomTreeCtrl):
         self.RefreshLine(item)
 
     def SetAddMenu(self, add_menu):
+        """
+        Args:
+            add_menu:
+        """
         self.AddMenu = add_menu
 
     def Enable(self, enabled):
+        """
+        Args:
+            enabled:
+        """
         self.Enabled = enabled
 
     def GetBitmapRect(self):
@@ -115,6 +153,10 @@ class CustomTree(CT.CustomTreeCtrl):
         return wx.Rect(x, y, bitmap_size[0], bitmap_size[1])
 
     def OnLeftUp(self, event):
+        """
+        Args:
+            event:
+        """
         if self.Enabled:
             pos = event.GetPosition()
             _item, flags = self.HitTest(pos)
@@ -126,6 +168,10 @@ class CustomTree(CT.CustomTreeCtrl):
         event.Skip()
 
     def OnEraseBackground(self, event):
+        """
+        Args:
+            event:
+        """
         dc = event.GetDC()
 
         if not dc:
@@ -139,9 +185,17 @@ class CustomTree(CT.CustomTreeCtrl):
         dc.DrawBitmap(self.BackgroundBitmap, bitmap_rect.x, bitmap_rect.y)
 
     def OnScroll(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.Refresh)
         event.Skip()
 
     def OnSize(self, event):
+        """
+        Args:
+            event:
+        """
         CT.CustomTreeCtrl.OnSize(self, event)
         self.Refresh()

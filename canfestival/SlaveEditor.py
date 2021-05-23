@@ -49,10 +49,21 @@ class SlaveEditor(ConfTreeNodeEditor, NodeEditorTemplate):
         (_("CANOpen slave"), "_create_SlaveNodeEditor")]
 
     def _create_SlaveNodeEditor(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.SlaveNodeEditor = EditingPanel(prnt, self, self.Controler, self.Editable)
         return self.SlaveNodeEditor
 
     def __init__(self, parent, controler, window, editable=True):
+        """
+        Args:
+            parent:
+            controler:
+            window:
+            editable:
+        """
         self.Editable = editable
         ConfTreeNodeEditor.__init__(self, parent, controler, window)
         NodeEditorTemplate.__init__(self, controler, window, False)
@@ -86,6 +97,10 @@ class SlaveEditor(ConfTreeNodeEditor, NodeEditorTemplate):
         return []
 
     def RefreshConfNodeMenu(self, confnode_menu):
+        """
+        Args:
+            confnode_menu:
+        """
         if self.Editable:
             confnode_menu.Enable(ID_SLAVEEDITORCONFNODEMENUDSOTHERPROFILE, False)
 
@@ -108,6 +123,13 @@ class MasterViewer(SlaveEditor):
     SHOW_PARAMS = False
 
     def __init__(self, parent, controler, window, tagname):
+        """
+        Args:
+            parent:
+            controler:
+            window:
+            tagname:
+        """
         SlaveEditor.__init__(self, parent, controler, window, False)
 
         self.TagName = tagname
@@ -125,6 +147,10 @@ class MasterViewer(SlaveEditor):
         return self.GetInstancePath()
 
     def IsViewing(self, tagname):
+        """
+        Args:
+            tagname:
+        """
         return self.GetInstancePath() == tagname
 
     def RefreshView(self):

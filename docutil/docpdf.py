@@ -25,15 +25,16 @@
 
 from __future__ import absolute_import
 from __future__ import print_function
-import os
-import wx
 
+import os
+
+import wx
 
 readerexepath = None
 
 
 def get_acroversion():
-    " Return version of Adobe Acrobat executable or None"
+    """Return version of Adobe Acrobat executable or None"""
     from six.moves import winreg
     adobesoft = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'Software\Adobe')
     for index in range(winreg.QueryInfoKey(adobesoft)[0]):
@@ -51,6 +52,12 @@ def get_acroversion():
 
 
 def open_win_pdf(readerexepath, pdffile, pagenum=None):
+    """
+    Args:
+        readerexepath:
+        pdffile:
+        pagenum:
+    """
     if pagenum is not None:
         os.spawnl(os.P_DETACH, readerexepath, "AcroRd32.exe", "/A", "page=%d=OpenActions" % pagenum, '"%s"' % pdffile)
     else:
@@ -58,6 +65,12 @@ def open_win_pdf(readerexepath, pdffile, pagenum=None):
 
 
 def open_lin_pdf(readerexepath, pdffile, pagenum=None):
+    """
+    Args:
+        readerexepath:
+        pdffile:
+        pagenum:
+    """
     if pagenum is None:
         os.system("%s -remote DS301 %s &" % (readerexepath, pdffile))
     else:
@@ -66,6 +79,11 @@ def open_lin_pdf(readerexepath, pdffile, pagenum=None):
 
 
 def open_pdf(pdffile, pagenum=None):
+    """
+    Args:
+        pdffile:
+        pagenum:
+    """
     if wx.Platform == '__WXMSW__':
         try:
             readerpath = get_acroversion()

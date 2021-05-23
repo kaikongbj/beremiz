@@ -39,6 +39,11 @@ LOCATIONDATATYPES = {"X": ["BOOL"],
 
 
 def gen_get_function(f):
+    """
+    Args:
+        f:
+    """
+
     def get_function(v):
         try:
             return f(v)
@@ -49,6 +54,10 @@ def gen_get_function(f):
 
 
 def gen_get_string(delimiter):
+    """
+    Args:
+        delimiter:
+    """
     STRING_MODEL = re.compile("%(delimiter)s([^%(delimiter)s]*)%(delimiter)s$" % {"delimiter": delimiter})
 
     def get_string(v):
@@ -80,6 +89,10 @@ IEC_TIMEOFDAY_MODEL = re.compile(r"(?:(?:TOD|TIME_OF_DAY)#)?([0-9]{2}):([0-9]{2}
 
 
 def gettime(v):
+    """
+    Args:
+        v:
+    """
     result = IEC_TIME_MODEL.match(v.upper())
     if result is not None:
         negative, days, hours, minutes, seconds, milliseconds = result.groups()
@@ -104,6 +117,10 @@ def gettime(v):
 
 
 def getdate(v):
+    """
+    Args:
+        v:
+    """
     result = IEC_DATE_MODEL.match(v.upper())
     if result is not None:
         year, month, day = result.groups()
@@ -118,6 +135,10 @@ def getdate(v):
 
 
 def getdatetime(v):
+    """
+    Args:
+        v:
+    """
     result = IEC_DATETIME_MODEL.match(v.upper())
     if result is not None:
         year, month, day, hours, minutes, seconds = result.groups()
@@ -133,6 +154,10 @@ def getdatetime(v):
 
 
 def gettimeofday(v):
+    """
+    Args:
+        v:
+    """
     result = IEC_TIMEOFDAY_MODEL.match(v.upper())
     if result is not None:
         hours, minutes, seconds = result.groups()
@@ -178,11 +203,15 @@ class ForceVariableDialog(wx.Dialog):
     """Dialog to enforce new value for variables in debug panel"""
 
     def __init__(self, parent, iec_type, defaultValue=""):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param iec_type: IEC type of variable (string). For example 'BOOL', 'LREAL'.
-        @param defaultValue: current variable value as string. Default is empty string.
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param iec_type: IEC type of variable (string). For example 'BOOL',
+        'LREAL'. @param defaultValue: current variable value as string. Default
+        is empty string.
+
+        Args:
+            parent:
+            iec_type:
+            defaultValue:
         """
         wx.Dialog.__init__(
             self, parent,
@@ -218,16 +247,20 @@ class ForceVariableDialog(wx.Dialog):
     # ---------------------------------
 
     def InitCtrlDefault(self, info_sizer, defaultValue):
-        """Add simple text control to change variable of any type"""
+        """Add simple text control to change variable of any type
+
+        Args:
+            info_sizer:
+            defaultValue:
+        """
         self.ValueCtrl = wx.TextCtrl(self)
         self.ValueCtrl.SetValue(defaultValue)
         info_sizer.Add(self.ValueCtrl, border=10, proportion=1,
                        flag=wx.ALIGN_LEFT | wx.GROW | wx.TOP | wx.LEFT | wx.RIGHT)
 
     def GetValueDefault(self):
-        """
-        Returns text representation for a variable value
-        @return: variable value as a string
+        """Returns text representation for a variable value @return: variable
+        value as a string
         """
         return str(self.ValueCtrl.GetValue())
 
@@ -236,7 +269,12 @@ class ForceVariableDialog(wx.Dialog):
     # ----------------------------------------------
 
     def InitCtrlNumber(self, info_sizer, defaultValue):
-        """Add controls to change float and integer variables"""
+        """Add controls to change float and integer variables
+
+        Args:
+            info_sizer:
+            defaultValue:
+        """
         sizer = wx.BoxSizer(wx.HORIZONTAL)
         self.InitCtrlDefault(sizer, defaultValue)
         self.SpinButtonCtrl = wx.SpinButton(self, style=wx.HORIZONTAL | wx.SP_WRAP)
@@ -247,7 +285,11 @@ class ForceVariableDialog(wx.Dialog):
         info_sizer.Add(sizer, proportion=1, flag=wx.EXPAND)
 
     def SpinButtonChanged(self, evt):
-        """Increment/decrement variable value"""
+        """Increment/decrement variable value
+
+        Args:
+            evt:
+        """
         value = self.GetValue()
         if value is not None:
             up = evt.GetEventType() == wx.EVT_SPIN_UP._getEvtType()
@@ -260,7 +302,12 @@ class ForceVariableDialog(wx.Dialog):
     # ----------------------------------------------
 
     def InitCtrlBool(self, info_sizer, defaultValue):
-        """Add button to change value of boolean variable"""
+        """Add button to change value of boolean variable
+
+        Args:
+            info_sizer:
+            defaultValue:
+        """
         self.ValueCtrl = wx.ToggleButton(self, label=_("Toggle value"))
         self.ValueCtrl.Bind(wx.EVT_TOGGLEBUTTON, self.onToggle)
         value = GetTypeValue[self.IEC_Type](defaultValue)
@@ -272,6 +319,10 @@ class ForceVariableDialog(wx.Dialog):
         self.onToggle(None)
 
     def onToggle(self, event):
+        """
+        Args:
+            event:
+        """
         if self.ValueCtrl.GetValue() == True:
             self.ValueCtrl.SetLabel("True")
             self.ValueCtrl.SetBackgroundColour(wx.GREEN)
@@ -280,9 +331,10 @@ class ForceVariableDialog(wx.Dialog):
             self.ValueCtrl.SetBackgroundColour(wx.LIGHT_GREY)
 
     def OnOK(self, event):
-        """
-        Checks new entered value
-        before closing dialog window
+        """Checks new entered value before closing dialog window
+
+        Args:
+            event:
         """
         message = None
         ret = True
@@ -301,7 +353,5 @@ class ForceVariableDialog(wx.Dialog):
         event.Skip(ret)
 
     def GetValue(self):
-        """
-        Return new enforce value of particular type
-        """
+        """Return new enforce value of particular type"""
         return GetTypeValue[self.IEC_Type](self.GetEnteredValue())

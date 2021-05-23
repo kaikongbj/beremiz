@@ -9,9 +9,14 @@ REFRESH_PERIOD = 0.2
 
 
 class LogPseudoFile(object):
-    """ Base class for file like objects to facilitate StdOut for the Shell."""
+    """Base class for file like objects to facilitate StdOut for the Shell."""
 
     def __init__(self, output, risecall):
+        """
+        Args:
+            output:
+            risecall:
+        """
         self.red_white = 1
         self.red_yellow = 2
         self.black_white = wx.stc.STC_STYLE_DEFAULT
@@ -29,6 +34,11 @@ class LogPseudoFile(object):
         self.closed = False
 
     def write(self, s, style=None):
+        """
+        Args:
+            s:
+            style:
+        """
         if not isinstance(s, str): s = s.decode()
         if not s.endswith('\n'): s += '\n'
         if self.lock.acquire():
@@ -108,9 +118,17 @@ class LogPseudoFile(object):
             self.rising_timer = newtime
 
     def write_warning(self, s):
+        """
+        Args:
+            s:
+        """
         self.write(s, self.red_white)
 
     def write_error(self, s):
+        """
+        Args:
+            s:
+        """
         self.write(s, self.red_yellow)
 
     def flush(self):

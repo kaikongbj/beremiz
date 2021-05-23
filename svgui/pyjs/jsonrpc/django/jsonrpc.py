@@ -5,7 +5,6 @@
 import datetime
 
 from django.core.serializers import serialize
-
 from svgui.pyjs.jsonrpc.jsonrpc import JSONRPCServiceBase
 
 
@@ -25,18 +24,25 @@ from svgui.pyjs.jsonrpc.jsonrpc import JSONRPCServiceBase
 class JSONRPCService(JSONRPCServiceBase):
 
     def __call__(self, request, extra=None):
+        """
+        Args:
+            request:
+            extra:
+        """
         return self.process(request.raw_post_data)
 
 
 def jsonremote(service):
     """Make JSONRPCService a decorator so that you can write :
 
-    from jsonrpc import JSONRPCService
-    chatservice = JSONRPCService()
+    from jsonrpc import JSONRPCService chatservice = JSONRPCService()
 
-    @jsonremote(chatservice)
-    def login(request, user_name):
+    @jsonremote(chatservice) def login(request, user_name):
+
         (...)
+
+    Args:
+        service:
     """
     def remotify(func):
         if isinstance(service, JSONRPCService):
@@ -69,6 +75,10 @@ def jsonremote(service):
 
 
 def builderrors(form):
+    """
+    Args:
+        form:
+    """
     d = {}
     for error in list(form.errors.keys()):
         if error not in d:
@@ -97,6 +107,10 @@ field_names = {
 
 
 def describe_field_errors(field):
+    """
+    Args:
+        field:
+    """
     res = {}
     field_type = field.__class__.__name__
     msgs = {}
@@ -109,6 +123,11 @@ def describe_field_errors(field):
 
 
 def describe_fields_errors(fields, field_names):
+    """
+    Args:
+        fields:
+        field_names:
+    """
     res = {}
     if not field_names:
         field_names = list(fields.keys())
@@ -119,6 +138,10 @@ def describe_fields_errors(fields, field_names):
 
 
 def describe_field(field):
+    """
+    Args:
+        field:
+    """
     res = {}
     field_type = field.__class__.__name__
     for fname in (field_names.get(field_type, []) +
@@ -130,6 +153,11 @@ def describe_field(field):
 
 
 def describe_fields(fields, field_names):
+    """
+    Args:
+        fields:
+        field_names:
+    """
     res = {}
     if not field_names:
         field_names = list(fields.keys())
@@ -142,6 +170,11 @@ def describe_fields(fields, field_names):
 class FormProcessor(JSONRPCService):
     def __init__(self, forms, _formcls=None):
 
+        """
+        Args:
+            forms:
+            _formcls:
+        """
         if _formcls is None:
             JSONRPCService.__init__(self)
             for k in list(forms.keys()):
@@ -153,6 +186,12 @@ class FormProcessor(JSONRPCService):
 
     def __process(self, request, params, command=None):
 
+        """
+        Args:
+            request:
+            params:
+            command:
+        """
         f = self.formcls(params)
 
         if command is None:  # just validate
@@ -210,6 +249,10 @@ class FormProcessor(JSONRPCService):
 
 
 def dict_datetimeflatten(item):
+    """
+    Args:
+        item:
+    """
     d = {}
     for k, v in item.items():
         k = str(k)
@@ -223,6 +266,11 @@ def dict_datetimeflatten(item):
 
 
 def json_convert(l, fields=None):
+    """
+    Args:
+        l:
+        fields:
+    """
     res = []
     for item in serialize('python', l, fields=fields):
         res.append(dict_datetimeflatten(item))

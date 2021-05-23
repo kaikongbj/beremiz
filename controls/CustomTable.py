@@ -35,12 +35,16 @@ else:
 
 
 class CustomTable(wx.grid.GridTableBase):
-    """
-    A custom wx.grid.Grid Table using user supplied data
-    """
+    """A custom wx.grid.Grid Table using user supplied data"""
 
     def __init__(self, parent, data, colnames):
         # The base class must be initialized *first*
+        """
+        Args:
+            parent:
+            data:
+            colnames:
+        """
         wx.grid.GridTableBase.__init__(self)
         self.data = data
         self.colnames = colnames
@@ -61,6 +65,11 @@ class CustomTable(wx.grid.GridTableBase):
         return len(self.data)
 
     def GetColLabelValue(self, col, translate=True):
+        """
+        Args:
+            col:
+            translate:
+        """
         if col < len(self.colnames):
             if translate:
                 return _(self.colnames[col])
@@ -70,25 +79,51 @@ class CustomTable(wx.grid.GridTableBase):
     #        return row
 
     def GetValue(self, row, col):
+        """
+        Args:
+            row:
+            col:
+        """
         if row < self.GetNumberRows():
             return self.data[row].get(self.GetColLabelValue(col, False), "")
 
     def SetValue(self, row, col, value):
+        """
+        Args:
+            row:
+            col:
+            value:
+        """
         if col < len(self.colnames):
             self.data[row][self.GetColLabelValue(col, False)] = value
 
     def GetValueByName(self, row, colname):
+        """
+        Args:
+            row:
+            colname:
+        """
         if row < self.GetNumberRows():
             return self.data[row].get(colname)
 
     def SetValueByName(self, row, colname, value):
+        """
+        Args:
+            row:
+            colname:
+            value:
+        """
         if row < self.GetNumberRows():
             self.data[row][colname] = value
 
     def ResetView(self, grid, row=None):
         """
-        (wx.grid.Grid) -> Reset the grid view.   Call this to
-        update the grid if rows and columns have been added or deleted
+        (wx.grid.Grid) -> Reset the grid view. Call this to update the grid
+        if rows and columns have been added or deleted
+
+        Args:
+            grid:
+            row:
         """
         grid.CloseEditControl()
         grid.BeginBatch()
@@ -125,17 +160,24 @@ class CustomTable(wx.grid.GridTableBase):
         grid.ForceRefresh()
 
     def UpdateValues(self, grid):
-        """Update all displayed values"""
+        """Update all displayed values
+
+        Args:
+            grid:
+        """
         # This sends an event to the grid table to update all of the values
         msg = wx.grid.GridTableMessage(self, wx.grid.GRIDTABLE_REQUEST_VIEW_GET_VALUES)
         grid.ProcessTableMessage(msg)
 
     def _updateColAttrs(self, grid, row=None):
-        """
-        wx.grid.Grid -> update the column attributes to add the
-        appropriate renderer given the column name.
+        """wx.grid.Grid -> update the column attributes to add the appropriate
+        renderer given the column name.
 
         Otherwise default to the default renderer.
+
+        Args:
+            grid:
+            row:
         """
         for row in range(self.GetNumberRows()):
             row_highlights = self.Highlights.get(row, {})
@@ -152,11 +194,20 @@ class CustomTable(wx.grid.GridTableBase):
             self.ResizeRow(grid, row)
 
     def ResizeRow(self, grid, row):
+        """
+        Args:
+            grid:
+            row:
+        """
         if grid.GetRowSize(row) < ROW_HEIGHT:
             grid.SetRowMinimalHeight(row, ROW_HEIGHT)
             grid.AutoSizeRow(row, False)
 
     def SetData(self, data):
+        """
+        Args:
+            data:
+        """
         self.data = data
 
     def GetData(self):
@@ -166,30 +217,62 @@ class CustomTable(wx.grid.GridTableBase):
         return self.CurrentIndex
 
     def SetCurrentIndex(self, index):
+        """
+        Args:
+            index:
+        """
         self.CurrentIndex = index
 
     def AppendRow(self, row_content):
+        """
+        Args:
+            row_content:
+        """
         self.data.append(row_content)
 
     def InsertRow(self, index, row_content):
+        """
+        Args:
+            index:
+            row_content:
+        """
         self.data.insert(index, row_content)
 
     def MoveRow(self, row_index, move):
+        """
+        Args:
+            row_index:
+            move:
+        """
         new_index = max(0, min(row_index + move, len(self.data) - 1))
         if new_index != row_index:
             self.data.insert(new_index, self.data.pop(row_index))
         return new_index
 
     def RemoveRow(self, row_index):
+        """
+        Args:
+            row_index:
+        """
         self.data.pop(row_index)
 
     def GetRow(self, row_index):
+        """
+        Args:
+            row_index:
+        """
         return self.data[row_index]
 
     def Empty(self):
         self.data = []
 
-    def AddHighlight(self, grid,infos, highlight_type):
+    def AddHighlight(self, grid, infos, highlight_type):
+        """
+        Args:
+            grid:
+            infos:
+            highlight_type:
+        """
         row_highlights = self.Highlights.setdefault(infos[0], {})
         col_highlights = row_highlights.setdefault(infos[1], [])
         col_highlights.append(highlight_type)
@@ -208,8 +291,14 @@ class CustomTable(wx.grid.GridTableBase):
             self.ResizeRow(grid, row)
         grid.ForceRefresh()
 
-    def RemoveHighlight(self,grid, infos, highlight_type):
-        row=infos[0]
+    def RemoveHighlight(self, grid, infos, highlight_type):
+        """
+        Args:
+            grid:
+            infos:
+            highlight_type:
+        """
+        row = infos[0]
         for col in range(self.GetNumberCols()):
             # grid.SetReadOnly(row, col, True)
             # grid.SetCellEditor(row, col, None)
@@ -228,6 +317,10 @@ class CustomTable(wx.grid.GridTableBase):
                 row_highlights.pop(infos[1])
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -240,18 +333,28 @@ class CustomTable(wx.grid.GridTableBase):
                         row_highlights.pop(col)
 
     def sort(self, col, asc):
+        """
+        Args:
+            col:
+            asc:
+        """
         if len(self.data) == 0: return
         n = self.colnames[col]
         if n == '#':
             n = 'Number'
-        if n=='Initial Value':
-            n='InitialValue'
+        if n == 'Initial Value':
+            n = 'InitialValue'
         if isinstance(self.data[0], _VariableInfos):
             self.data = sorted(self.data, key=lambda val: getattr(val, n), reverse=not asc)
         else:
             self.data = sorted(self.data, key=lambda val: val.get(n), reverse=not asc)
 
     def filter(self, txt):
+        """
+        Args:
+            txt:
+        """
+
         def ss(obj):
             i = 0
             for pr in dir(obj):

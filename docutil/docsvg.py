@@ -32,7 +32,7 @@ import wx
 
 
 def get_inkscape_path():
-    """ Return the Inkscape path """
+    """Return the Inkscape path"""
     if wx.Platform == '__WXMSW__':
         from six.moves import winreg
         try:
@@ -49,7 +49,12 @@ def get_inkscape_path():
 
 
 def open_win_svg(svgexepath, svgfile):
-    """ Open Inkscape on Windows platform """
+    """Open Inkscape on Windows platform
+
+    Args:
+        svgexepath:
+        svgfile:
+    """
     popenargs = [svgexepath]
     if svgfile is not None:
         popenargs.append(svgfile)
@@ -57,13 +62,22 @@ def open_win_svg(svgexepath, svgfile):
 
 
 def open_lin_svg(svgexepath, svgfile):
-    """ Open Inkscape on Linux platform """
+    """Open Inkscape on Linux platform
+
+    Args:
+        svgexepath:
+        svgfile:
+    """
     if os.path.isfile("/usr/bin/inkscape"):
         os.system("%s %s &" % (svgexepath, svgfile))
 
 
 def open_svg(svgfile):
-    """ Generic function to open SVG file """
+    """Generic function to open SVG file
+
+    Args:
+        svgfile:
+    """
     if wx.Platform == '__WXMSW__':
         try:
             open_win_svg(get_inkscape_path(), svgfile)

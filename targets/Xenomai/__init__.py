@@ -31,7 +31,11 @@ class Xenomai_target(toolchain_gcc):
     extension = ".so"
 
     def getXenoConfig(self, flagsname):
-        """ Get xeno-config from target parameters """
+        """Get xeno-config from target parameters
+
+        Args:
+            flagsname:
+        """
         xeno_config = self.CTRInstance.GetTarget().getcontent().getXenoConfig()
         if xeno_config:
             from ...util.ProcessLogger import ProcessLogger

@@ -32,7 +32,6 @@ from autobahn.wamp.serializer import MsgPackSerializer
 from twisted.internet.defer import inlineCallbacks
 from twisted.internet.protocol import ReconnectingClientFactory
 
-
 _WampSession = None
 _PySrv = None
 
@@ -56,7 +55,11 @@ DoOnJoin = []
 
 
 def GetCallee(name):
-    """ Get Callee or Subscriber corresponding to '.' spearated object path """
+    """Get Callee or Subscriber corresponding to '.' spearated object path
+
+    Args:
+        name:
+    """
     names = name.split('.')
     obj = _PySrv.plcobj
     while names:
@@ -68,6 +71,10 @@ class WampSession(wamp.ApplicationSession):
 
     @inlineCallbacks
     def onJoin(self, details):
+        """
+        Args:
+            details:
+        """
         global _WampSession
         _WampSession = self
         ID = self.config.extra["ID"]
@@ -82,6 +89,10 @@ class WampSession(wamp.ApplicationSession):
             yield func(self)
 
     def onLeave(self, details):
+        """
+        Args:
+            details:
+        """
         global _WampSession
         _WampSession = None
         print('WAMP session left')
@@ -89,22 +100,38 @@ class WampSession(wamp.ApplicationSession):
 
 class ReconnectingWampWebSocketClientFactory(WampWebSocketClientFactory, ReconnectingClientFactory):
     def clientConnectionFailed(self, connector, reason):
+        """
+        Args:
+            connector:
+            reason:
+        """
         print("WAMP Client connection failed .. retrying ..")
         self.retry(connector)
 
     def clientConnectionLost(self, connector, reason):
+        """
+        Args:
+            connector:
+            reason:
+        """
         print("WAMP Client connection lost .. retrying ..")
         self.retry(connector)
 
 
 def LoadWampClientConf(wampconf):
-
+    """
+    Args:
+        wampconf:
+    """
     WSClientConf = json.load(open(wampconf))
     return WSClientConf
 
 
 def RegisterWampClient(wampconf):
-
+    """
+    Args:
+        wampconf:
+    """
     WSClientConf = LoadWampClientConf(wampconf)
 
     # start logging to console
@@ -137,5 +164,9 @@ def GetSession():
 
 
 def SetServer(pysrv):
+    """
+    Args:
+        pysrv:
+    """
     global _PySrv
     _PySrv = pysrv

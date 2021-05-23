@@ -38,16 +38,19 @@ from ..graphics.LD_Objects import LD_PowerRail
 
 
 class LDPowerRailDialog(BlockPreviewDialog):
+    """Class that implements a dialog for defining parameters of a power rail
+    graphic element
     """
-    Class that implements a dialog for defining parameters of a power rail graphic
-    element
-    """
+
     def __init__(self, parent, controller, tagname):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited
+
+        Args:
+            parent:
+            controller:
+            tagname:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=_('Power Rail Properties'))
@@ -97,26 +100,25 @@ class LDPowerRailDialog(BlockPreviewDialog):
         self.TypeRadioButtons[LEFTRAIL].SetFocus()
 
     def GetMinElementSize(self):
-        """
-        Get minimal graphic element size
-        @return: Tuple containing minimal size (width, height) or None if no
-        element defined
+        """Get minimal graphic element size @return: Tuple containing minimal
+        size (width, height) or None if no element defined
         """
         return self.Element.GetMinSize(True)
 
     def GetPowerRailType(self):
-        """
-        Return type selected for power rail
-        @return: Type selected (LEFTRAIL or RIGHTRAIL)
+        """Return type selected for power rail @return: Type selected (LEFTRAIL
+        or RIGHTRAIL)
         """
         return (LEFTRAIL
                 if self.TypeRadioButtons[LEFTRAIL].GetValue()
                 else RIGHTRAIL)
 
     def SetValues(self, values):
-        """
-        Set default power rail parameters
-        @param values: Power rail parameters values
+        """Set default power rail parameters @param values: Power rail
+        parameters values
+
+        Args:
+            values:
         """
         # For each parameters defined, set corresponding control value
         for name, value in values.items():
@@ -130,9 +132,8 @@ class LDPowerRailDialog(BlockPreviewDialog):
                 self.PinNumber.SetValue(value)
 
     def GetValues(self):
-        """
-        Return power rail parameters defined in dialog
-        @return: {parameter_name: parameter_value,...}
+        """Return power rail parameters defined in dialog @return:
+        {parameter_name: parameter_value,...}
         """
         values = {
             "type": self.GetPowerRailType(),
@@ -141,25 +142,27 @@ class LDPowerRailDialog(BlockPreviewDialog):
         return values
 
     def OnTypeChanged(self, event):
-        """
-        Called when power rail type changed
-        @param event: wx.RadioButtonEvent
+        """Called when power rail type changed @param event: wx.RadioButtonEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnPinNumberChanged(self, event):
-        """
-        Called when power rail pin number value changed
-        @param event: wx.SpinEvent
+        """Called when power rail pin number value changed @param event:
+        wx.SpinEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
 
         # Set graphic element displayed, creating a power rail element

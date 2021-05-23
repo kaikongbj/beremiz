@@ -137,15 +137,28 @@ class CodeFile(object):
         return self.GetCTRoot().GetBaseTypes()
 
     def GetDataTypes(self, basetypes=False):
+        """
+        Args:
+            basetypes:
+        """
         return self.GetCTRoot().GetDataTypes(basetypes=basetypes)
 
     def GenerateNewName(self, name, format):
+        """
+        Args:
+            name:
+            format:
+        """
         return self.GetCTRoot().GenerateNewName(
             None, name, format,
             exclude=dict([(var.getname().upper(), True)
                           for var in self.CodeFile.variables.getvariable()]))
 
     def SetVariables(self, variables):
+        """
+        Args:
+            variables:
+        """
         self.CodeFile.variables.setvariable([])
         for var in variables:
             variable = self.CodeFileParser.CreateElement("variable", "variables")
@@ -171,6 +184,10 @@ class CodeFile(object):
         return datas
 
     def SetTextParts(self, parts):
+        """
+        Args:
+            parts:
+        """
         for section in self.SECTIONS_NAMES:
             section_code = parts.get(section)
             if section_code is not None:
@@ -184,6 +201,10 @@ class CodeFile(object):
         return self.ChangesToSave or not self.CodeFileIsSaved()
 
     def OnCTNSave(self, from_project_path=None):
+        """
+        Args:
+            from_project_path:
+        """
         filepath = self.CodeFileName()
 
         xmlfile = open(filepath, "w", encoding='utf-8')
@@ -209,6 +230,10 @@ class CodeFile(object):
         return ret
 
     def CTNSearch(self, criteria):
+        """
+        Args:
+            criteria:
+        """
         variables = self.GetVariables()
         results = []
         tagname = self.CTNFullName()
@@ -225,12 +250,18 @@ class CodeFile(object):
     # -------------------------------------------------------------------------------
 
     def Copy(self, model):
-        """
-        Return a copy of the codefile model
+        """Return a copy of the codefile model
+
+        Args:
+            model:
         """
         return deepcopy(model)
 
     def CreateCodeFileBuffer(self, saved):
+        """
+        Args:
+            saved:
+        """
         self.Buffering = False
         self.CodeFileBuffer = UndoBuffer(self.CodeFileParser.Dumps(self.CodeFile), saved)
 

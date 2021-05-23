@@ -12,6 +12,11 @@ class ConnectorBase(object):
     chuncksize = 1024*1024
 
     async def BlobFromFile(self, filepath, seed):
+        """
+        Args:
+            filepath:
+            seed:
+        """
         s = hashlib.new('md5')
         s.update(seed.encode())
         blobID = await self.SeedBlob(seed)

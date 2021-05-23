@@ -50,6 +50,14 @@ DIMENSION_MODEL = re.compile(r"([0-9]+)\.\.([0-9]+)$")
 
 
 def AppendMenu(parent, help, id, kind, text):
+    """
+    Args:
+        parent:
+        help:
+        id:
+        kind:
+        text:
+    """
     parent.Append(helpString=help, id=id, kind=kind, item=text)
 
 
@@ -69,16 +77,25 @@ def GetDatatypeTypes():
 
 
 class ElementsTable(CustomTable):
-    """
-    A custom wx.grid.Grid Table using user supplied data
-    """
+    """A custom wx.grid.Grid Table using user supplied data"""
 
     def __init__(self, parent, data, colnames):
         # The base class must be initialized *first*
+        """
+        Args:
+            parent:
+            data:
+            colnames:
+        """
         CustomTable.__init__(self, parent, data, colnames)
         self.old_value = None
 
     def GetValue(self, row, col):
+        """
+        Args:
+            row:
+            col:
+        """
         if row < self.GetNumberRows():
             if col == 0:
                 return row + 1
@@ -91,6 +108,12 @@ class ElementsTable(CustomTable):
             return value
 
     def SetValue(self, row, col, value):
+        """
+        Args:
+            row:
+            col:
+            value:
+        """
         if col < len(self.colnames):
             colname = self.GetColLabelValue(col, False)
             if colname == "Name":
@@ -101,11 +124,14 @@ class ElementsTable(CustomTable):
         return self.old_value
 
     def _updateColAttrs(self, grid, row=None):
-        """
-        wx.grid.Grid -> update the column attributes to add the
-        appropriate renderer given the column name.
+        """wx.grid.Grid -> update the column attributes to add the appropriate
+        renderer given the column name.
 
         Otherwise default to the default renderer.
+
+        Args:
+            grid:
+            row:
         """
 
         for row in range(self.GetNumberRows()):
@@ -139,6 +165,11 @@ class ElementsTable(CustomTable):
             self.ResizeRow(grid, row)
 
     def AddHighlight(self, infos, highlight_type):
+        """
+        Args:
+            infos:
+            highlight_type:
+        """
         row_highlights = self.Highlights.setdefault(infos[0], {})
         if infos[1] == "initial":
             col_highlights = row_highlights.setdefault("initial value", [])
@@ -155,6 +186,10 @@ class ElementsTable(CustomTable):
 class DataTypeEditor(EditorPanel):
 
     def _init_Editor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.Editor = wx.Panel(parent, style=wx.SUNKEN_BORDER)
 
         self.MainSizer = wx.FlexGridSizer(cols=1, hgap=0, rows=2, vgap=10)
@@ -392,6 +427,13 @@ class DataTypeEditor(EditorPanel):
         self.Editor.SetSizer(self.MainSizer)
 
     def __init__(self, parent, tagname, window, controler):
+        """
+        Args:
+            parent:
+            tagname:
+            window:
+            controler:
+        """
         EditorPanel.__init__(self, parent, tagname, window, controler)
 
         self.StructureElementDefaultValue = {"Name": "", "Type": DefaultType, "Initial Value": "", "documentation": ""}
@@ -532,23 +574,43 @@ class DataTypeEditor(EditorPanel):
         self.Initializing = False
 
     def OnDerivationTypeChanged(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.RefreshDisplayedInfos)
         wx.CallAfter(self.RefreshTypeInfos)
         event.Skip()
 
     def OnReturnKeyPressed(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshTypeInfos()
 
     def OnInfosChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshTypeInfos()
         event.Skip()
 
     def OnSubrangeBaseTypeChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshBoundsRange()
         self.RefreshTypeInfos()
         event.Skip()
 
     def OnSubrangeMinimumChanged(self, event):
+        """
+        Args:
+            event:
+        """
         if not self.Initializing:
             vmin = self.SubrangeMinimum.GetValue()
             vmax = self.SubrangeMaximum.GetValue()
@@ -559,6 +621,10 @@ class DataTypeEditor(EditorPanel):
         event.Skip()
 
     def OnSubrangeMaximumChanged(self, event):
+        """
+        Args:
+            event:
+        """
         if not self.Initializing:
             vmin = self.SubrangeMinimum.GetValue()
             vmax = self.SubrangeMaximum.GetValue()
@@ -569,10 +635,18 @@ class DataTypeEditor(EditorPanel):
         event.Skip()
 
     def OnDimensionsChanged(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.RefreshTypeInfos)
         event.Skip()
 
     def OnEnumeratedValueEndEdit(self, event):
+        """
+        Args:
+            event:
+        """
         text = event.GetText()
         values = self.EnumeratedValues.GetStrings()
         index = event.GetIndex()
@@ -599,16 +673,28 @@ class DataTypeEditor(EditorPanel):
             event.Skip()
 
     def OnEnumeratedValuesChanged(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.RefreshEnumeratedValues)
         wx.CallAfter(self.RefreshTypeInfos)
         event.Skip()
 
     def ShowErrorMessage(self, message):
+        """
+        Args:
+            message:
+        """
         dialog = wx.MessageDialog(self, message, _("Error"), wx.OK | wx.ICON_ERROR)
         dialog.ShowModal()
         dialog.Destroy()
 
     def OnStructureElementsGridCellChange(self, event):
+        """
+        Args:
+            event:
+        """
         row, col = event.GetRow(), event.GetCol()
         colname = self.StructureElementsTable.GetColLabelValue(col, False)
         value = self.StructureElementsTable.GetValue(row, col)
@@ -641,10 +727,18 @@ class DataTypeEditor(EditorPanel):
             event.Skip()
 
     def OnStructureElementsGridSelectCell(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.RefreshStructureButtons)
         event.Skip()
 
     def OnStructureElementsGridEditorShown(self, event):
+        """
+        Args:
+            event:
+        """
         row, col = event.GetRow(), event.GetCol()
         if self.StructureElementsTable.GetColLabelValue(col, False) == "Type":
             type_menu = wx.Menu(title='')
@@ -686,6 +780,11 @@ class DataTypeEditor(EditorPanel):
             event.Skip()
 
     def GetElementTypeFunction(self, base_type):
+        """
+        Args:
+            base_type:
+        """
+
         def ElementTypeFunction(event):
             row = self.StructureElementsGrid.GetGridCursorRow()
             self.StructureElementsTable.SetValueByName(row, "Type", base_type)
@@ -695,6 +794,10 @@ class DataTypeEditor(EditorPanel):
         return ElementTypeFunction
 
     def ElementArrayTypeFunction(self, event):
+        """
+        Args:
+            event:
+        """
         row = self.StructureElementsGrid.GetGridCursorRow()
         dialog = ArrayTypeDialog(self,
                                  self.Controler.GetDataTypes(self.TagName),
@@ -732,6 +835,10 @@ class DataTypeEditor(EditorPanel):
             self.MainSizer.Layout()
 
     def RefreshEnumeratedValues(self, initial_selected=None):
+        """
+        Args:
+            initial_selected:
+        """
         if initial_selected is None:
             initial_selected = self.EnumeratedInitialValue.GetStringSelection()
         self.EnumeratedInitialValue.Clear()
@@ -806,10 +913,18 @@ class DataTypeEditor(EditorPanel):
     # -------------------------------------------------------------------------------
 
     def OnRefreshHighlightsTimer(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshView()
         event.Skip()
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = []
         else:
@@ -832,6 +947,13 @@ class DataTypeEditor(EditorPanel):
         self.RefreshView()
 
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         self.Highlights.append((infos, start, end, highlight_type))
         self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
 

@@ -77,11 +77,13 @@ class PDOmappingException(Exception):
 
 
 def LE_to_BE(value, size):
-    """
-    Convert Little Endian to Big Endian
-    @param value: value expressed in integer
-    @param size: number of bytes generated
-    @return: a string containing the value converted
+    """Convert Little Endian to Big Endian @param value: value expressed in
+    integer @param size: number of bytes generated @return: a string containing
+    the value converted
+
+    Args:
+        value:
+        size:
     """
 
     data = ("%" + str(size * 2) + "." + str(size * 2) + "X") % value
@@ -91,12 +93,15 @@ def LE_to_BE(value, size):
 
 
 def GetNodePDOIndexes(node, type, parameters=False):
-    """
-    Find the PDO indexes of a node
-    @param node: node
-    @param type: type of PDO searched (RPDO or TPDO or both)
-    @param parameters: indicate which indexes are expected (PDO paramaters : True or PDO mappings : False)
-    @return: a list of indexes found
+    """Find the PDO indexes of a node @param node: node @param type: type of PDO
+    searched (RPDO or TPDO or both) @param parameters: indicate which indexes
+    are expected (PDO paramaters : True or PDO mappings : False) @return: a list
+    of indexes found
+
+    Args:
+        node:
+        type:
+        parameters:
     """
 
     indexes = []
@@ -111,12 +116,14 @@ def GetNodePDOIndexes(node, type, parameters=False):
 
 
 def SearchNodePDOMapping(loc_infos, node):
-    """
-    Find the PDO indexes of a node
-    @param node: node
-    @param type: type of PDO searched (RPDO or TPDO or both)
-    @param parameters: indicate which indexes are expected (PDO paramaters : True or PDO mappings : False)
-    @return: a list of indexes found
+    """Find the PDO indexes of a node @param node: node @param type: type of PDO
+    searched (RPDO or TPDO or both) @param parameters: indicate which indexes
+    are expected (PDO paramaters : True or PDO mappings : False) @return: a list
+    of indexes found
+
+    Args:
+        loc_infos:
+        node:
     """
 
     model = (loc_infos["index"] << 16) + (loc_infos["subindex"] << 8)
@@ -131,13 +138,16 @@ def SearchNodePDOMapping(loc_infos, node):
 
 
 def GeneratePDOMappingDCF(idx, cobid, transmittype, pdomapping):
-    """
-    Build concise DCF value for configuring a PDO
-    @param idx: index of PDO parameters
-    @param cobid: PDO generated COB ID
-    @param transmittype : PDO transmit type
-    @param pdomapping: list of PDO mappings
-    @return: a tuple of value and number of parameters to add to DCF
+    """Build concise DCF value for configuring a PDO @param idx: index of PDO
+    parameters @param cobid: PDO generated COB ID @param transmittype : PDO
+    transmit type @param pdomapping: list of PDO mappings @return: a tuple of
+    value and number of parameters to add to DCF
+
+    Args:
+        idx:
+        cobid:
+        transmittype:
+        pdomapping:
     """
 
     dcfdata = []
@@ -164,6 +174,11 @@ class ConciseDCFGenerator(object):
 
     def __init__(self, nodelist, nodename):
         # Dictionary of location informations classed by name
+        """
+        Args:
+            nodelist:
+            nodename:
+        """
         self.IECLocations = {}
         # Dictionary of location that have not been mapped yet
         self.LocationsNotMapped = {}
@@ -186,10 +201,12 @@ class ConciseDCFGenerator(object):
         return self.PointedVariables
 
     def RemoveUsedNodeCobId(self, node):
-        """
-        Remove all PDO COB ID used by the given node from the list of available COB ID
-        @param node: node
-        @return: a tuple of number of RPDO and TPDO for the node
+        """Remove all PDO COB ID used by the given node from the list of
+        available COB ID @param node: node @return: a tuple of number of RPDO
+        and TPDO for the node
+
+        Args:
+            node:
         """
 
         # Get list of all node TPDO and RPDO indexes
@@ -209,9 +226,7 @@ class ConciseDCFGenerator(object):
         return len(nodeRpdoIndexes), len(nodeTpdoIndexes)
 
     def PrepareMasterNode(self):
-        """
-        Add mandatory entries for DCF generation into MasterNode.
-        """
+        """Add mandatory entries for DCF generation into MasterNode."""
 
         # Adding DCF entry into Master node
         if not self.MasterNode.IsEntry(0x1F22):
@@ -256,17 +271,18 @@ class ConciseDCFGenerator(object):
             self.MasterNode.SetEntry(0x1280 + idx, 0x03, nodeid)
 
     def GetMasterNode(self):
-        """
-        Return MasterNode.
-        """
+        """Return MasterNode."""
         return self.MasterNode
 
     def AddParamsToDCF(self, nodeid, data, nbparams):
-        """
-        Add entry to DCF, for the requested nodeID
-        @param nodeid: id of the slave (int)
-        @param data: data to add to slave DCF (string)
-        @param nbparams: number of params added to slave DCF (int)
+        """Add entry to DCF, for the requested nodeID @param nodeid: id of the
+        slave (int) @param data: data to add to slave DCF (string) @param
+        nbparams: number of params added to slave DCF (int)
+
+        Args:
+            nodeid:
+            data:
+            nbparams:
         """
         # Get current DCF for slave
         nodeDCF = self.MasterNode.GetEntry(0x1F22, nodeid)
@@ -284,12 +300,15 @@ class ConciseDCFGenerator(object):
         self.MasterNode.SetEntry(0x1F22, nodeid, dcf)
 
     def GetEmptyPDO(self, nodeid, pdotype, start_index=None):
-        """
-        Search a not configured PDO for a slave
-        @param node: the slave node object
-        @param pdotype: type of PDO to generated (RPDO or TPDO)
-        @param start_index: Index where search must start (default: None)
-        @return tuple of PDO index, COB ID and number of subindex defined
+        """Search a not configured PDO for a slave @param node: the slave node
+        object @param pdotype: type of PDO to generated (RPDO or TPDO) @param
+        start_index: Index where search must start (default: None) @return tuple
+        of PDO index, COB ID and number of subindex defined
+
+        Args:
+            nodeid:
+            pdotype:
+            start_index:
         """
         # If no start_index defined, start with PDOtype base index
         if start_index is None:
@@ -319,15 +338,22 @@ class ConciseDCFGenerator(object):
         return None
 
     def AddPDOMapping(self, nodeid, pdotype, pdoindex, pdocobid, pdomapping, sync_TPDOs):
-        """
-        Record a new mapping request for a slave, and add related slave config to the DCF
-        @param nodeid: id of the slave (int)
-        @param pdotype: type of PDO to generated (RPDO or TPDO)
-        @param pdomapping: list od variables to map with PDO
+        """Record a new mapping request for a slave, and add related slave
+        config to the DCF @param nodeid: id of the slave (int) @param pdotype:
+        type of PDO to generated (RPDO or TPDO) @param pdomapping: list od
+        variables to map with PDO
+
+        Args:
+            nodeid:
+            pdotype:
+            pdoindex:
+            pdocobid:
+            pdomapping:
+            sync_TPDOs:
         """
         # Add an entry to MasterMapping
         self.MasterMapping[pdocobid] = {
-            "type":    InvertPDOType[pdotype],
+            "type": InvertPDOType[pdotype],
             "mapping": [None] + [(loc_infos["type"], name) for name, loc_infos in pdomapping]
         }
 
@@ -339,11 +365,15 @@ class ConciseDCFGenerator(object):
         return 0, ""
 
     def GenerateDCF(self, locations, current_location, sync_TPDOs):
-        """
-        Generate Concise DCF of MasterNode for the locations list given
-        @param locations: list of locations to be mapped
-        @param current_location: tuple of the located prefixes not to be considered
+        """Generate Concise DCF of MasterNode for the locations list given
+        @param locations: list of locations to be mapped @param
+        current_location: tuple of the located prefixes not to be considered
         @param sync_TPDOs: indicate if TPDO must be synchronous
+
+        Args:
+            locations:
+            current_location:
+            sync_TPDOs:
         """
 
         # -------------------------------------------------------------------------------
@@ -634,17 +664,23 @@ class ConciseDCFGenerator(object):
 
 
 def GenerateConciseDCF(locations, current_location, nodelist, sync_TPDOs, nodename):
-    """
-    Fills a CanFestival network editor model, with DCF with requested PDO mappings.
-    @param locations: List of complete variables locations \
-        [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...)
-        "NAME" : name of the variable (generally "__IW0_1_2" style)
-        "DIR" : direction "Q","I" or "M"
-        "SIZE" : size "X", "B", "W", "D", "L"
-        "LOC" : tuple of interger for IEC location (0,1,2,...)
-        }, ...]
-    @param nodelist: CanFestival network editor model
-    @return: a modified copy of the given CanFestival network editor model
+    """Fills a CanFestival network editor model, with DCF with requested PDO
+    mappings. @param locations: List of complete variables locations
+
+        [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...) "NAME" : name of
+        the variable (generally "__IW0_1_2" style) "DIR" : direction "Q","I" or
+        "M" "SIZE" : size "X", "B", "W", "D", "L" "LOC" : tuple of interger for
+        IEC location (0,1,2,...) }, ...]
+
+    @param nodelist: CanFestival network editor model @return: a modified
+    copy of the given CanFestival network editor model
+
+    Args:
+        locations:
+        current_location:
+        nodelist:
+        sync_TPDOs:
+        nodename:
     """
 
     dcfgenerator = ConciseDCFGenerator(nodelist, nodename)
@@ -656,6 +692,12 @@ def GenerateConciseDCF(locations, current_location, nodelist, sync_TPDOs, nodena
 
 
 def LocalODPointers(locations, current_location, slave):
+    """
+    Args:
+        locations:
+        current_location:
+        slave:
+    """
     IECLocations = {}
     pointers = {}
     for location in locations:

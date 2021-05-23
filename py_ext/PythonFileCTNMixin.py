@@ -86,18 +86,27 @@ class PythonFileCTNMixin(CodeFile):
     PostSectionsTexts = {}
 
     def GetSection(self, section):
+        """
+        Args:
+            section:
+        """
         return self.PreSectionsTexts.get(section, "") + "\n" + \
                getattr(self.CodeFile, section).getanyText() + "\n" + \
                self.PostSectionsTexts.get(section, "")
 
     def CTNGenerate_C(self, buildpath, locations):
         # location string for that CTN
+        """
+        Args:
+            buildpath:
+            locations:
+        """
         location_str = "_".join(map(str, self.GetCurrentLocation()))
         configname = self.GetCTRoot().GetProjectConfigNames()[0]
 
         def _onchangecode(var):
             return '"' + var.getonchange() + \
-                "('" + var.getname() + "')\"" \
+                   "('" + var.getname() + "')\"" \
                 if var.getonchange() else '""'
 
         def _onchange(var):

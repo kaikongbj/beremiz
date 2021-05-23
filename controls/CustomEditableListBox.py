@@ -32,6 +32,11 @@ import wx.gizmos
 class CustomEditableListBox(wx.adv.EditableListBox):
 
     def __init__(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         wx.adv.EditableListBox.__init__(self, *args, **kwargs)
 
         listbox = self.GetListCtrl()
@@ -40,8 +45,8 @@ class CustomEditableListBox(wx.adv.EditableListBox):
         listbox.Bind(wx.EVT_LIST_END_LABEL_EDIT, self.OnLabelEndEdit)
 
         for button, tooltip, call_function in [
-                (self.GetEditButton(), _("Edit item"), "_OnEditButton"),
-                (self.GetNewButton(), _("New item"), "_OnNewButton"),
+            (self.GetEditButton(), _("Edit item"), "_OnEditButton"),
+            (self.GetNewButton(), _("New item"), "_OnNewButton"),
                 (self.GetDelButton(), _("Delete item"), "_OnDelButton"),
                 (self.GetUpButton(), _("Move up"), "_OnUpButton"),
                 (self.GetDownButton(), _("Move down"), "_OnDownButton")]:
@@ -55,6 +60,10 @@ class CustomEditableListBox(wx.adv.EditableListBox):
         listctrl.EnsureVisible(listctrl.GetFocusedItem())
 
     def OnLabelBeginEdit(self, event):
+        """
+        Args:
+            event:
+        """
         self.Editing = True
         func = getattr(self, "_OnLabelBeginEdit", None)
         if func is not None:
@@ -63,6 +72,10 @@ class CustomEditableListBox(wx.adv.EditableListBox):
             event.Skip()
 
     def OnLabelEndEdit(self, event):
+        """
+        Args:
+            event:
+        """
         self.Editing = False
         func = getattr(self, "_OnLabelEndEdit", None)
         if func is not None:
@@ -71,6 +84,11 @@ class CustomEditableListBox(wx.adv.EditableListBox):
             event.Skip()
 
     def GetButtonPressedFunction(self, call_function):
+        """
+        Args:
+            call_function:
+        """
+
         def OnButtonPressed(event):
             if wx.Platform != '__WXMSW__' or not self.Editing:
                 func = getattr(self, call_function, None)
@@ -80,9 +98,14 @@ class CustomEditableListBox(wx.adv.EditableListBox):
                 else:
                     wx.CallAfter(self.EnsureCurrentItemVisible)
                     event.Skip()
+
         return OnButtonPressed
 
     def OnKeyDown(self, event):
+        """
+        Args:
+            event:
+        """
         button = None
         keycode = event.GetKeyCode()
         if keycode in (wx.WXK_ADD, wx.WXK_NUMPAD_ADD):

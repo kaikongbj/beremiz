@@ -41,6 +41,11 @@ else:
 class PopupWithListbox(wx.PopupWindow):
 
     def __init__(self, parent, choices=None):
+        """
+        Args:
+            parent:
+            choices:
+        """
         wx.PopupWindow.__init__(self, parent, wx.BORDER_SIMPLE)
 
         self.ListBox = wx.ListBox(self, -1, style=wx.LB_HSCROLL | wx.LB_SINGLE | wx.LB_SORT)
@@ -52,6 +57,10 @@ class PopupWithListbox(wx.PopupWindow):
         self.ListBox.Bind(wx.EVT_MOTION, self.OnMotion)
 
     def SetChoices(self, choices):
+        """
+        Args:
+            choices:
+        """
         max_text_width = 0
         max_text_height = 0
 
@@ -77,6 +86,10 @@ class PopupWithListbox(wx.PopupWindow):
         self.SetClientSize(size)
 
     def MoveSelection(self, direction):
+        """
+        Args:
+            direction:
+        """
         selected = self.ListBox.GetSelection()
         if selected == wx.NOT_FOUND:
             if direction >= 0:
@@ -93,6 +106,10 @@ class PopupWithListbox(wx.PopupWindow):
         return self.ListBox.GetStringSelection()
 
     def OnLeftDown(self, event):
+        """
+        Args:
+            event:
+        """
         selected = self.ListBox.HitTest(wx.Point(event.GetX(), event.GetY()))
         parent_size = self.Parent.GetSize()
         parent_rect = wx.Rect(0, -parent_size[1], parent_size[0], parent_size[1])
@@ -107,6 +124,10 @@ class PopupWithListbox(wx.PopupWindow):
         event.Skip()
 
     def OnMotion(self, event):
+        """
+        Args:
+            event:
+        """
         self.ListBox.SetSelection(
             self.ListBox.HitTest(wx.Point(event.GetX(), event.GetY())))
         event.Skip()
@@ -116,10 +137,16 @@ class TextCtrlAutoComplete(wx.TextCtrl):
 
     def __init__(self, parent, choices=None, dropDownClick=True,
                  element_path=None, **therest):
-        """
-        Constructor works just like wx.TextCtrl except you can pass in a
-        list of choices.  You can also change the choice list at any time
-        by calling setChoices.
+        """Constructor works just like wx.TextCtrl except you can pass in a list
+        of choices. You can also change the choice list at any time by calling
+        setChoices.
+
+        Args:
+            parent:
+            choices:
+            dropDownClick:
+            element_path:
+            **therest:
         """
 
         therest['style'] = wx.TE_PROCESS_ENTER | therest.get('style', 0)
@@ -155,16 +182,27 @@ class TextCtrlAutoComplete(wx.TextCtrl):
             self.Bind(wx.EVT_LEFT_UP, self.OnClickToggleUp)
 
     def ChangeValue(self, value):
+        """
+        Args:
+            value:
+        """
         wx.TextCtrl.ChangeValue(self, value)
         self.RefreshListBoxChoices()
 
     def OnEnteredText(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.RefreshListBoxChoices)
         event.Skip()
 
     def OnKeyDown(self, event):
-        """ Do some work when the user press on the keys:
-            up and down: move the cursor
+        """Do some work when the user press on the keys: up and down: move the
+        cursor
+
+        Args:
+            event:
         """
         keycode = event.GetKeyCode()
         if keycode in [wx.WXK_DOWN, wx.WXK_UP]:
@@ -185,10 +223,18 @@ class TextCtrlAutoComplete(wx.TextCtrl):
             event.Skip()
 
     def OnClickToggleDown(self, event):
+        """
+        Args:
+            event:
+        """
         self._lastinsertionpoint = self.GetInsertionPoint()
         event.Skip()
 
     def OnClickToggleUp(self, event):
+        """
+        Args:
+            event:
+        """
         if not self._hasfocus:
             self._hasfocus = True
         elif self.GetInsertionPoint() == self._lastinsertionpoint:
@@ -197,15 +243,19 @@ class TextCtrlAutoComplete(wx.TextCtrl):
         event.Skip()
 
     def OnControlChanged(self, event):
+        """
+        Args:
+            event:
+        """
         res = self.GetValue()
         config = wx.ConfigBase.Get()
-        det = pickle.dumps([],0)
+        det = pickle.dumps([], 0)
         val = config.Read(self.element_path, det)
         val = val.encode()
         listentries = pickle.loads(val)
         if res and res not in listentries:
             listentries = (listentries + [res])[-MAX_ITEM_COUNT:]
-            config.Write(self.element_path, pickle.dumps(listentries,0))
+            config.Write(self.element_path, pickle.dumps(listentries, 0))
             config.Flush()
             self.SetChoices(listentries)
         self.DismissListBox()
@@ -213,6 +263,10 @@ class TextCtrlAutoComplete(wx.TextCtrl):
         event.Skip()
 
     def SetChoices(self, choices):
+        """
+        Args:
+            choices:
+        """
         self._choices = choices
         self.RefreshListBoxChoices()
 
@@ -220,9 +274,11 @@ class TextCtrlAutoComplete(wx.TextCtrl):
         return self._choices
 
     def SetValueFromSelected(self, selected):
-        """
-        Sets the wx.TextCtrl value from the selected wx.ListCtrl item.
-        Will do nothing if no item is selected in the wx.ListCtrl.
+        """Sets the wx.TextCtrl value from the selected wx.ListCtrl item. Will
+        do nothing if no item is selected in the wx.ListCtrl.
+
+        Args:
+            selected:
         """
         if selected != "":
             self.SetValue(selected)

@@ -40,19 +40,20 @@ DEBUG_REFRESH_LOCK = Lock()  # Common refresh lock for all debug viewers
 
 
 class DebugViewer(object):
-    """
-    Class that implements common behavior of every viewers able to display debug
-    values
+    """Class that implements common behavior of every viewers able to display
+    debug values
     """
 
     def __init__(self, producer, debug, subscribe_tick=True):
-        """
-        Constructor
-        @param producer: Object receiving debug value and dispatching them to
-        consumers
-        @param debug: Flag indicating that Viewer is debugging
-        @param subscribe_tick: Flag indicating that viewer need tick value to
-        synchronize
+        """Constructor @param producer: Object receiving debug value and
+        dispatching them to consumers @param debug: Flag indicating that Viewer
+        is debugging @param subscribe_tick: Flag indicating that viewer need
+        tick value to synchronize
+
+        Args:
+            producer:
+            debug:
+            subscribe_tick:
         """
         self.Debug = debug
         self.SubscribeTick = subscribe_tick
@@ -82,11 +83,9 @@ class DebugViewer(object):
         self.SetDataProducer(producer)
 
     def __del__(self):
-        """
-        Destructor
-        """
+        """Destructor"""
         # Unsubscribe all data consumers
-        ## @TODO:关闭窗口注销监控变量
+        ## @TODO:鍏抽棴绐楀彛娉ㄩ攢鐩戞帶鍙橀噺
         self.UnsubscribeAllDataConsumers()
 
         # Delete reference to DataProducer
@@ -101,9 +100,10 @@ class DebugViewer(object):
             DEBUG_REFRESH_LOCK.release()
 
     def SetDataProducer(self, producer):
-        """
-        Set Data Producer
-        @param producer: Data Producer
+        """Set Data Producer @param producer: Data Producer
+
+        Args:
+            producer:
         """
         # In the case that tick need to be subscribed and DebugViewer is
         # debugging
@@ -121,16 +121,16 @@ class DebugViewer(object):
         self.DataProducer = producer
 
     def IsDebugging(self):
-        """
-        Get flag indicating if Debug Viewer is debugging
-        @return: Debugging flag
+        """Get flag indicating if Debug Viewer is debugging @return: Debugging
+        flag
         """
         return self.Debug
 
     def Inhibit(self, inhibit):
-        """
-        Set consumer value update inhibit flag
-        @param inhibit: Inhibit flag
+        """Set consumer value update inhibit flag @param inhibit: Inhibit flag
+
+        Args:
+            inhibit:
         """
         # Inhibit every data consumers in list
         for consumer, _iec_path in self.DataConsumers.items():
@@ -140,12 +140,15 @@ class DebugViewer(object):
         self.Inhibited = inhibit
 
     def AddDataConsumer(self, iec_path, consumer, buffer_list=False):
-        """
-        Subscribe data consumer to DataProducer
-        @param iec_path: Path in PLC of variable needed by data consumer
-        @param consumer: Data consumer to subscribe
-        @return: List of value already received [(tick, data),...] (None if
-        subscription failed)
+        """Subscribe data consumer to DataProducer @param iec_path: Path in PLC
+        of variable needed by data consumer @param consumer: Data consumer to
+        subscribe @return: List of value already received [(tick, data),...]
+        (None if subscription failed)
+
+        Args:
+            iec_path:
+            consumer:
+            buffer_list:
         """
         # Return immediately if no DataProducer defined
         if self.DataProducer is None:
@@ -163,9 +166,11 @@ class DebugViewer(object):
         return result
 
     def RemoveDataConsumer(self, consumer):
-        """
-        Unsubscribe data consumer from DataProducer
-        @param consumer: Data consumer to unsubscribe
+        """Unsubscribe data consumer from DataProducer @param consumer: Data
+        consumer to unsubscribe
+
+        Args:
+            consumer:
         """
         # Remove consumer from data consumer list
         iec_path = self.DataConsumers.pop(consumer, None)
@@ -175,9 +180,8 @@ class DebugViewer(object):
             self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer)
 
     def SubscribeAllDataConsumers(self):
-        """
-        Called to Subscribe all data consumers contained in DebugViewer.
-        May be overridden by inherited classes.
+        """Called to Subscribe all data consumers contained in DebugViewer. May
+        be overridden by inherited classes.
         """
         # Subscribe tick if needed
         if self.SubscribeTick and self.Debug and self.DataProducer is not None:
@@ -185,8 +189,10 @@ class DebugViewer(object):
                 self.DataProducer.SubscribeDebugIECVariable("__tick__", self, True))
 
     def UnsubscribeAllDataConsumers(self, tick=True):
-        """
-        Called to Unsubscribe all data consumers.
+        """Called to Unsubscribe all data consumers.
+
+        Args:
+            tick:
         """
         if self.DataProducer is not None:
 
@@ -202,10 +208,11 @@ class DebugViewer(object):
         self.DataConsumers = {}
 
     def GetDataType(self, iec_path):
-        """
-        Return variable data type.
-        @param iec_path: Path in PLC of variable
+        """Return variable data type. @param iec_path: Path in PLC of variable
         @return: variable data type (None if not found)
+
+        Args:
+            iec_path:
         """
         if self.DataProducer is not None:
 
@@ -223,10 +230,11 @@ class DebugViewer(object):
         return None
 
     def IsNumType(self, data_type):
-        """
-        Indicate if data type given is a numeric data type
-        @param data_type: Data type to test
-        @return: True if data type given is numeric
+        """Indicate if data type given is a numeric data type @param data_type:
+        Data type to test @return: True if data type given is numeric
+
+        Args:
+            data_type:
         """
         if self.DataProducer is not None:
             return self.DataProducer.IsNumType(data_type)
@@ -234,27 +242,32 @@ class DebugViewer(object):
         return False
 
     async def ForceDataValue(self, iec_path, value):
-        """
-        Force PLC variable value
-        @param iec_path: Path in PLC of variable to force
-        @param value: Value forced
+        """Force PLC variable value @param iec_path: Path in PLC of variable to
+        force @param value: Value forced
+
+        Args:
+            iec_path:
+            value:
         """
         if self.DataProducer is not None:
             await self.DataProducer.ForceDebugIECVariable(iec_path, value)
 
     def ReleaseDataValue(self, iec_path):
-        """
-        Release PLC variable value
-        @param iec_path: Path in PLC of variable to release
+        """Release PLC variable value @param iec_path: Path in PLC of variable
+        to release
+
+        Args:
+            iec_path:
         """
         if self.DataProducer is not None:
             self.DataProducer.ReleaseDebugIECVariable(iec_path)
 
     def NewDataAvailable(self, ticks):
-        """
-        Called by DataProducer for each tick captured
-        @param tick: PLC tick captured
-        All other parameters are passed to refresh function
+        """Called by DataProducer for each tick captured @param tick: PLC tick
+        captured All other parameters are passed to refresh function
+
+        Args:
+            ticks:
         """
         # Stop last refresh timer
         self.TimerAccessLock.acquire()
@@ -284,9 +297,8 @@ class DebugViewer(object):
             DebugViewer.RefreshNewData(self)
 
     def ShouldRefresh(self):
-        """
-        Callback function called when last refresh timer expired
-        All parameters are passed to refresh function
+        """Callback function called when last refresh timer expired All
+        parameters are passed to refresh function
         """
         # Cancel if DebugViewer is not visible on screen
         if self and self.IsShown():
@@ -300,9 +312,8 @@ class DebugViewer(object):
                 self.StartLastRefreshTimer()
 
     def StartRefreshing(self):
-        """
-        Called to initiate a refresh of DebugViewer
-        All parameters are passed to refresh function
+        """Called to initiate a refresh of DebugViewer All parameters are passed
+        to refresh function
         """
         # Update last refresh time stamp and flag for common refresh
         # lock acquired
@@ -318,10 +329,8 @@ class DebugViewer(object):
         wx.CallAfter(self.RefreshNewData)
 
     def StartLastRefreshTimer(self):
-        """
-        Called to start last refresh timer for the minimum time between 2
-        refresh
-        All parameters are passed to refresh function
+        """Called to start last refresh timer for the minimum time between 2
+        refresh All parameters are passed to refresh function
         """
         self.TimerAccessLock.acquire()
         self.LastRefreshTimer = Timer(
@@ -330,12 +339,9 @@ class DebugViewer(object):
         self.TimerAccessLock.release()
 
     def RefreshNewData(self):
-        """
-        Called to refresh DebugViewer according to values received by data
-        consumers
-        May be overridden by inherited classes
-        Can receive any parameters depending on what is needed by inherited
-        class
+        """Called to refresh DebugViewer according to values received by data
+        consumers May be overridden by inherited classes Can receive any
+        parameters depending on what is needed by inherited class
         """
         if self:
             # Activate data consumer value update

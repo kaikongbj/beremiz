@@ -46,6 +46,12 @@ def getNewId():
 class SvguiWidget(object):
 
     def __init__(self, classname, id, **kwargs):
+        """
+        Args:
+            classname:
+            id:
+            **kwargs:
+        """
         self.classname = classname
         self.id = id
         self.attrs = kwargs.copy()
@@ -55,20 +61,39 @@ class SvguiWidget(object):
         self.changed = False
 
     def setinput(self, attrname, value):
+        """
+        Args:
+            attrname:
+            value:
+        """
         self.inputs[attrname] = value
 
     def getinput(self, attrname, default=None):
+        """
+        Args:
+            attrname:
+            default:
+        """
         if attrname not in self.inputs:
             self.inputs[attrname] = default
         return self.inputs[attrname]
 
     def setoutput(self, attrname, value):
+        """
+        Args:
+            attrname:
+            value:
+        """
         if self.outputs.get(attrname) != value:
             self.outputs[attrname] = value
             self.changed = True
             self.RefreshInterface()
 
     def updateoutputs(self, **kwargs):
+        """
+        Args:
+            **kwargs:
+        """
         for attrname, value in kwargs.items():
             if self.outputs.get(attrname) != value:
                 self.outputs[attrname] = value
@@ -85,6 +110,10 @@ class SvguiWidget(object):
                 d.addCallback(self.InterfaceRefreshed)
 
     def InterfaceRefreshed(self, result):
+        """
+        Args:
+            result:
+        """
         self.inhibit = False
         if self.changed:
             self.RefreshInterface()
@@ -92,6 +121,10 @@ class SvguiWidget(object):
 
 def get_object_init_state(obj):
     # Convert objects to a dictionary of their representation
+    """
+    Args:
+        obj:
+    """
     attrs = obj.attrs.copy()
     attrs.update(obj.inputs)
     d = {
@@ -104,6 +137,10 @@ def get_object_init_state(obj):
 
 def get_object_current_state(obj):
     # Convert objects to a dictionary of their representation
+    """
+    Args:
+        obj:
+    """
     d = {
         '__class__': obj.classname,
         'id': obj.id,
@@ -127,15 +164,31 @@ class SVGUI_HMI(website.PLCHMI):
         d.addCallback(self.HMIinitialised)
 
     def sendData(self, data):
+        """
+        Args:
+            data:
+        """
         if self.initialised:
-            return self.callRemote('receiveData', str(json.dumps(data, default=get_object_current_state, indent=2), 'ascii'))
+            return self.callRemote('receiveData',
+                                   str(json.dumps(data, default=get_object_current_state, indent=2), 'ascii'))
         return None
 
     def setattr(self, id, attrname, value):
+        """
+        Args:
+            id:
+            attrname:
+            value:
+        """
         svguiWidgets[id].setinput(attrname, value)
 
 
 def createSVGUIControl(*args, **kwargs):
+    """
+    Args:
+        *args:
+        **kwargs:
+    """
     id = getNewId()
     gad = SvguiWidget(args[0], id, **kwargs)
     svguiWidgets[id] = gad
@@ -147,18 +200,35 @@ def createSVGUIControl(*args, **kwargs):
 
 
 def setAttr(id, attrname, value):
+    """
+    Args:
+        id:
+        attrname:
+        value:
+    """
     gad = svguiWidgets.get(id, None)
     if gad is not None:
         gad.setoutput(attrname, value)
 
 
 def updateAttr(id, **kwargs):
+    """
+    Args:
+        id:
+        **kwargs:
+    """
     gad = svguiWidgets.get(id, None)
     if gad is not None:
         gad.updateoutput(**kwargs)
 
 
 def getAttr(id, attrname, default=None):
+    """
+    Args:
+        id:
+        attrname:
+        default:
+    """
     gad = svguiWidgets.get(id, None)
     if gad is not None:
         return gad.getinput(attrname, default)

@@ -39,6 +39,10 @@ from ..graphics.FBD_Objects import FBD_Block
 
 
 def GetBlockTypeDefaultNameModel(blocktype):
+    """
+    Args:
+        blocktype:
+    """
     return re.compile("%s[0-9]+" % blocktype if blocktype is not None else ".*")
 
 # -------------------------------------------------------------------------------
@@ -47,17 +51,19 @@ def GetBlockTypeDefaultNameModel(blocktype):
 
 
 class FBDBlockDialog(BlockPreviewDialog):
-    """
-    Class that implements a dialog for defining parameters of a FBD block graphic
-    element
+    """Class that implements a dialog for defining parameters of a FBD block
+    graphic element
     """
 
     def __init__(self, parent, controller, tagname):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited
+
+        Args:
+            parent:
+            controller:
+            tagname:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=_('Block Properties'))
@@ -160,9 +166,10 @@ class FBDBlockDialog(BlockPreviewDialog):
         self.LibraryPanel.SetFocus()
 
     def SetValues(self, values):
-        """
-        Set default block parameters
-        @param values: Block parameters values
+        """Set default block parameters @param values: Block parameters values
+
+        Args:
+            values:
         """
         # Extract block type defined in parameters
         blocktype = values.get("type", None)
@@ -202,9 +209,8 @@ class FBDBlockDialog(BlockPreviewDialog):
         self.RefreshPreview()
 
     def GetValues(self):
-        """
-        Return block parameters defined in dialog
-        @return: {parameter_name: parameter_value,...}
+        """Return block parameters defined in dialog @return: {parameter_name:
+        parameter_value,...}
         """
         values = self.LibraryPanel.GetSelectedBlock()
         if self.BlockName.IsEnabled() and self.BlockName.GetValue() != "":
@@ -216,10 +222,11 @@ class FBDBlockDialog(BlockPreviewDialog):
         return values
 
     def OnOK(self, event):
-        """
-        Called when dialog OK button is pressed
-        Test if parameters defined are valid
-        @param event: wx.Event from OK button
+        """Called when dialog OK button is pressed Test if parameters defined
+        are valid @param event: wx.Event from OK button
+
+        Args:
+            event:
         """
         message = None
 
@@ -248,9 +255,11 @@ class FBDBlockDialog(BlockPreviewDialog):
             BlockPreviewDialog.OnOK(self, event)
 
     def OnLibraryTreeItemSelected(self, event):
-        """
-        Called when block type selected in library panel
-        @param event: wx.TreeEvent
+        """Called when block type selected in library panel @param event:
+        wx.TreeEvent
+
+        Args:
+            event:
         """
         # Get type selected in library panel
         values = self.LibraryPanel.GetSelectedBlock()
@@ -296,9 +305,10 @@ class FBDBlockDialog(BlockPreviewDialog):
         self.RefreshPreview()
 
     def OnNameChanged(self, event):
-        """
-        Called when block name value changed
-        @param event: wx.TextEvent
+        """Called when block name value changed @param event: wx.TextEvent
+
+        Args:
+            event:
         """
         if self.BlockName.IsEnabled():
             # Save block name typed by user
@@ -307,34 +317,38 @@ class FBDBlockDialog(BlockPreviewDialog):
         event.Skip()
 
     def OnInputsChanged(self, event):
-        """
-        Called when block inputs number changed
-        @param event: wx.SpinEvent
+        """Called when block inputs number changed @param event: wx.SpinEvent
+
+        Args:
+            event:
         """
         if self.Inputs.IsEnabled():
             self.RefreshPreview()
         event.Skip()
 
     def OnExecutionOrderChanged(self, event):
-        """
-        Called when block execution order value changed
-        @param event: wx.SpinEvent
+        """Called when block execution order value changed @param event:
+        wx.SpinEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnExecutionControlChanged(self, event):
-        """
-        Called when block execution control value changed
-        @param event: wx.SpinEvent
+        """Called when block execution control value changed @param event:
+        wx.SpinEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
         # Get type selected in library panel
         values = self.LibraryPanel.GetSelectedBlock()

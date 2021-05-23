@@ -41,6 +41,10 @@ connectors = {"PYRO": (PYRO_connector_factory, PYRO_dialog), "WAMP": (WAMP_conne
 
 
 def _GetLocalConnectorClassFactory(name):
+    """
+    Args:
+        name:
+    """
     return lambda: getattr(connectors[name][0])
 
 
@@ -67,9 +71,12 @@ def _Import_Dialogs():
 
 
 def ConnectorFactory(uri, confnodesroot):
-    """
-    Return a connector corresponding to the URI
-    or None if cannot connect to URI
+    """Return a connector corresponding to the URI or None if cannot connect to
+    URI
+
+    Args:
+        uri:
+        confnodesroot:
     """
     _scheme = uri.split("://")[0].upper()
 
@@ -129,6 +136,10 @@ def ConnectorFactory(uri, confnodesroot):
 
 
 def EditorClassFromScheme(scheme):
+    """
+    Args:
+        scheme:
+    """
     _Import_Dialogs()
     return per_URI_connectors.get(scheme, None)
 

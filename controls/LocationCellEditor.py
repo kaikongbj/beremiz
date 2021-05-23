@@ -30,12 +30,15 @@ from ..dialogs.BrowseLocationsDialog import BrowseLocationsDialog
 
 
 class LocationCellControl(wx.Control):
-    '''
-    Custom cell editor control with a text box and a button that launches
-    the BrowseLocationsDialog.
-    '''
+    """Custom cell editor control with a text box and a button that launches the
+    BrowseLocationsDialog.
+    """
 
     def __init__(self, parent):
+        """
+        Args:
+            parent:
+        """
         wx.Control.__init__(self, parent)
 
         main_sizer = wx.FlexGridSizer(cols=2, hgap=0, rows=1, vgap=0)
@@ -66,6 +69,10 @@ class LocationCellControl(wx.Control):
         self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
 
     def onEVT_MOUSE_CAPTURE_LOST(self, event):
+        """
+        Args:
+            event:
+        """
         if self.HasCapture():
             self.ReleaseMouse()
         # event.Skip()
@@ -74,15 +81,27 @@ class LocationCellControl(wx.Control):
     #     self.Controller = None
 
     def SetController(self, controller):
+        """
+        Args:
+            controller:
+        """
         self.Controller = controller
 
     def SetVarType(self, vartype):
+        """
+        Args:
+            vartype:
+        """
         self.VarType = vartype
 
     def GetVarType(self):
         return self.VarType
 
     def SetValue(self, value):
+        """
+        Args:
+            value:
+        """
         self.Default = value
         self.VariableName = None
         self.VarType = None
@@ -95,10 +114,18 @@ class LocationCellControl(wx.Control):
         return self.VariableName
 
     def OnSize(self, event):
+        """
+        Args:
+            event:
+        """
         self.Layout()
 
     def OnBrowseButtonClick(self, event):
         # pop up the location browser dialog
+        """
+        Args:
+            event:
+        """
         dialog = BrowseLocationsDialog(self, self.VarType, self.Controller)
         if dialog.ShowModal() == wx.ID_OK:
             infos = dialog.GetValues()
@@ -144,6 +171,10 @@ class LocationCellControl(wx.Control):
         self.Location.SetFocus()
 
     def OnLocationChar(self, event):
+        """
+        Args:
+            event:
+        """
         keycode = event.GetKeyCode()
         if keycode in [wx.WXK_RETURN, wx.WXK_TAB]:
             self.Parent.Parent.ProcessEvent(event)
@@ -154,6 +185,10 @@ class LocationCellControl(wx.Control):
             event.Skip()
 
     def SetInsertionPoint(self, i):
+        """
+        Args:
+            i:
+        """
         self.Location.SetInsertionPoint(i)
 
     def SetFocus(self):
@@ -161,11 +196,16 @@ class LocationCellControl(wx.Control):
 
 
 class LocationCellEditor(wx.grid.GridCellEditor):
-    '''
-    Grid cell editor that uses LocationCellControl to display a browse button.
-    '''
+    """Grid cell editor that uses LocationCellControl to display a browse
+    button.
+    """
 
     def __init__(self, table, controller):
+        """
+        Args:
+            table:
+            controller:
+        """
         wx.grid.GridCellEditor.__init__(self)
 
         self.Table = table
@@ -176,6 +216,12 @@ class LocationCellEditor(wx.grid.GridCellEditor):
         self.Controller = None
 
     def Create(self, parent, id, evt_handler):
+        """
+        Args:
+            parent:
+            id:
+            evt_handler:
+        """
         self.CellControl = LocationCellControl(parent)
         self.SetControl(self.CellControl)
         if evt_handler:
@@ -183,10 +229,20 @@ class LocationCellEditor(wx.grid.GridCellEditor):
             self.CellControl.Bind(wx.EVT_WINDOW_DESTROY, self.onEVT_CLOSE)
 
     def onEVT_CLOSE(self, event):
+        """
+        Args:
+            event:
+        """
         self.CellControl.PopEventHandler()
         # event.Skip()
 
     def BeginEdit(self, row, col, grid):
+        """
+        Args:
+            row:
+            col:
+            grid:
+        """
         self.CellControl.Enable()
         self.CellControl.SetController(self.Controller)
         self.CellControl.SetValue(self.Table.GetValueByName(row, 'Location'))
@@ -195,6 +251,13 @@ class LocationCellEditor(wx.grid.GridCellEditor):
         self.CellControl.SetFocus()
 
     def EndEdit(self, row, col, grid, oldval):
+        """
+        Args:
+            row:
+            col:
+            grid:
+            oldval:
+        """
         loc = self.CellControl.GetValue()
         changed = None
         if loc != oldval:
@@ -203,6 +266,12 @@ class LocationCellEditor(wx.grid.GridCellEditor):
         return changed
 
     def ApplyEdit(self, row, col, grid):
+        """
+        Args:
+            row:
+            col:
+            grid:
+        """
         loc = self.CellControl.GetValue()
         self.Table.SetValueByName(row, 'Location', loc)
         if self.CellControl.do_rename:
@@ -222,6 +291,10 @@ class LocationCellEditor(wx.grid.GridCellEditor):
                 self.Table.SetValueByName(row, 'Documentation', self.CellControl.Desc)
 
     def SetSize(self, rect):
+        """
+        Args:
+            rect:
+        """
         self.CellControl.SetSize(rect.x + 1, rect.y,
                                  rect.width, rect.height,
                                  wx.SIZE_ALLOW_MINUS_ONE)

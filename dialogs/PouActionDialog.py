@@ -39,6 +39,10 @@ def GetActionLanguages():
 class PouActionDialog(wx.Dialog):
 
     def __init__(self, parent):
+        """
+        Args:
+            parent:
+        """
         wx.Dialog.__init__(self, parent, title=_('Create a new action'))
 
         self.ACTION_LANGUAGES_DICT = dict([(_(language), language)
@@ -83,6 +87,10 @@ class PouActionDialog(wx.Dialog):
         self.Centre()
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         error = []
         action_name = self.ActionName.GetValue()
         if action_name == "":
@@ -116,12 +124,24 @@ class PouActionDialog(wx.Dialog):
             self.EndModal(wx.ID_OK)
 
     def SetPouNames(self, pou_names):
+        """
+        Args:
+            pou_names:
+        """
         self.PouNames = [pou_name.upper() for pou_name in pou_names]
 
     def SetPouElementNames(self, element_names):
+        """
+        Args:
+            element_names:
+        """
         self.PouElementNames = [element_name.upper() for element_name in element_names]
 
     def SetValues(self, values):
+        """
+        Args:
+            values:
+        """
         for item, value in values.items():
             if item == "actionName":
                 self.ActionName.SetValue(value)

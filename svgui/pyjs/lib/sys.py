@@ -15,11 +15,19 @@ appname = None
 
 
 def setloadpath(lp):
+    """
+    Args:
+        lp:
+    """
     global loadpath
     loadpath = lp
 
 
 def setappname(an):
+    """
+    Args:
+        an:
+    """
     global appname
     appname = an
 
@@ -29,10 +37,19 @@ def getloadpath():
 
 
 def addoverride(module_name, path):
+    """
+    Args:
+        module_name:
+        path:
+    """
     overrides[module_name] = path
 
 
 def addstack(linedebug):
+    """
+    Args:
+        linedebug:
+    """
     JS("""
         if (pyjslib.bool((sys.stacktrace === null))) {
             sys.stacktrace = new pyjslib.List([]);

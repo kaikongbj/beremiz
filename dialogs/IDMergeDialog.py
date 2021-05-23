@@ -10,6 +10,14 @@ import wx
 # class RichMessageDialog is still not available in wxPython 3.0.2
 class IDMergeDialog(wx.Dialog):
     def __init__(self, parent, title, question, optiontext, button_texts):
+        """
+        Args:
+            parent:
+            title:
+            question:
+            optiontext:
+            button_texts:
+        """
         wx.Dialog.__init__(self, parent, title=title)
 
         main_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -42,6 +50,10 @@ class IDMergeDialog(wx.Dialog):
         self.Centre()
 
     def OnEscapeKey(self, event):
+        """
+        Args:
+            event:
+        """
         keycode = event.GetKeyCode()
         if keycode == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)

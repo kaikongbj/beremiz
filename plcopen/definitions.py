@@ -61,6 +61,10 @@ if exists(pouExt):
 
 
 def GetBlockInfos(pou):
+    """
+    Args:
+        pou:
+    """
     infos = pou.getblockInfos()
     infos["inputs"] = [
         (var_name, var_type, "rising")

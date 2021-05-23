@@ -40,18 +40,31 @@ modbus_function_dict = {
 
 # Configuration tree value acces helper
 def GetCTVal(child, index):
+    """
+    Args:
+        child:
+        index:
+    """
     return child.GetParamsAttributes()[0]["children"][index]["value"]
 
 
 # Configuration tree value acces helper, for multiple values
 def GetCTVals(child, indexes):
+    """
+    Args:
+        child:
+        indexes:
+    """
     return list(map(lambda index: GetCTVal(child, index), indexes))
 
 
 def GetTCPServerNodePrinted(self, child):
-    """
-    Outputs a string to be used on C files
-    params: child - the correspondent subplugin in Beremiz
+    """Outputs a string to be used on C files params: child - the correspondent
+    subplugin in Beremiz
+
+    Args:
+        self:
+        child:
     """
     node_init_template = '''/*node %(locnodestr)s*/
 {"%(locnodestr)s", %(slaveid)s, {naf_tcp, {.tcp = {%(host)s, "%(port)s", DEF_CLOSE_ON_SILENCE}}}, -1 /* mb_nd */, 0 /* init_state */, server_mem_robits_t, server_mem_rwbits_t, server_mem_rowords_t, server_mem_words_t}'''
@@ -75,13 +88,19 @@ def GetTCPServerNodePrinted(self, child):
 
 
 def GetTCPServerMemAreaPrinted(self, child, nodeid):
-    """
-    Outputs a string to be used on C files
-    params: child - the correspondent subplugin in Beremiz
-            nodeid - on C code, each request has it's own parent node (sequential, 0..NUMBER_OF_NODES)
-                     It's this parameter.
+    """Outputs a string to be used on C files params: child - the correspondent
+    subplugin in Beremiz
+
+        nodeid - on C code, each request has it's own parent node (sequential, 0..NUMBER_OF_NODES)
+            It's this parameter.
+
     return: None - if any definition error found
-            The string that should be added on C code - if everything goes allright
+        The string that should be added on C code - if everything goes allright
+
+    Args:
+        self:
+        child:
+        nodeid:
     """
     request_dict = {}
 
@@ -113,9 +132,18 @@ modbus_serial_parity_dict = {"none": 0, "odd": 1, "even": 2}
 
 
 def GetRTUSlaveNodePrinted(self, child, device, baud, parity, databits, stopbits, slaveid):
-    """
-    Outputs a string to be used on C files
-    params: child - the correspondent subplugin in Beremiz
+    """Outputs a string to be used on C files params: child - the correspondent
+    subplugin in Beremiz
+
+    Args:
+        self:
+        child:
+        device:
+        baud:
+        parity:
+        databits:
+        stopbits:
+        slaveid:
     """
     node_init_template = '''/*node %(locnodestr)s*/
 {"%(locnodestr)s", %(slaveid)s, {naf_rtu, {.rtu = {(const char *)%(device)s, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}}, -1 /* mb_nd */, 0 /* init_state */, server_mem_robits_t, server_mem_rwbits_t, server_mem_rowords_t, server_mem_words_t}'''
@@ -134,9 +162,12 @@ def GetRTUSlaveNodePrinted(self, child, device, baud, parity, databits, stopbits
 
 
 def GetRTUClientNodePrinted(self, child):
-    """
-    Outputs a string to be used on C files
-    params: child - the correspondent subplugin in Beremiz
+    """Outputs a string to be used on C files params: child - the correspondent
+    subplugin in Beremiz
+
+    Args:
+        self:
+        child:
     """
     node_init_template = '''/*node %(locnodestr)s*/
 {"%(locnodestr)s", {naf_rtu, {.rtu = {(const char *)%(device)s, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}},NUMBER_OF_CLIENT_REQTS, -1 /* mb_nd */, 0 /* init_state */, %(coms_period)s /* communication period */,client_requests}'''
@@ -155,9 +186,12 @@ def GetRTUClientNodePrinted(self, child):
 
 
 def GetTCPClientNodePrinted(self, child):
-    """
-    Outputs a string to be used on C files
-    params: child - the correspondent subplugin in Beremiz
+    """Outputs a string to be used on C files params: child - the correspondent
+    subplugin in Beremiz
+
+    Args:
+        self:
+        child:
     """
     node_init_template = '''/*node %(locnodestr)s*/
 {"%(locnodestr)s", {naf_tcp, {.tcp = {"%(host)s", "%(port)s", DEF_CLOSE_ON_SILENCE}}}, -1 /* mb_nd */, 0 /* init_state */, %(coms_period)s /* communication period */, 0 /* prev_error */}'''
@@ -173,13 +207,19 @@ def GetTCPClientNodePrinted(self, child):
 
 
 def GetClientRequestPrinted(self, child, nodeid):
-    """
-    Outputs a string to be used on C files
-    params: child - the correspondent subplugin in Beremiz
-            nodeid - on C code, each request has it's own parent node (sequential, 0..NUMBER_OF_NODES)
-                     It's this parameter.
+    """Outputs a string to be used on C files params: child - the correspondent
+    subplugin in Beremiz
+
+        nodeid - on C code, each request has it's own parent node (sequential, 0..NUMBER_OF_NODES)
+            It's this parameter.
+
     return: None - if any definition error found
-            The string that should be added on C code - if everything goes allright
+        The string that should be added on C code - if everything goes allright
+
+    Args:
+        self:
+        child:
+        nodeid:
     """
     client_request_buffer = 'static u16 plcv_buffer%(locreqstr)s[%(count)s],com_buffer%(locreqstr)s[%(count)s];'
     req_init_template = '''/*request %(locreqstr)s*/

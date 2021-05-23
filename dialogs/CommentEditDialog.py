@@ -26,28 +26,20 @@ import wx
 
 
 class CommentEditDialog(wx.Dialog):
-    """
-    This dialog behaves like wx.TextEntryDialog,
-    but additionaly it allows to set custom font and
-    exact size for wx.TextCtrl.
-    That allows to edit comment and immediately
-    see how it'll be shown on wiresheet.
+    """This dialog behaves like wx.TextEntryDialog, but additionaly it allows to
+    set custom font and exact size for wx.TextCtrl. That allows to edit comment
+    and immediately see how it'll be shown on wiresheet.
     """
 
     def __init__(self, parent, font, value="", size=wx.Size(400, 200)):
-        """
-        Constructor
+        """Constructor
 
-        :param parent:
-            parent window (wx.Window)
-        :param font:
-            the font for text control
-        :param value:
-            the default value, which may be the empty string
-        :param size:
-            desired initial size for text control.
-            Minimal size of text control is limited
-            by (100,100)
+        Args:
+            parent: parent window (wx.Window)
+            font: the font for text control
+            value: the default value, which may be the empty string
+            size: desired initial size for text control. Minimal size of text
+                control is limited by (100,100)
         """
         wx.Dialog.__init__(self, parent, title=_("Please enter comment text"))
         msg_label = wx.StaticText(self, label=_("Edit comment"))
@@ -73,14 +65,17 @@ class CommentEditDialog(wx.Dialog):
         self.SetSizerAndFit(sizer)
         self.input = input
         self.CenterOnParent()
+
     def SetValue(self, value):
-        """Sets text value"""
+        """Sets text value
+
+        Args:
+            value:
+        """
         self.input.SetValue(value)
 
     def GetValue(self):
-        """
-        Returns the text that the user has entered
-        if the user has pressed wx.OK,
-        or the original value if the user has pressed Cancel.
+        """Returns the text that the user has entered if the user has pressed
+        wx.OK, or the original value if the user has pressed Cancel.
         """
         return self.input.GetValue()

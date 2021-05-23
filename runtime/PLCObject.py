@@ -51,6 +51,10 @@ elif os.name == "posix":
 
 
 def get_last_traceback(tb):
+    """
+    Args:
+        tb:
+    """
     while tb.tb_next:
         tb = tb.tb_next
     return tb
@@ -63,11 +67,20 @@ lib_ext = {
 
 
 def PLCprint(message):
+    """
+    Args:
+        message:
+    """
     sys.stdout.write("PLCobject : " + str(message) + "\n")
     sys.stdout.flush()
 
 
 def RunInMain(func):
+    """
+    Args:
+        func:
+    """
+
     @wraps(func)
     def func_wrapper(*args, **kwargs):
         return MainWorker.call(func, *args, **kwargs)
@@ -77,6 +90,14 @@ def RunInMain(func):
 
 class PLCObject(object):
     def __init__(self, WorkingDir, argv, statuschange, evaluator, pyruntimevars):
+        """
+        Args:
+            WorkingDir:
+            argv:
+            statuschange:
+            evaluator:
+            pyruntimevars:
+        """
         self.workingdir = WorkingDir  # must exits already
         self.tmpdir = os.path.join(WorkingDir, 'tmp')
         if os.path.exists(self.tmpdir):
@@ -104,6 +125,10 @@ class PLCObject(object):
     # First task of worker -> no @RunInMain
     def AutoLoad(self, autostart):
         # Get the last transfered PLC
+        """
+        Args:
+            autostart:
+        """
         try:
             self.CurrentPLCFilename = open(
                 self._GetMD5FileName(),
@@ -126,6 +151,10 @@ class PLCObject(object):
 
     @Pyro4.expose
     def LogMessage(self, *args):
+        """
+        Args:
+            *args:
+        """
         if len(args) == 2:
             level, msg = args
         else:
@@ -144,6 +173,10 @@ class PLCObject(object):
     # used internaly
     @Pyro4.expose
     def GetLogCount(self, level):
+        """
+        Args:
+            level:
+        """
         if self._GetLogCount is not None:
             return int(self._GetLogCount(level))
         elif self._loading_error is not None and level == 0:
@@ -151,6 +184,11 @@ class PLCObject(object):
 
     @RunInMain
     def GetLogMessage(self, level, msgid):
+        """
+        Args:
+            level:
+            msgid:
+        """
         tick = ctypes.c_uint32()
         tv_sec = ctypes.c_uint32()
         tv_nsec = ctypes.c_uint32()
@@ -179,9 +217,8 @@ class PLCObject(object):
         return os.path.join(self.workingdir, self.CurrentPLCFilename)
 
     def _LoadPLC(self):
-        """
-        Load PLC library
-        Declare all functions, arguments and return values
+        """Load PLC library Declare all functions, arguments and return
+        values
         """
         md5 = open(self._GetMD5FileName(), "r").read()
         self.PLClibraryLock.acquire()
@@ -291,9 +328,7 @@ class PLCObject(object):
         self._FreePLC()
 
     def _InitPLCStubCalls(self):
-        """
-        create dummy C func proxies
-        """
+        """create dummy C func proxies"""
         self._startPLC = lambda x, y: None
         self._stopPLC = lambda: None
         self._ResetDebugVariables = lambda: None
@@ -311,9 +346,8 @@ class PLCObject(object):
         self.PLClibraryHandle = None
 
     def _FreePLC(self):
-        """
-        Unload PLC library.
-        This is also called by __init__ to create dummy C func proxies
+        """Unload PLC library. This is also called by __init__ to create dummy C
+        func proxies
         """
         self.PLClibraryLock.acquire()
         try:
@@ -330,9 +364,13 @@ class PLCObject(object):
         return False
 
     def PythonRuntimeCall(self, methodname, use_evaluator=True, reverse_order=False):
-        """
-        Calls init, start, stop or cleanup method provided by
-        runtime python files, loaded when new PLC uploaded
+        """Calls init, start, stop or cleanup method provided by runtime python
+        files, loaded when new PLC uploaded
+
+        Args:
+            methodname:
+            use_evaluator:
+            reverse_order:
         """
         methods = self.python_runtime_vars.get("_runtime_%s" % methodname, [])
         if reverse_order:
@@ -456,21 +494,28 @@ class PLCObject(object):
                 break
 
     def PythonThreadCommand(self, cmd):
+        """
+        Args:
+            cmd:
+        """
         self.PythonThreadCondLock.acquire()
         self.PythonThreadCmd = cmd
         self.PythonThreadCond.notify()
         self.PythonThreadCondLock.release()
 
     def _fail(self, msg):
+        """
+        Args:
+            msg:
+        """
         self.LogMessage(0, msg)
         self.PLCStatus = PlcStatus.Broken
         self.StatusChange()
 
     def PreStartPLC(self):
-        """ 
-        Here goes actions to be taken just before PLC starts, 
-        with all libraries and python object already created.
-        For example : restore saved proprietary parameters
+        """Here goes actions to be taken just before PLC starts, with all
+        libraries and python object already created. For example : restore saved
+        proprietary parameters
         """
         pass
 
@@ -528,6 +573,10 @@ class PLCObject(object):
 
     @RunInMain
     def SeedBlob(self, seed):
+        """
+        Args:
+            seed:
+        """
         blob = (mkstemp(dir=self.tmpdir) + (hashlib.new('md5'),))
         _fd, _path, md5sum = blob
         md5sum.update(seed)
@@ -537,6 +586,11 @@ class PLCObject(object):
 
     @RunInMain
     def AppendChunkToBlob(self, data, blobID):
+        """
+        Args:
+            data:
+            blobID:
+        """
         blob = self.blobs.pop(blobID, None)
 
         if blob is None:
@@ -556,6 +610,11 @@ class PLCObject(object):
         self._init_blobs()
 
     def _BlobAsFile(self, blobID, newpath):
+        """
+        Args:
+            blobID:
+            newpath:
+        """
         blob = self.blobs.pop(blobID, None)
 
         if blob is None:
@@ -605,6 +664,12 @@ class PLCObject(object):
 
     @RunInMain
     def NewPLC(self, md5sum, plc_object, extrafiles):
+        """
+        Args:
+            md5sum:
+            plc_object:
+            extrafiles:
+        """
         if self.PLCStatus in [PlcStatus.Stopped, PlcStatus.Empty, PlcStatus.Broken]:
             NewFileName = md5sum + lib_ext
             extra_files_log = self._extra_files_log_path()
@@ -653,6 +718,10 @@ class PLCObject(object):
 
     @Pyro4.expose
     def MatchMD5(self, MD5):
+        """
+        Args:
+            MD5:
+        """
         try:
             last_md5 = open(self._GetMD5FileName(), "r").read()
             return last_md5 == MD5
@@ -662,9 +731,11 @@ class PLCObject(object):
 
     @RunInMain
     def SetTraceVariablesList(self, idxs):
-        """
-        Call ctype imported function to append
-        these indexes to registred variables in PLC debugger
+        """Call ctype imported function to append these indexes to registred
+        variables in PLC debugger
+
+        Args:
+            idxs:
         """
         self.DebugToken += 1
         if idxs:
@@ -699,14 +770,16 @@ class PLCObject(object):
 
     @RunInMain
     def GetTraceVariables(self, DebugToken):
+        """
+        Args:
+            DebugToken:
+        """
         if DebugToken is not None and DebugToken == self.DebugToken:
             return self.PLCStatus, self._TracesSwap()
         return PlcStatus.Broken, []
 
     def TraceThreadProc(self):
-        """
-        Return a list of traces, corresponding to the list of required idx
-        """
+        """Return a list of traces, corresponding to the list of required idx"""
         self._resumeDebug()  # Re-enable debugger
         while self.PLCStatus == PlcStatus.Started:
             tick = ctypes.c_uint32()
@@ -751,6 +824,11 @@ class PLCObject(object):
 
     @Pyro4.expose
     def RemoteExec(self, script, *kwargs):
+        """
+        Args:
+            script:
+            *kwargs:
+        """
         try:
             exec(script, kwargs)
         except Exception:

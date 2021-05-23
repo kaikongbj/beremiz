@@ -21,12 +21,22 @@ _PerSchemeConf = {sch: (mod, sec) for sch, mod, sec in models}
 class PYRO_dialog(SchemeEditor):
     def __init__(self, scheme, *args, **kwargs):
         # ID selector is enabled only on PYROS (secure)
+        """
+        Args:
+            scheme:
+            *args:
+            **kwargs:
+        """
         self.model, self.EnableIDSelector = _PerSchemeConf[scheme]
 
         SchemeEditor.__init__(self, scheme, *args, **kwargs)
 
     # pylint: disable=unused-variable
     def SetLoc(self, loc):
+        """
+        Args:
+            loc:
+        """
         hostport, ID = list(islice(chain(loc.split("#"), repeat("")), 2))
         host, port = list(islice(chain(hostport.split(":"), repeat("")), 2))
         self.SetFields(locals())

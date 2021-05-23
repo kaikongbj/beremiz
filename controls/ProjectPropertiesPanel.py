@@ -47,6 +47,12 @@ REQUIRED_PARAMS = ["projectName", "productName", "productVersion", "companyName"
 class ProjectPropertiesPanel(wx.Notebook):
 
     def AddSizerParams(self, parent, sizer, params):
+        """
+        Args:
+            parent:
+            sizer:
+            params:
+        """
         for idx, (name, label) in enumerate(params):
             border = 0
             if idx == 0:
@@ -67,6 +73,14 @@ class ProjectPropertiesPanel(wx.Notebook):
                       flag=wx.GROW | border | wx.RIGHT)
 
     def __init__(self, parent, controller=None, window=None, enable_required=True, scrolling=True):
+        """
+        Args:
+            parent:
+            controller:
+            window:
+            enable_required:
+            scrolling:
+        """
         wx.Notebook.__init__(self, parent)
 
         self.Controller = controller
@@ -244,6 +258,10 @@ class ProjectPropertiesPanel(wx.Notebook):
             self.SetValues(self.Controller.GetProjectProperties())
 
     def SetValues(self, values):
+        """
+        Args:
+            values:
+        """
         self.Values = values
         for item, value in values.items():
             if item == "language":
@@ -293,6 +311,12 @@ class ProjectPropertiesPanel(wx.Notebook):
         return values
 
     def GetTextCtrlChangedFunction(self, textctrl, name):
+        """
+        Args:
+            textctrl:
+            name:
+        """
+
         def TextCtrlChangedFunction(event):
             if self.Controller is not None and self.Values is not None:
                 old_value = self.Values.get(name)
@@ -317,6 +341,12 @@ class ProjectPropertiesPanel(wx.Notebook):
         return TextCtrlChangedFunction
 
     def GetPageSizeChangedFunction(self, spinctrl, name):
+        """
+        Args:
+            spinctrl:
+            name:
+        """
+
         def PageSizeChangedFunction(event):
             if self.Controller is not None:
                 if self.Values is not None:
@@ -337,6 +367,13 @@ class ProjectPropertiesPanel(wx.Notebook):
         return PageSizeChangedFunction
 
     def GetScalingChangedFunction(self, spinctrl, language, name):
+        """
+        Args:
+            spinctrl:
+            language:
+            name:
+        """
+
         def ScalingChangedFunction(event):
             if self.Controller is not None:
                 old_value = (10, 10, True)
@@ -360,6 +397,10 @@ class ProjectPropertiesPanel(wx.Notebook):
         return ScalingChangedFunction
 
     def OnLanguageChanged(self, event):
+        """
+        Args:
+            event:
+        """
         if self.Controller is not None:
             if self.Values is not None:
                 old_value = self.Values.get("language")
@@ -375,6 +416,10 @@ class ProjectPropertiesPanel(wx.Notebook):
         event.Skip()
 
     def OnContentDescriptionChanged(self, event):
+        """
+        Args:
+            event:
+        """
         if self.Controller is not None:
             if self.Values is not None:
                 old_value = self.Values.get("contentDescription")

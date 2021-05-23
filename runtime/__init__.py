@@ -37,6 +37,11 @@ def GetPLCObjectSingleton():
 
 
 def LogMessageAndException(msg, exp=None):
+    """
+    Args:
+        msg:
+        exp:
+    """
     if exp is None:
         exp = sys.exc_info()
     if _PLCObjectSingleton is not None:
@@ -46,12 +51,23 @@ def LogMessageAndException(msg, exp=None):
 
 
 def CreatePLCObjectSingleton(*args, **kwargs):
+    """
+    Args:
+        *args:
+        **kwargs:
+    """
     global _PLCObjectSingleton
     from runtime.PLCObject import PLCObject  # noqa # pylint: disable=wrong-import-position
     _PLCObjectSingleton = PLCObject(*args, **kwargs)
 
 
 def default_evaluator(tocall, *args, **kwargs):
+    """
+    Args:
+        tocall:
+        *args:
+        **kwargs:
+    """
     try:
         res = (tocall(*args, **kwargs), None)
     except Exception:

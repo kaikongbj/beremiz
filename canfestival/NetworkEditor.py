@@ -57,6 +57,10 @@ class NetworkEditor(ConfTreeNodeEditor, NetworkEditorTemplate):
         (_("CANOpen network"), "_create_NetworkEditor")]
 
     def _create_NetworkEditor(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.NetworkEditor = wx.Panel(
             id=-1, parent=prnt, pos=wx.Point(0, 0),
             size=wx.Size(0, 0), style=wx.TAB_TRAVERSAL)
@@ -74,6 +78,12 @@ class NetworkEditor(ConfTreeNodeEditor, NetworkEditorTemplate):
         return self.NetworkEditor
 
     def __init__(self, parent, controler, window):
+        """
+        Args:
+            parent:
+            controler:
+            window:
+        """
         ConfTreeNodeEditor.__init__(self, parent, controler, window)
         NetworkEditorTemplate.__init__(self, controler, window, False)
 
@@ -115,6 +125,10 @@ class NetworkEditor(ConfTreeNodeEditor, NetworkEditorTemplate):
         pass
 
     def RefreshConfNodeMenu(self, confnode_menu):
+        """
+        Args:
+            confnode_menu:
+        """
         confnode_menu.Enable(ID_NETWORKEDITORCONFNODEMENUMASTER, self.NetworkNodes.GetSelection() == 0)
 
     def RefreshView(self):
@@ -129,5 +143,9 @@ class NetworkEditor(ConfTreeNodeEditor, NetworkEditorTemplate):
         self.ParentWindow.RefreshPageTitles()
 
     def OnNodeSelectedChanged(self, event):
+        """
+        Args:
+            event:
+        """
         NetworkEditorTemplate.OnNodeSelectedChanged(self, event)
         wx.CallAfter(self.ParentWindow.RefreshEditMenu)

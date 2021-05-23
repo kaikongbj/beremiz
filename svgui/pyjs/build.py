@@ -60,16 +60,33 @@ for p in ["library/builtins",
 
 
 def read_boilerplate(data_dir, filename):
+    """
+    Args:
+        data_dir:
+        filename:
+    """
     return open(join(data_dir, "builder/boilerplate", filename)).read()
 
 
 def copy_boilerplate(data_dir, filename, output_dir):
+    """
+    Args:
+        data_dir:
+        filename:
+        output_dir:
+    """
     filename = join(data_dir, "builder/boilerplate", filename)
     shutil.copy(filename, output_dir)
 
 
 # taken and modified from python2.4
 def copytree_exists(src, dst, symlinks=False):
+    """
+    Args:
+        src:
+        dst:
+        symlinks:
+    """
     if not os.path.exists(src):
         return
 
@@ -105,20 +122,21 @@ def copytree_exists(src, dst, symlinks=False):
 
 
 def check_html_file(source_file, dest_path):
-    """ Checks if a base HTML-file is available in the PyJamas
-        output directory.
-        If the HTML-file isn't available, it will be created.
+    """Checks if a base HTML-file is available in the PyJamas output directory.
+    If the HTML-file isn't available, it will be created.
 
-        If a CSS-file with the same name is available
-        in the output directory, a reference to this CSS-file
-        is included.
+    If a CSS-file with the same name is available in the output directory, a
+    reference to this CSS-file is included.
 
-        If no CSS-file is found, this function will look for a special
-        CSS-file in the output directory, with the name
-        "pyjamas_default.css", and if found it will be referenced
-        in the generated HTML-file.
+    If no CSS-file is found, this function will look for a special CSS-file
+    in the output directory, with the name "pyjamas_default.css", and if found
+    it will be referenced in the generated HTML-file.
 
-        [thank you to stef mientki for contributing this function]
+    [thank you to stef mientki for contributing this function]
+
+    Args:
+        source_file:
+        dest_path:
     """
 
     base_html = """\
@@ -166,9 +184,19 @@ def check_html_file(source_file, dest_path):
 
 def build(app_name, output, js_includes=(), debug=False, dynamic=0,
           data_dir=None, cache_buster=False, optimize=False):
-
     # make sure the output directory is always created in the current working
     # directory or at the place given if it is an absolute path.
+    """
+    Args:
+        app_name:
+        output:
+        js_includes:
+        debug:
+        dynamic:
+        data_dir:
+        cache_buster:
+        optimize:
+    """
     output = os.path.abspath(output)
     msg = "Building '%(app_name)s' to output directory '%(output)s'" % locals()
     if debug:
@@ -271,7 +299,17 @@ def build(app_name, output, js_includes=(), debug=False, dynamic=0,
 
 def generateAppFiles(data_dir, js_includes, app_name, debug, output, dynamic,
                      cache_buster, optimize):
-
+    """
+    Args:
+        data_dir:
+        js_includes:
+        app_name:
+        debug:
+        output:
+        dynamic:
+        cache_buster:
+        optimize:
+    """
     all_cache_html_template = read_boilerplate(data_dir, "all.cache.html")
     mod_cache_html_template = read_boilerplate(data_dir, "mod.cache.html")
 
@@ -523,6 +561,10 @@ def generateAppFiles(data_dir, js_includes, app_name, debug, output, dynamic,
 
 
 def flattenlist(ll):
+    """
+    Args:
+        ll:
+    """
     res = []
     for l in ll:
         res += l
@@ -530,27 +572,34 @@ def flattenlist(ll):
 
 
 def subdeps(m):
-    """
-    creates sub-dependencies e.g. pyjamas.ui.Widget
-    creates pyjamas.ui.Widget, pyjamas.ui and pyjamas.
+    """creates sub-dependencies e.g. pyjamas.ui.Widget creates
+    pyjamas.ui.Widget, pyjamas.ui and pyjamas.
+
+    Args:
+        m:
     """
     d = []
     m = m.split(".")
     for i in range(0, len(m)):
-        d.append('.'.join(m[:i+1]))
+        d.append('.'.join(m[:i + 1]))
     return d
 
 
 def add_subdeps(deps, mod_name):
+    """
+    Args:
+        deps:
+        mod_name:
+    """
     sd = subdeps(mod_name)
     if len(sd) == 1:
         return []
     # print "subdeps", mod_name, sd
     # print "deps", deps
     res = []
-    for i in range(0, len(sd)-1):
+    for i in range(0, len(sd) - 1):
         parent = sd[i]
-        child = sd[i+1]
+        child = sd[i + 1]
         k = deps.get(child, [])
         k.append(parent)
         deps[child] = k
@@ -561,8 +610,10 @@ def add_subdeps(deps, mod_name):
 
 
 def uniquify(md):
-    """
-    makes unique and preserves list order
+    """makes unique and preserves list order
+
+    Args:
+        md:
     """
     res = []
     for m in md:
@@ -572,6 +623,11 @@ def uniquify(md):
 
 
 def filter_mods(app_name, md):
+    """
+    Args:
+        app_name:
+        md:
+    """
     while 'sys' in md:
         md.remove('sys')
     while 'pyjslib' in md:
@@ -585,7 +641,11 @@ def filter_mods(app_name, md):
 
 
 def filter_deps(app_name, deps):
-
+    """
+    Args:
+        app_name:
+        deps:
+    """
     res = {}
     for (k, l) in deps.items():
         mods = filter_mods(k, l)
@@ -596,12 +656,22 @@ def filter_deps(app_name, deps):
 
 
 def has_nodeps(mod, deps):
+    """
+    Args:
+        mod:
+        deps:
+    """
     if mod not in deps or not deps[mod]:
         return True
     return False
 
 
 def nodeps_list(mod_list, deps):
+    """
+    Args:
+        mod_list:
+        deps:
+    """
     res = []
     for mod in mod_list:
         if has_nodeps(mod, deps):
@@ -617,6 +687,12 @@ def nodeps_list(mod_list, deps):
 
 
 def make_deps(app_name, deps, mod_list):
+    """
+    Args:
+        app_name:
+        deps:
+        mod_list:
+    """
     print("Calculating Dependencies ...")
     mod_list = filter_mods(app_name, mod_list)
     deps = filter_deps(app_name, deps)

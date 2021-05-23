@@ -32,10 +32,8 @@ from ..util.TranslationCatalogs import NoTranslate
 
 
 class PouDialog(wx.Dialog):
-    """
-    Dialog to create new POU.
-    It allows selection of POU type, name and
-    used IEC 61131-3 programming language
+    """Dialog to create new POU. It allows selection of POU type, name and used
+    IEC 61131-3 programming language
     """
 
     POU_TYPES = None
@@ -44,6 +42,12 @@ class PouDialog(wx.Dialog):
     POU_LANGUAGES_DICT = None
 
     def __init__(self, parent, pou_type=None, type_readonly=False):
+        """
+        Args:
+            parent:
+            pou_type:
+            type_readonly:
+        """
         wx.Dialog.__init__(self, id=-1, parent=parent,
                            name='PouDialog', title=_('Create a new POU'),
                            style=wx.DEFAULT_DIALOG_STYLE)
@@ -100,18 +104,17 @@ class PouDialog(wx.Dialog):
         self.PouNames = []
         self.PouElementNames = []
         self.CenterOnParent()
+
     def InitPouTypes(self):
-        """
-        Initialize POU_TYPES class list.
-        This list contains not translated POU types used in PLCopen XML.
-        _() are necessary so mk18n.py could find these string for localization.
+        """Initialize POU_TYPES class list. This list contains not translated
+        POU types used in PLCopen XML. _() are necessary so mk18n.py could find
+        these string for localization.
         """
         _ = NoTranslate
         self.__class__.POU_TYPES = [_("function"), _("functionBlock"), _("program")]
 
     def InitPouTypesDict(self):
-        """
-        Initialize POU_TYPES_DICT class dictionary and POU_TYPE list
+        """Initialize POU_TYPES_DICT class dictionary and POU_TYPE list
         Dictionary contains localized POU types and they are shown in UI.
         """
         self.InitPouTypes()
@@ -119,25 +122,27 @@ class PouDialog(wx.Dialog):
                                               for pou_type in self.POU_TYPES])
 
     def InitPouLanguages(self):
-        """
-        Initialize POU_LANGUAGES class list.
-        This list contains not translated programming languages used in PLCopen XML.
-        _() are necessary so mk18n.py could find these string for localization.
+        """Initialize POU_LANGUAGES class list. This list contains not
+        translated programming languages used in PLCopen XML. _() are necessary
+        so mk18n.py could find these string for localization.
         """
         _ = NoTranslate
         self.__class__.POU_LANGUAGES = [_("IL"), _("ST"), _("LD"), _("FBD"), _("SFC")]
 
     def InitPouLanguagesDict(self):
-        """
-        Initialize POU_LANGUAGES_DICT class dictionary and POU_LANGUAGES list
-        Dictionary contains localized names for programming languages
-        as they are shown in UI.
+        """Initialize POU_LANGUAGES_DICT class dictionary and POU_LANGUAGES list
+        Dictionary contains localized names for programming languages as they
+        are shown in UI.
         """
         self.InitPouLanguages()
         self.__class__.POU_LANGUAGES_DICT = dict([(_(language), language)
                                                   for language in self.POU_LANGUAGES])
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         error = []
         pou_name = self.PouName.GetValue()
         if pou_name == "":
@@ -191,16 +196,32 @@ class PouDialog(wx.Dialog):
             self.Language.SetStringSelection(_(selection))
 
     def OnTypeChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshLanguage()
         event.Skip()
 
     def SetPouNames(self, pou_names):
+        """
+        Args:
+            pou_names:
+        """
         self.PouNames = [pou_name.upper() for pou_name in pou_names]
 
     def SetPouElementNames(self, element_names):
+        """
+        Args:
+            element_names:
+        """
         self.PouElementNames = [element_name.upper() for element_name in element_names]
 
     def SetValues(self, values):
+        """
+        Args:
+            values:
+        """
         for item, value in values.items():
             if item == "pouName":
                 self.PouName.SetValue(value)

@@ -9,10 +9,21 @@ class JSONRPCServiceBase(object):
         self.methods = {}
 
     def response(self, id, result):
+        """
+        Args:
+            id:
+            result:
+        """
         return simplejson.dumps({'version': '1.1', 'id': id,
                                  'result': result, 'error': None})
 
     def error(self, id, code, message):
+        """
+        Args:
+            id:
+            code:
+            message:
+        """
         return simplejson.dumps({
             'id': id,
             'version': '1.1',
@@ -22,9 +33,18 @@ class JSONRPCServiceBase(object):
         })
 
     def add_method(self, name, method):
+        """
+        Args:
+            name:
+            method:
+        """
         self.methods[name] = method
 
     def process(self, data):
+        """
+        Args:
+            data:
+        """
         data = simplejson.loads(data)
         id, method, params = data["id"], data["method"], data["params"]
         if method in self.methods:

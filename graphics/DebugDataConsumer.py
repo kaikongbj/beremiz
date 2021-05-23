@@ -40,11 +40,12 @@ DATE_ORIGIN = datetime.datetime(1970, 1, 1)
 
 
 def get_microseconds(value):
-    """
-    Function converting time duration expressed in day, second and microseconds
-    into one expressed in microseconds
-    @param value: Time duration to convert
-    @return: Time duration expressed in microsecond
+    """Function converting time duration expressed in day, second and
+    microseconds into one expressed in microseconds @param value: Time duration
+    to convert @return: Time duration expressed in microsecond
+
+    Args:
+        value:
     """
     return float(value.days * DAY +
                  value.seconds * SECOND +
@@ -52,11 +53,12 @@ def get_microseconds(value):
 
 
 def generate_time(value):
-    """
-    Function converting time duration expressed in day, second and microseconds
-    into a IEC 61131 TIME literal
-    @param value: Time duration to convert
-    @return: IEC 61131 TIME literal
+    """Function converting time duration expressed in day, second and
+    microseconds into a IEC 61131 TIME literal @param value: Time duration to
+    convert @return: IEC 61131 TIME literal
+
+    Args:
+        value:
     """
     microseconds = get_microseconds(value)
 
@@ -95,31 +97,34 @@ def generate_time(value):
 
 
 def generate_date(value):
-    """
-    Function converting time duration expressed in day, second and microseconds
-    into a IEC 61131 DATE literal
-    @param value: Time duration to convert
-    @return: IEC 61131 DATE literal
+    """Function converting time duration expressed in day, second and
+    microseconds into a IEC 61131 DATE literal @param value: Time duration to
+    convert @return: IEC 61131 DATE literal
+
+    Args:
+        value:
     """
     return (DATE_ORIGIN + value).strftime("DATE#%Y-%m-%d")
 
 
 def generate_datetime(value):
-    """
-    Function converting time duration expressed in day, second and microseconds
-    into a IEC 61131 DATE_AND_TIME literal
-    @param value: Time duration to convert
-    @return: IEC 61131 DATE_AND_TIME literal
+    """Function converting time duration expressed in day, second and
+    microseconds into a IEC 61131 DATE_AND_TIME literal @param value: Time
+    duration to convert @return: IEC 61131 DATE_AND_TIME literal
+
+    Args:
+        value:
     """
     return (DATE_ORIGIN + value).strftime("DT#%Y-%m-%d-%H:%M:%S.%f")
 
 
 def generate_timeofday(value):
-    """
-    Function converting time duration expressed in day, second and microseconds
-    into a IEC 61131 TIME_OF_DAY literal
-    @param value: Time duration to convert
-    @return: IEC 61131 TIME_OF_DAY literal
+    """Function converting time duration expressed in day, second and
+    microseconds into a IEC 61131 TIME_OF_DAY literal @param value: Time
+    duration to convert @return: IEC 61131 TIME_OF_DAY literal
+
+    Args:
+        value:
     """
     microseconds = get_microseconds(value)
 
@@ -127,9 +132,9 @@ def generate_timeofday(value):
     data = "TOD#"
 
     for val, format in [
-            (int(microseconds) // HOUR, "%2.2d:"),               # Hours
-            ((int(microseconds) % HOUR) // MINUTE, "%2.2d:"),    # Minutes
-            ((int(microseconds) % MINUTE) // SECOND, "%2.2d."),  # Seconds
+        (int(microseconds) // HOUR, "%2.2d:"),  # Hours
+        ((int(microseconds) % HOUR) // MINUTE, "%2.2d:"),  # Minutes
+        ((int(microseconds) % MINUTE) // SECOND, "%2.2d."),  # Seconds
             (microseconds % SECOND, "%6.6d")]:                  # Microseconds
 
         # Add value to TIME_OF_DAY literal
@@ -157,16 +162,12 @@ TYPE_TRANSLATOR = {
 
 
 class DebugDataConsumer(object):
-    """
-    Class that implements an element that consumes debug values
-    Value update can be inhibited during the time the associated Debug Viewer is
-    refreshing
+    """Class that implements an element that consumes debug values Value update
+    can be inhibited during the time the associated Debug Viewer is refreshing
     """
 
     def __init__(self):
-        """
-        Constructor
-        """
+        """Constructor"""
         # Debug value and forced flag
         self.Value = None
         self.Forced = False
@@ -182,9 +183,11 @@ class DebugDataConsumer(object):
         self.Inhibited = False
 
     def Inhibit(self, inhibit):
-        """
-        Set flag to inhibit or activate value update
-        @param inhibit: Inhibit flag
+        """Set flag to inhibit or activate value update @param inhibit: Inhibit
+        flag
+
+        Args:
+            inhibit:
         """
         # Save inhibit flag
         self.Inhibited = inhibit
@@ -199,19 +202,23 @@ class DebugDataConsumer(object):
             self.LastForced = False
 
     def SetDataType(self, data_type):
-        """
-        Set value IEC data type
-        @param data_type: Value IEC data type
+        """Set value IEC data type @param data_type: Value IEC data type
+
+        Args:
+            data_type:
         """
         self.DataType = data_type
 
     def NewValues(self, tick, values, raw="BOOL"):
-        """
-        Function called by debug thread when a new debug value is available
-        @param tick: PLC tick when value was captured
-        @param value: Value captured
-        @param forced: Forced flag, True if value is forced (default: False)
-        @param raw: Data type of values not translated (default: 'BOOL')
+        """Function called by debug thread when a new debug value is available
+        @param tick: PLC tick when value was captured @param value: Value
+        captured @param forced: Forced flag, True if value is forced (default:
+        False) @param raw: Data type of values not translated (default: 'BOOL')
+
+        Args:
+            tick:
+            values:
+            raw:
         """
         value, forced = values
 
@@ -230,31 +237,27 @@ class DebugDataConsumer(object):
             self.SetValue(value)
 
     def SetValue(self, value):
-        """
-        Update value.
-        May be overridden by inherited classes
-        @param value: New value
+        """Update value. May be overridden by inherited classes @param value:
+        New value
+
+        Args:
+            value:
         """
         self.Value = value
 
     def GetValue(self):
-        """
-        Return current value
-        @return: Current value
-        """
+        """Return current value @return: Current value"""
         return self.Value
 
     def SetForced(self, forced):
-        """
-        Update Forced flag.
-        May be overridden by inherited classes
-        @param forced: New forced flag
+        """Update Forced flag. May be overridden by inherited classes @param
+        forced: New forced flag
+
+        Args:
+            forced:
         """
         self.Forced = forced
 
     def IsForced(self):
-        """
-        Indicate if current value is forced
-        @return: Current forced flag
-        """
+        """Indicate if current value is forced @return: Current forced flag"""
         return self.Forced

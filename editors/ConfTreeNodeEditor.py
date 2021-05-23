@@ -56,7 +56,7 @@ SCROLLBAR_UNIT = 10
 
 class GenBitmapTextButton(wx.lib.buttons.GenBitmapTextButton):
     def _GetLabelSize(self):
-        """ used internally """
+        """used internally"""
         w, h = self.GetTextExtent(self.GetLabel())
         if not self.bmpLabel:
             return w, h, False       # if there isn't a bitmap use the size of the text
@@ -71,8 +71,16 @@ class GenBitmapTextButton(wx.lib.buttons.GenBitmapTextButton):
         return width, height, False
 
     def DrawLabel(self, dc, width, height, dw=0, dy=0):
+        """
+        Args:
+            dc:
+            width:
+            height:
+            dw:
+            dy:
+        """
         bmp = self.bmpLabel
-        if bmp is not None:     # if the bitmap is used
+        if bmp is not None:  # if the bitmap is used
             if self.bmpDisabled and not self.IsEnabled():
                 bmp = self.bmpDisabled
             if self.bmpFocus and self.hasFocus:
@@ -108,13 +116,25 @@ class GenBitmapTextButton(wx.lib.buttons.GenBitmapTextButton):
 
 
 class GenStaticBitmap(wx.StaticBitmap):
-    """ Customized GenStaticBitmap, fix transparency redraw bug on wx2.8/win32,
-    and accept image name as __init__ parameter, fail silently if file do not exist"""
+    """Customized GenStaticBitmap, fix transparency redraw bug on wx2.8/win32,
+    and accept image name as __init__ parameter, fail silently if file do not
+    exist
+    """
+
     def __init__(self, parent, ID, bitmapname,
                  pos=wx.DefaultPosition, size=wx.DefaultSize,
                  style=0,
                  name="genstatbmp"):
-
+        """
+        Args:
+            parent:
+            ID:
+            bitmapname:
+            pos:
+            size:
+            style:
+            name:
+        """
         bitmap = GetBitmap(bitmapname)
         if bitmap is None:
             bitmap = wx.Bitmap(24, 24)
@@ -133,6 +153,10 @@ class ConfTreeNodeEditor(EditorPanel):
     CONFNODEEDITOR_TABS = []
 
     def _init_Editor(self, parent):
+        """
+        Args:
+            parent:
+        """
         tabs_num = len(self.CONFNODEEDITOR_TABS)
         if self.SHOW_PARAMS and len(self.Controler.GetParamsAttributes()) > 0:
             tabs_num += 1
@@ -244,6 +268,13 @@ class ConfTreeNodeEditor(EditorPanel):
             self.ParamsEditor = None
 
     def __init__(self, parent, controler, window, tagname=""):
+        """
+        Args:
+            parent:
+            controler:
+            window:
+            tagname:
+        """
         EditorPanel.__init__(self, parent, tagname, window, controler)
 
         icon_name = self.Controler.GetIconName()
@@ -277,6 +308,11 @@ class ConfTreeNodeEditor(EditorPanel):
         pass
 
     def RefreshView(self, variablepanel=True, reload=False):
+        """
+        Args:
+            variablepanel:
+            reload:
+        """
         EditorPanel.RefreshView(self, variablepanel, reload)
         if self.SHOW_BASE_PARAMS:
             self.ConfNodeName.ChangeValue(self.Controler.MandatoryParams[1].getName())
@@ -336,6 +372,10 @@ class ConfTreeNodeEditor(EditorPanel):
         return msizer
 
     def UriOptions(self, event):
+        """
+        Args:
+            event:
+        """
         CTR = self.ParentWindow.CTR
         CTR_BeremizRoot = CTR.BeremizRoot
         CTR_AppFrame = CTR.AppFrame
@@ -357,6 +397,13 @@ class ConfTreeNodeEditor(EditorPanel):
         # dialog.Destroy()
 
     def GenerateSizerElements(self, sizer, elements, path, clean=True):
+        """
+        Args:
+            sizer:
+            elements:
+            path:
+            clean:
+        """
         if clean:
             sizer.Clear(True)
         first = True
@@ -528,15 +575,26 @@ class ConfTreeNodeEditor(EditorPanel):
         self.RefreshScrollbars()
 
     def GetItemChannelChangedFunction(self, dir):
+        """
+        Args:
+            dir:
+        """
+
         def OnConfNodeTreeItemChannelChanged(event):
             confnode_IECChannel = self.Controler.BaseParams.getIEC_Channel()
             self.SetConfNodeParamsAttribute("BaseParams.IEC_Channel", confnode_IECChannel + dir)
             wx.CallAfter(self.RefreshIECChannelControlsState)
             wx.CallAfter(self.ParentWindow._Refresh, TITLE, FILEMENU, PROJECTTREE)
             event.Skip()
+
         return OnConfNodeTreeItemChannelChanged
 
     def SetConfNodeParamsAttribute(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         res, StructChanged = self.Controler.SetParamsAttribute(*args, **kwargs)
         if StructChanged and self.ParamsEditor is not None:
             wx.CallAfter(self.RefreshConfNodeParamsSizer)
@@ -544,7 +602,13 @@ class ConfTreeNodeEditor(EditorPanel):
         return res
 
     def GetButtonCallBackFunction(self, method, push=False):
-        """ Generate the callbackfunc for a given confnode method"""
+        """Generate the callbackfunc for a given confnode method
+
+        Args:
+            method:
+            push:
+        """
+
         def OnButtonClick(event):
             # Disable button to prevent re-entrant call
             event.GetEventObject().Disable()
@@ -558,22 +622,44 @@ class ConfTreeNodeEditor(EditorPanel):
         return OnButtonClick
 
     def GetChoiceCallBackFunction(self, choicectrl, path):
+        """
+        Args:
+            choicectrl:
+            path:
+        """
+
         def OnChoiceChanged(event):
             res = self.SetConfNodeParamsAttribute(path, choicectrl.GetStringSelection())
             if res is None:
                 res = ""
             choicectrl.SetStringSelection(res)
             event.Skip()
+
         return OnChoiceChanged
 
     def GetChoiceContentCallBackFunction(self, choicectrl, staticboxsizer, path):
+        """
+        Args:
+            choicectrl:
+            staticboxsizer:
+            path:
+        """
+
         def OnChoiceContentChanged(event):
             self.SetConfNodeParamsAttribute(path, choicectrl.GetStringSelection())
             wx.CallAfter(self.RefreshConfNodeParamsSizer)
             event.Skip()
+
         return OnChoiceContentChanged
 
     def GetTextCtrlCallBackFunction(self, textctrl, path, refresh=False):
+        """
+        Args:
+            textctrl:
+            path:
+            refresh:
+        """
+
         def OnTextCtrlChanged(event):
             res = self.SetConfNodeParamsAttribute(path, textctrl.GetValue())
             if res != textctrl.GetValue():
@@ -588,13 +674,28 @@ class ConfTreeNodeEditor(EditorPanel):
         return OnTextCtrlChanged
 
     def GetCheckBoxCallBackFunction(self, chkbx, path):
+        """
+        Args:
+            chkbx:
+            path:
+        """
+
         def OnCheckBoxChanged(event):
             res = self.SetConfNodeParamsAttribute(path, chkbx.IsChecked())
             chkbx.SetValue(res)
             event.Skip()
+
         return OnCheckBoxChanged
 
     def GetBrowseCallBackFunction(self, name, textctrl, library, value_infos, path):
+        """
+        Args:
+            name:
+            textctrl:
+            library:
+            value_infos:
+            path:
+        """
         infos = [value_infos]
 
         def OnBrowseButton(event):
@@ -621,10 +722,18 @@ class ConfTreeNodeEditor(EditorPanel):
                                         posx, posy)
 
     def OnParamsEditorResize(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshScrollbars()
         event.Skip()
 
     def OnParamsEditorScroll(self, event):
+        """
+        Args:
+            event:
+        """
         control = self.ParamsEditor.FindFocus()
         if isinstance(control, TextCtrlAutoComplete):
             control.DismissListBox()

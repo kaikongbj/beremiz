@@ -42,18 +42,21 @@ from ..graphics.GraphicCommons import INPUT, INOUT, OUTPUT
 
 
 class FBDVariableDialog(BlockPreviewDialog):
-    """
-    Class that implements a dialog for defining parameters of a FBD variable graphic
-    element
+    """Class that implements a dialog for defining parameters of a FBD variable
+    graphic element
     """
 
     def __init__(self, parent, controller, tagname, exclude_input=False):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
-        @param exclude_input: Exclude input from variable class selection
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited @param exclude_input: Exclude input from
+        variable class selection
+
+        Args:
+            parent:
+            controller:
+            tagname:
+            exclude_input:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=_('Variable Properties'))
@@ -61,8 +64,8 @@ class FBDVariableDialog(BlockPreviewDialog):
         # Dictionaries containing correspondence between variable block class and string
         # to be shown in Class combo box in both sense
         self.VARIABLE_CLASSES_DICT = {
-            INPUT:  _("Input"),
-            INOUT:  _("InOut"),
+            INPUT: _("Input"),
+            INOUT: _("InOut"),
             OUTPUT: _("Output")
         }
 
@@ -139,9 +142,7 @@ class FBDVariableDialog(BlockPreviewDialog):
         self.Class.SetFocus()
 
     def RefreshNameList(self):
-        """
-        Called to refresh names in name list box
-        """
+        """Called to refresh names in name list box"""
         # Get variable class to select POU variable applicable
         var_class = self.VARIABLE_CLASSES_DICT_REVERSE[
             self.Class.GetStringSelection()]
@@ -165,9 +166,11 @@ class FBDVariableDialog(BlockPreviewDialog):
         self.VariableName.Enable(self.VariableName.GetCount() > 0)
 
     def SetValues(self, values):
-        """
-        Set default variable parameters
-        @param values: Variable parameters values
+        """Set default variable parameters @param values: Variable parameters
+        values
+
+        Args:
+            values:
         """
 
         # Get class parameter value
@@ -200,9 +203,8 @@ class FBDVariableDialog(BlockPreviewDialog):
         self.Fit()
 
     def GetValues(self):
-        """
-        Return block parameters defined in dialog
-        @return: {parameter_name: parameter_value,...}
+        """Return block parameters defined in dialog @return: {parameter_name:
+        parameter_value,...}
         """
         expression = self.Expression.GetValue()
         values = {
@@ -215,10 +217,11 @@ class FBDVariableDialog(BlockPreviewDialog):
         return values
 
     def OnOK(self, event):
-        """
-        Called when dialog OK button is pressed
-        Test if parameters defined are valid
-        @param event: wx.Event from OK button
+        """Called when dialog OK button is pressed Test if parameters defined
+        are valid @param event: wx.Event from OK button
+
+        Args:
+            event:
         """
         message = None
 
@@ -236,9 +239,11 @@ class FBDVariableDialog(BlockPreviewDialog):
             BlockPreviewDialog.OnOK(self, event)
 
     def OnClassChanged(self, event):
-        """
-        Called when variable class value changed
-        @param event: wx.ComboBoxEvent
+        """Called when variable class value changed @param event:
+        wx.ComboBoxEvent
+
+        Args:
+            event:
         """
         # Refresh name list box values
         self.RefreshNameList()
@@ -247,9 +252,11 @@ class FBDVariableDialog(BlockPreviewDialog):
         event.Skip()
 
     def OnNameChanged(self, event):
-        """
-        Called when name selected in name list box changed
-        @param event: wx.ListBoxEvent
+        """Called when name selected in name list box changed @param event:
+        wx.ListBoxEvent
+
+        Args:
+            event:
         """
         # Change expression test control value to the value selected in name
         # list box if value selected is valid
@@ -260,9 +267,11 @@ class FBDVariableDialog(BlockPreviewDialog):
         event.Skip()
 
     def OnExpressionChanged(self, event):
-        """
-        Called when expression text control is changed by user
-        @param event: wx.ListBoxEvent
+        """Called when expression text control is changed by user @param event:
+        wx.ListBoxEvent
+
+        Args:
+            event:
         """
         # Select the corresponding value in name list box if it exists
         self.VariableName.SetSelection(
@@ -272,17 +281,18 @@ class FBDVariableDialog(BlockPreviewDialog):
         event.Skip()
 
     def OnExecutionOrderChanged(self, event):
-        """
-        Called when block execution control value changed
-        @param event: wx.SpinEvent
+        """Called when block execution control value changed @param event:
+        wx.SpinEvent
+
+        Args:
+            event:
         """
         self.Refresh()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
         # Get expression value to put in FBD variable element
         name = self.Expression.GetValue()

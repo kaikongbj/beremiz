@@ -86,35 +86,66 @@ UNEDITABLE_NAMES = [_("User-defined POUs"), _("Functions"), _("Function Blocks")
 
 # Compute a data type name
 def ComputeDataTypeName(datatype):
+    """
+    Args:
+        datatype:
+    """
     return "D::%s" % datatype
 
 
 # Compute a pou name
 def ComputePouName(pou):
+    """
+    Args:
+        pou:
+    """
     return "P::%s" % pou
 
 
 # Compute a pou transition name
 def ComputePouTransitionName(pou, transition):
+    """
+    Args:
+        pou:
+        transition:
+    """
     return "T::%s::%s" % (pou, transition)
 
 
 # Compute a pou action name
 def ComputePouActionName(pou, action):
+    """
+    Args:
+        pou:
+        action:
+    """
     return "A::%s::%s" % (pou, action)
 
 
 # Compute a pou  name
 def ComputeConfigurationName(config):
+    """
+    Args:
+        config:
+    """
     return "C::%s" % config
 
 
 # Compute a pou  name
 def ComputeConfigurationResourceName(config, resource):
+    """
+    Args:
+        config:
+        resource:
+    """
     return "R::%s::%s" % (config, resource)
 
 
 def GetElementType(tagname):
+    """
+    Args:
+        tagname:
+    """
     words = tagname.split("::")
     if len(words) == 1:
         return ITEM_CONFNODE

@@ -36,6 +36,15 @@ service_type = '_Beremiz._tcp.local.'
 class AutoWidthListCtrl(wx.ListCtrl, listmix.ListCtrlAutoWidthMixin):
     def __init__(self, parent, id, name, pos=wx.DefaultPosition,
                  size=wx.DefaultSize, style=0):
+        """
+        Args:
+            parent:
+            id:
+            name:
+            pos:
+            size:
+            style:
+        """
         wx.ListCtrl.__init__(self, parent, id, pos, size, style, name=name)
         listmix.ListCtrlAutoWidthMixin.__init__(self)
 
@@ -43,19 +52,35 @@ class AutoWidthListCtrl(wx.ListCtrl, listmix.ListCtrlAutoWidthMixin):
 class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
 
     def _init_coll_MainSizer_Items(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.Add(self.staticText1, 0, border=20, flag=wx.TOP | wx.LEFT | wx.RIGHT | wx.GROW)
         parent.Add(self.ServicesList, 0, border=20, flag=wx.LEFT | wx.RIGHT | wx.GROW)
         parent.Add(self.ButtonGridSizer, 0, border=20, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.GROW)
 
     def _init_coll_MainSizer_Growables(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.AddGrowableCol(0)
         parent.AddGrowableRow(1)
 
     def _init_coll_ButtonGridSizer_Items(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.Add(self.RefreshButton, 0, border=0, flag=0)
         # parent.Add(self.ByIPCheck, 0, border=0, flag=0)
 
     def _init_coll_ButtonGridSizer_Growables(self, parent):
+        """
+        Args:
+            parent:
+        """
         parent.AddGrowableCol(0)
         parent.AddGrowableRow(0)
 
@@ -90,6 +115,10 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.OnItemActivated, id=listID)
 
     def _init_ctrls(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.staticText1 = wx.StaticText(
             label=_('Services available:'), name='staticText1', parent=self,
             pos=wx.Point(0, 0), size=wx.DefaultSize, style=0)
@@ -106,6 +135,11 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.Fit()
 
     def __init__(self, parent, service_type=service_type):
+        """
+        Args:
+            parent:
+            service_type:
+        """
         wx.Panel.__init__(self, parent)
 
         self.parent = parent
@@ -140,6 +174,10 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.ZeroConfInstance.close()
 
     def IfacesMonitor(self, event):
+        """
+        Args:
+            event:
+        """
         NewState = get_all_addresses()
 
         if self.IfacesMonitorState != NewState:
@@ -162,6 +200,10 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.Browser = ServiceBrowser(self.ZeroConfInstance, self.service_type, self)
 
     def OnRefreshButton(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshList()
 
     # Used by the ColumnSorterMixin, see wx/lib/mixins/listctrl.py
@@ -169,14 +211,27 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         return self.ServicesList
 
     def getColumnText(self, index, col):
+        """
+        Args:
+            index:
+            col:
+        """
         item = self.ServicesList.GetItem(index, col)
         return item.GetText()
 
     def OnItemSelected(self, event):
+        """
+        Args:
+            event:
+        """
         self.SetURI(event.Index)
         event.Skip()
 
     def OnItemActivated(self, event):
+        """
+        Args:
+            event:
+        """
         self.SetURI(event.Index)
         self.parent.EndModal(wx.ID_OK)
         event.Skip()
@@ -189,6 +244,10 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
     #        self.URI = "%s://%s:%s"%(connect_type, connect_address, connect_port)
 
     def SetURI(self, idx):
+        """
+        Args:
+            idx:
+        """
         self.LatestSelection = idx
 
     def GetURI(self):
@@ -210,12 +269,20 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         return self.GetURI()
 
     def remove_service(self, zeroconf, _type, name):
+        """
+        Args:
+            zeroconf:
+            _type:
+            name:
+        """
         wx.CallAfter(self._removeService, name)
 
     def _removeService(self, name):
-        '''
-        called when a service with the desired type goes offline.
-        '''
+        """called when a service with the desired type goes offline.
+
+        Args:
+            name:
+        """
 
         # loop through the list items looking for the service that went offline
         for idx in range(self.ServicesList.GetItemCount()):
@@ -230,12 +297,21 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
                 break
 
     def add_service(self, zeroconf, _type, name):
+        """
+        Args:
+            zeroconf:
+            _type:
+            name:
+        """
         wx.CallAfter(self._addService, _type, name)
 
     def _addService(self, _type, name):
-        '''
-        called when a service with the desired type is discovered.
-        '''
+        """called when a service with the desired type is discovered.
+
+        Args:
+            _type:
+            name:
+        """
         info = self.ZeroConfInstance.get_service_info(_type, name)
         if info is None:
             return
@@ -269,11 +345,20 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.nextItemId += 1
 
     def SetLoc(self, loc):
+        """
+        Args:
+            loc:
+        """
         pass
 
     def update_service(self, info: ServiceInfo, a1, a2) -> None:
         """Registers service information to the network with a default TTL.
-        Zeroconf will then respond to requests for information for that
-        service."""
+        Zeroconf will then respond to requests for information for that service.
+
+        Args:
+            info (ServiceInfo):
+            a1:
+            a2:
+        """
 
         assert info is not None

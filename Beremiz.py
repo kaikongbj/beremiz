@@ -56,6 +56,10 @@ class BeremizIDELauncher(object):
         self.test = False
 
     def Bpath(self, *args):
+        """
+        Args:
+            *args:
+        """
         return os.path.join(self.app_dir, *args)
 
     def Usage(self):
@@ -74,6 +78,11 @@ class BeremizIDELauncher(object):
         self.longCmdOpts = ["help", "test", "updatecheck=", "extend="]
 
     def ProcessOption(self, o, a):
+        """
+        Args:
+            o:
+            a:
+        """
         if o in ("-h", "--help"):
             self.Usage()
             sys.exit()
@@ -141,9 +150,8 @@ class BeremizIDELauncher(object):
         InstallLocalRessources(self.app_dir)
 
     def globals(self):
-        """
-        allows customizations to specify what globals
-        are passed to extensions
+        """allows customizations to specify what globals are passed to
+        extensions
         """
         return globals()
 

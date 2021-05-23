@@ -38,11 +38,16 @@ import wx
 _debug = os.path.exists("BEREMIZ_DEBUG")
 output_encoding = locale.getdefaultlocale()[1]
 class outputThread(Thread):
-    """
-    Thread is used to print the output of a command to the stdout
-    """
+    """Thread is used to print the output of a command to the stdout"""
 
     def __init__(self, Proc, fd, callback=None, endcallback=None):
+        """
+        Args:
+            Proc:
+            fd:
+            callback:
+            endcallback:
+        """
         Thread.__init__(self)
         self.killed = False
         self.finished = False
@@ -83,6 +88,24 @@ class ProcessLogger(object):
                  timeout=None, outlimit=None, errlimit=None,
                  endlog=None, keyword=None, kill_it=False, cwd=None,
                  encoding=None, output_encoding=None):
+        """
+        Args:
+            logger:
+            Command:
+            finish_callback:
+            no_stdout:
+            no_stderr:
+            no_gui:
+            timeout:
+            outlimit:
+            errlimit:
+            endlog:
+            keyword:
+            kill_it:
+            cwd:
+            encoding:
+            output_encoding:
+        """
         assert (logger)
         self.logger = logger
         if not isinstance(Command, list):
@@ -163,6 +186,10 @@ class ProcessLogger(object):
         self.startTime = time.time()
 
     def output(self, v):
+        """
+        Args:
+            v:
+        """
         if v and self.output_encoding:
             v = v.decode(self.output_encoding)
             self.outdata.append(v)
@@ -173,6 +200,10 @@ class ProcessLogger(object):
             self.endlog()
 
     def errors(self, v):
+        """
+        Args:
+            v:
+        """
         if v and self.output_encoding:
             v = v.decode(self.output_encoding)
             self.errdata.append(v)
@@ -183,12 +214,22 @@ class ProcessLogger(object):
             self.endlog()
 
     def log_the_end(self, ecode, pid):
+        """
+        Args:
+            ecode:
+            pid:
+        """
         if self.logger is not None:
             self.logger.write(self.Command_str + "\n")
             self.logger.write_warning(_("exited with status {a1} (pid {a2})\n").format(a1=str(ecode), a2=str(pid)))
 
     def finish(self, pid, ecode):
         # avoid running function before start is finished
+        """
+        Args:
+            pid:
+            ecode:
+        """
         self.startsem.acquire()
         self.startsem.release()
         if self.timeout:
@@ -203,6 +244,10 @@ class ProcessLogger(object):
 
     def kill(self, gently=True):
         # avoid running kill before start is finished
+        """
+        Args:
+            gently:
+        """
         self.startsem.acquire()
         self.startsem.release()
 

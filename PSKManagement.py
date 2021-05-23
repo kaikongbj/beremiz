@@ -16,14 +16,26 @@ REPLACE, REPLACE_ALL, KEEP, KEEP_ALL, CANCEL = range(5)
 
 
 def _pskpath(project_path):
+    """
+    Args:
+        project_path:
+    """
     return os.path.join(project_path, 'psk')
 
 
 def _mgtpath(project_path):
+    """
+    Args:
+        project_path:
+    """
     return os.path.join(_pskpath(project_path), 'management.json')
 
 
 def _ensurePSKdir(project_path):
+    """
+    Args:
+        project_path:
+    """
     pskpath = _pskpath(project_path)
     if not os.path.exists(pskpath):
         os.mkdir(pskpath)
@@ -31,6 +43,10 @@ def _ensurePSKdir(project_path):
 
 
 def _default(ID):
+    """
+    Args:
+        ID:
+    """
     return [ID,
             '',  # default description
             None,  # last known URI
@@ -38,11 +54,19 @@ def _default(ID):
 
 
 def _dataByID(data):
+    """
+    Args:
+        data:
+    """
     return {row[COL_ID]: row for row in data}
 
 
 def _LoadData(project_path):
-    """ load known keys metadata """
+    """load known keys metadata
+
+    Args:
+        project_path:
+    """
     if os.path.isdir(_pskpath(project_path)):
         _path = _mgtpath(project_path)
         if os.path.exists(_path):
@@ -51,6 +75,11 @@ def _LoadData(project_path):
 
 
 def _filterData(psk_files, data_input):
+    """
+    Args:
+        psk_files:
+        data_input:
+    """
     input_by_ID = _dataByID(data_input)
     output = []
     # go through all secret files available an build data
@@ -65,6 +94,10 @@ def _filterData(psk_files, data_input):
 
 
 def GetData(project_path):
+    """
+    Args:
+        project_path:
+    """
     loaded_data = _LoadData(project_path)
     if loaded_data:
         psk_files = os.listdir(_pskpath(project_path))
@@ -73,24 +106,41 @@ def GetData(project_path):
 
 
 def DeleteID(project_path, ID):
-    secret_path = os.path.join(_pskpath(project_path), ID+'.secret')
+    """
+    Args:
+        project_path:
+        ID:
+    """
+    secret_path = os.path.join(_pskpath(project_path), ID + '.secret')
     os.remove(secret_path)
 
 
 def SaveData(project_path, data):
+    """
+    Args:
+        project_path:
+        data:
+    """
     _ensurePSKdir(project_path)
     with open(_mgtpath(project_path), 'w') as f:
         f.write(json.dumps(data))
 
 
 def UpdateID(project_path, ID, secret, URI):
+    """
+    Args:
+        project_path:
+        ID:
+        secret:
+        URI:
+    """
     pskpath = _ensurePSKdir(project_path)
     if not os.path.exists(pskpath):
         os.mkdir(pskpath)
 
-    secpath = os.path.join(pskpath, ID+'.secret')
+    secpath = os.path.join(pskpath, ID + '.secret')
     with open(secpath, 'w') as f:
-        f.write(ID+":"+secret)
+        f.write(ID + ":" + secret)
 
     # here we directly use _LoadData, avoiding filtering that could be long
     data = _LoadData(project_path)
@@ -113,6 +163,11 @@ def UpdateID(project_path, ID, secret, URI):
 
 
 def ExportIDs(project_path, export_zip):
+    """
+    Args:
+        project_path:
+        export_zip:
+    """
     with ZipFile(export_zip, 'w') as zf:
         path = _pskpath(project_path)
         for nm in os.listdir(path):
@@ -121,6 +176,12 @@ def ExportIDs(project_path, export_zip):
 
 
 def ImportIDs(project_path, import_zip, should_I_replace_callback):
+    """
+    Args:
+        project_path:
+        import_zip:
+        should_I_replace_callback:
+    """
     zf = ZipFile(import_zip, 'r')
     data = GetData(project_path)
 

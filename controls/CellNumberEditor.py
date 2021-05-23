@@ -28,12 +28,15 @@ import wx.grid
 
 
 class NumberCellControl(wx.Control):
-    '''
-    Custom cell editor control with a text box and a button that launches
-    the NumberEditorDialog.
-    '''
+    """Custom cell editor control with a text box and a button that launches the
+    NumberEditorDialog.
+    """
 
     def __init__(self, parent):
+        """
+        Args:
+            parent:
+        """
         wx.Control.__init__(self, parent)
 
         main_sizer = wx.FlexGridSizer(cols=2, hgap=0, rows=1, vgap=0)
@@ -52,10 +55,18 @@ class NumberCellControl(wx.Control):
         self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
 
     def onEVT_MOUSE_CAPTURE_LOST(self, event):
+        """
+        Args:
+            event:
+        """
         if self.HasCapture():
             self.ReleaseMouse()
 
     def SetValue(self, value):
+        """
+        Args:
+            value:
+        """
         self.Default = value
         self.Number.SetValue(value)
 
@@ -63,9 +74,17 @@ class NumberCellControl(wx.Control):
         return self.Number.GetValue()
 
     def OnSize(self, event):
+        """
+        Args:
+            event:
+        """
         self.Layout()
 
     def OnNumberChar(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.Parent.Parent.CloseEditControl)
         self.Number.SetFocus()
 
@@ -73,15 +92,24 @@ class NumberCellControl(wx.Control):
         self.Number.SetFocus()
 
     def SetParameters(self, scmin, scmax):
+        """
+        Args:
+            scmin:
+            scmax:
+        """
         self.Number.SetRange(scmin, scmax)
 
 
 class NumberCellEditor(wx.grid.GridCellEditor):
-    '''
-    Grid cell editor that uses NumberCellControl to display an edit button.
-    '''
+    """Grid cell editor that uses NumberCellControl to display an edit
+    button.
+    """
 
     def __init__(self, table):
+        """
+        Args:
+            table:
+        """
         wx.grid.GridCellEditor.__init__(self)
         self.Table = table
         self.scmin = 0
@@ -91,6 +119,12 @@ class NumberCellEditor(wx.grid.GridCellEditor):
         self.CellControl = None
 
     def Create(self, parent, id, evt_handler):
+        """
+        Args:
+            parent:
+            id:
+            evt_handler:
+        """
         self.CellControl = NumberCellControl(parent)
         self.SetControl(self.CellControl)
         if evt_handler:
@@ -98,25 +132,52 @@ class NumberCellEditor(wx.grid.GridCellEditor):
             self.CellControl.Bind(wx.EVT_WINDOW_DESTROY, self.onEVT_CLOSE)
 
     def onEVT_CLOSE(self, event):
+        """
+        Args:
+            event:
+        """
         self.CellControl.PopEventHandler()
 
     def BeginEdit(self, row, col, grid):
+        """
+        Args:
+            row:
+            col:
+            grid:
+        """
         self.CellControl.Enable()
         self.CellControl.SetParameters(self.scmin, self.scmax)
         self.CellControl.SetValue(self.Table.GetValue(row, col))
         self.CellControl.SetFocus()
 
     def EndEdit(self, row, col, grid, oldval):
+        """
+        Args:
+            row:
+            col:
+            grid:
+            oldval:
+        """
         Number = self.CellControl.GetValue()
         changed = Number != oldval
         self.CellControl.Disable()
         return changed
 
     def ApplyEdit(self, row, col, grid):
+        """
+        Args:
+            row:
+            col:
+            grid:
+        """
         loc = self.CellControl.GetValue()
         self.Table.SetValue(row, col, loc)
 
     def SetSize(self, rect):
+        """
+        Args:
+            rect:
+        """
         self.CellControl.SetSize(rect.x + 1, rect.y,
                                  rect.width, rect.height,
                                  wx.SIZE_ALLOW_MINUS_ONE)
@@ -125,5 +186,10 @@ class NumberCellEditor(wx.grid.GridCellEditor):
         return NumberCellEditor(self.Table)
 
     def SetParameters(self, scmin, scmax):
+        """
+        Args:
+            scmin:
+            scmax:
+        """
         self.scmin = scmin
         self.scmax = scmax

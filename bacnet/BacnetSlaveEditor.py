@@ -374,6 +374,10 @@ class AnalogObject(ObjectProperties):
     # obj_properties should be a dictionary, with keys "Object Identifier",
     # "Object Name", "Description", ...
     def UpdateVirtualProperties(self, obj_properties):
+        """
+        Args:
+            obj_properties:
+        """
         obj_properties["Unit ID"] = [x[1]
                                      for x in BACnetEngineeringUnits if x[0] == obj_properties["Engineering Units"]][0]
 
@@ -552,6 +556,12 @@ class ObjectTable(CustomTable):
         #                     (in particular, the UpdateVirtualProperties() method)
         #
         # The base class must be initialized *first*
+        """
+        Args:
+            parent:
+            data:
+            BACnetObjectType:
+        """
         CustomTable.__init__(
             self, parent, data, BACnetObjectType.PropertyNames)
         self.BACnetObjectType = BACnetObjectType()
@@ -571,13 +581,18 @@ class ObjectTable(CustomTable):
         #
         #  Otherwise default to the default renderer.
         # print "ObjectTable._updateColAttrs() called!!!"
+        """
+        Args:
+            grid:
+            row:
+        """
         for row in range(self.GetNumberRows()):
             for col in range(self.GetNumberCols()):
                 PropertyName = self.BACnetObjectType.PropertyNames[col]
                 PropertyConfig = self.BACnetObjectType.PropertyConfig[PropertyName]
                 grid.SetReadOnly(row, col, False)
-                ctrl=PropertyConfig["GridCellEditor"]
-                if ctrl==wx.grid.GridCellChoiceEditor:
+                ctrl = PropertyConfig["GridCellEditor"]
+                if ctrl == wx.grid.GridCellChoiceEditor:
                     editor = ctrl(PropertyConfig["GridCellEditorParam"].split(','))
                 else:
                     editor = ctrl()
@@ -594,6 +609,11 @@ class ObjectTable(CustomTable):
         # Returns: row number
         # for example, find the row where PropertyName "Object Identifier" has value 1002
         #              FindValueByName("Object Identifier", 1002).
+        """
+        Args:
+            PropertyName:
+            PropertyValue:
+        """
         for row in range(self.GetNumberRows()):
             if int(self.GetValueByName(row, PropertyName)) == PropertyValue:
                 return row
@@ -601,6 +621,10 @@ class ObjectTable(CustomTable):
 
     # Return a list containing all the values under the column named 'colname'
     def GetAllValuesByName(self, colname):
+        """
+        Args:
+            colname:
+        """
         values = []
         for row in range(self.GetNumberRows()):
             values.append(self.data[row].get(colname))
@@ -663,12 +687,21 @@ class ObjectGrid(CustomGrid):
     #
 
     def __init__(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         CustomGrid.__init__(self, *args, **kwargs)
 
     # Called when a new row is added by clicking Add button
     # call graph: CustomGrid.OnAddButton() --> CustomGrid.AddRow() -->
     # ObjectGrid._AddRow()
     def _AddRow(self, new_row):
+        """
+        Args:
+            new_row:
+        """
         if new_row > 0:
             self.Table.InsertRow(new_row, self.Table.GetRow(new_row - 1).copy())
         else:
@@ -743,6 +776,10 @@ class ObjectGrid(CustomGrid):
     # AllObjectNamesFreq: a dictionary using as key the names of all currently configured BACnet
     #                     objects, and value the number of objects using this same name.
     def HighlightDuplicateObjectNames(self, AllObjectNamesFreq):
+        """
+        Args:
+            AllObjectNamesFreq:
+        """
         for row in range(self.Table.GetNumberRows()):
             # TODO: change the hardcoded column number '1' to a number obtained at runtime
             #       that is guaranteed to match the column titled "Object Name"
@@ -788,6 +825,13 @@ class ObjectEditor(wx.Panel):
         # ObjTable: The object of class ObjectTable that stores the data displayed in the grid.
         #           This object is instantiated and managed by the _BacnetSlavePlug class.
         #
+        """
+        Args:
+            parent:
+            window:
+            controller:
+            ObjTable:
+        """
         self.window = window
         self.controller = controller
         self.ObjTable = ObjTable
@@ -898,6 +942,10 @@ class ObjectEditor(wx.Panel):
     # Event handlers for the Variables Grid #
     #
     def OnVariablesGridCellChange(self, event):
+        """
+        Args:
+            event:
+        """
         col = event.GetCol()
         # print "ObjectEditor.OnVariablesGridCellChange(row=%s, col=%s)
         # called!!!" % (row, col)
@@ -917,12 +965,24 @@ class ObjectEditor(wx.Panel):
         event.Skip()
 
     def OnVariablesGridCellLeftClick(self, event):
+        """
+        Args:
+            event:
+        """
         pass
 
     def OnVariablesGridEditorShown(self, event):
+        """
+        Args:
+            event:
+        """
         pass
 
     def HighlightDuplicateObjectNames(self, AllObjectNamesFreq):
+        """
+        Args:
+            AllObjectNamesFreq:
+        """
         return self.VariablesGrid.HighlightDuplicateObjectNames(AllObjectNamesFreq)
 
 
@@ -945,51 +1005,94 @@ class BacnetSlaveEditorPlug(ConfTreeNodeEditor):
         (_("Multi-State Input Objects"), "_create_MSI_ObjectEditor")]
 
     def _create_AV_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.AV_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["AV_Obj"])
         return self.AV_ObjectEditor
 
     def _create_AO_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.AO_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["AO_Obj"])
         return self.AO_ObjectEditor
 
     def _create_AI_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.AI_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["AI_Obj"])
         return self.AI_ObjectEditor
 
     def _create_BV_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.BV_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["BV_Obj"])
         return self.BV_ObjectEditor
 
     def _create_BO_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.BO_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["BO_Obj"])
         return self.BO_ObjectEditor
 
     def _create_BI_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.BI_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["BI_Obj"])
         return self.BI_ObjectEditor
 
     def _create_MSV_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.MSV_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["MSV_Obj"])
         return self.MSV_ObjectEditor
 
     def _create_MSO_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.MSO_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["MSO_Obj"])
         return self.MSO_ObjectEditor
 
     def _create_MSI_ObjectEditor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.MSI_ObjectEditor = ObjectEditor(
             parent, self, self.Controler, self.Controler.ObjTables["MSI_Obj"])
         return self.MSI_ObjectEditor
 
     def __init__(self, parent, controler, window, editable=True):
+        """
+        Args:
+            parent:
+            controler:
+            window:
+            editable:
+        """
         self.Editable = editable
         ConfTreeNodeEditor.__init__(self, parent, controler, window)
 
@@ -1000,6 +1103,10 @@ class BacnetSlaveEditorPlug(ConfTreeNodeEditor):
         return []
 
     def RefreshConfNodeMenu(self, confnode_menu):
+        """
+        Args:
+            confnode_menu:
+        """
         return
 
     def RefreshView(self):

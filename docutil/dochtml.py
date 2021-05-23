@@ -24,7 +24,9 @@
 
 
 from __future__ import absolute_import
+
 import subprocess
+
 import wx
 import wx.html
 
@@ -32,6 +34,13 @@ HtmlFrameOpened = []
 
 
 def OpenHtmlFrame(self, title, file, size):
+    """
+    Args:
+        self:
+        title:
+        file:
+        size:
+    """
     if title not in HtmlFrameOpened:
         HtmlFrameOpened.append(title)
         window = HtmlFrame(self, HtmlFrameOpened)
@@ -47,20 +56,37 @@ EVT_HTML_URL_CLICK = wx.NewIdRef()
 
 class HtmlWindowUrlClick(wx.PyEvent):
     def __init__(self, linkinfo):
+        """
+        Args:
+            linkinfo:
+        """
         wx.PyEvent.__init__(self)
         self.SetEventType(EVT_HTML_URL_CLICK)
         self.linkinfo = (linkinfo.GetHref(), linkinfo.GetTarget())
 
 
 class UrlClickHtmlWindow(wx.html.HtmlWindow):
-    """ HTML window that generates and OnLinkClicked event.
+    """HTML window that generates and OnLinkClicked event.
 
     Use this to avoid having to override HTMLWindow
     """
+
     def OnLinkClicked(self, linkinfo):
+        """
+        Args:
+            linkinfo:
+        """
         wx.PostEvent(self, HtmlWindowUrlClick(linkinfo))
 
     def Bind(self, event, handler, source=None, id=wx.ID_ANY, id2=wx.ID_ANY):
+        """
+        Args:
+            event:
+            handler:
+            source:
+            id:
+            id2:
+        """
         if event == HtmlWindowUrlClick:
             self.Connect(-1, -1, EVT_HTML_URL_CLICK, handler)
         else:
@@ -69,15 +95,25 @@ class UrlClickHtmlWindow(wx.html.HtmlWindow):
 
 class HtmlFrame(wx.Frame):
     def _init_ctrls(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.SetIcon(prnt.icon)
         self.Bind(wx.EVT_CLOSE, self.OnCloseFrame)
 
         self.HtmlContent = UrlClickHtmlWindow(id=ID_HTMLFRAMEHTMLCONTENT,
                                               name='HtmlContent', parent=self, pos=wx.Point(0, 0),
-                                              size=wx.Size(-1, -1), style=wx.html.HW_SCROLLBAR_AUTO | wx.html.HW_NO_SELECTION)
+                                              size=wx.Size(-1, -1),
+                                              style=wx.html.HW_SCROLLBAR_AUTO | wx.html.HW_NO_SELECTION)
         self.HtmlContent.Bind(HtmlWindowUrlClick, self.OnLinkClick)
 
     def __init__(self, parent, opened):
+        """
+        Args:
+            parent:
+            opened:
+        """
         wx.Frame.__init__(self, id=ID_HTMLFRAME, name='HtmlFrame',
                           parent=parent, pos=wx.Point(320, 231),
                           size=wx.Size(853, 616),
@@ -86,16 +122,32 @@ class HtmlFrame(wx.Frame):
         self.HtmlFrameOpened = opened
 
     def SetHtmlCode(self, htmlcode):
+        """
+        Args:
+            htmlcode:
+        """
         self.HtmlContent.SetPage(htmlcode)
 
     def SetHtmlPage(self, htmlpage):
+        """
+        Args:
+            htmlpage:
+        """
         self.HtmlContent.LoadPage(htmlpage)
 
     def OnCloseFrame(self, event):
+        """
+        Args:
+            event:
+        """
         self.HtmlFrameOpened.remove(self.GetTitle())
         event.Skip()
 
     def OnLinkClick(self, event):
+        """
+        Args:
+            event:
+        """
         url = event.linkinfo[0]
         try:
             if wx.Platform == '__WXMSW__':

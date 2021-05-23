@@ -28,6 +28,12 @@ from weakref import ref
 
 class POULibrary(object):
     def __init__(self, CTR, LibName, TypeStack):
+        """
+        Args:
+            CTR:
+            LibName:
+            TypeStack:
+        """
         from .PLCControler import PLCControler
         self.CTR = ref(CTR)
         self.LibName = LibName
@@ -56,11 +62,23 @@ class POULibrary(object):
 
     def Generate_C(self, buildpath, varlist, IECCFLAGS):
         # Pure python or IEC libs doesn't produce C code
+        """
+        Args:
+            buildpath:
+            varlist:
+            IECCFLAGS:
+        """
         return ((""), [], False), ""
 
 
 def SimplePOULibraryFactory(path):
+    """
+    Args:
+        path:
+    """
+
     class SimplePOULibrary(POULibrary):
         def GetLibraryPath(self):
             return path
+
     return SimplePOULibrary

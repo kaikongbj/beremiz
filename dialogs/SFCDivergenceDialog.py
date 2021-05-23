@@ -38,18 +38,21 @@ from ..graphics.SFC_Objects import SFC_Divergence
 
 
 class SFCDivergenceDialog(BlockPreviewDialog):
-    """
-    Class that implements a dialog for defining parameters for creating a new
+    """Class that implements a dialog for defining parameters for creating a new
     divergence graphic element
     """
 
     def __init__(self, parent, controller, tagname, poss_div_types=None):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
-        @param poss_div_types: Types of divergence that will be available in the dialog window
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited @param poss_div_types: Types of divergence
+        that will be available in the dialog window
+
+        Args:
+            parent:
+            controller:
+            tagname:
+            poss_div_types:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=_('Create a new divergence or convergence'))
@@ -113,17 +116,14 @@ class SFCDivergenceDialog(BlockPreviewDialog):
         self.TypeRadioButtons[focusbtn].SetFocus()
 
     def GetMinElementSize(self):
-        """
-        Get minimal graphic element size
-        @return: Tuple containing minimal size (width, height) or None if no
-        element defined
+        """Get minimal graphic element size @return: Tuple containing minimal
+        size (width, height) or None if no element defined
         """
         return self.Element.GetMinSize(True)
 
     def GetDivergenceType(self):
-        """
-        Return type selected for SFC divergence
-        @return: Type selected (None if not found)
+        """Return type selected for SFC divergence @return: Type selected (None
+        if not found)
         """
         # Go through radio buttons and return type associated to the one that
         # is selected
@@ -133,33 +133,35 @@ class SFCDivergenceDialog(BlockPreviewDialog):
         return None
 
     def GetValues(self):
-        """
-        Set default SFC divergence parameters
-        @param values: Divergence parameters values
+        """Set default SFC divergence parameters @param values: Divergence
+        parameters values
         """
         return {"type": self.GetDivergenceType(),
                 "number": self.Sequences.GetValue()}
 
     def OnTypeChanged(self, event):
-        """
-        Called when SFC divergence type changed
-        @param event: wx.RadioButtonEvent
+        """Called when SFC divergence type changed @param event:
+        wx.RadioButtonEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnSequencesChanged(self, event):
-        """
-        Called when SFC divergence number of sequences changed
-        @param event: wx.SpinEvent
+        """Called when SFC divergence number of sequences changed @param event:
+        wx.SpinEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
         # Set graphic element displayed, creating a SFC divergence
         self.Element = SFC_Divergence(self.Preview,

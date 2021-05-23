@@ -41,6 +41,12 @@ DIMENSION_MODEL = re.compile(r"([0-9]+)\.\.([0-9]+)$")
 class ArrayTypeDialog(wx.Dialog):
 
     def __init__(self, parent, datatypes, infos):
+        """
+        Args:
+            parent:
+            datatypes:
+            infos:
+        """
         wx.Dialog.__init__(self, parent, title=_('Edit array type properties'))
 
         main_sizer = wx.FlexGridSizer(cols=1, hgap=0, rows=3, vgap=10)
@@ -115,10 +121,18 @@ class ArrayTypeDialog(wx.Dialog):
         return dimensions_list
 
     def OnDimensionsChanged(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.GetDimensions)
         event.Skip()
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         if self.GetDimensions() is not None:
             self.EndModal(wx.ID_OK)
 

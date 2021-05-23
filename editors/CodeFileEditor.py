@@ -51,6 +51,11 @@ EDGE_COLUMN = 80
 
 
 def GetSectionsText(controler, sections_headers):
+    """
+    Args:
+        controler:
+        sections_headers:
+    """
     parts = controler.GetTextParts()
     text = ""
     for section in controler.SECTIONS_NAMES:
@@ -71,6 +76,12 @@ class CodeEditor(CustomStyledTextCtrl):
     COMMENT_HEADER = ""
 
     def __init__(self, parent, window, controler):
+        """
+        Args:
+            parent:
+            window:
+            controler:
+        """
         CustomStyledTextCtrl.__init__(self, parent, -1, wx.DefaultPosition,
                                       wx.Size(-1, 300), 0)
 
@@ -186,6 +197,10 @@ class CodeEditor(CustomStyledTextCtrl):
         self.CurrentFindHighlight = None
 
     def OnModification(self, event):
+        """
+        Args:
+            event:
+        """
         if not self.DisableEvents:
             mod_type = event.GetModificationType()
             if not (mod_type & wx.stc.STC_PERFORMED_UNDO or mod_type & wx.stc.STC_PERFORMED_REDO):
@@ -209,6 +224,10 @@ class CodeEditor(CustomStyledTextCtrl):
         event.Skip()
 
     def OnDoDrop(self, event):
+        """
+        Args:
+            event:
+        """
         try:
             values = eval(event.GetDragText())
         except Exception:
@@ -253,6 +272,10 @@ class CodeEditor(CustomStyledTextCtrl):
             lambda section: self.SectionsComments[section]["comment"])
 
     def RefreshView(self, scroll_to_highlight=False):
+        """
+        Args:
+            scroll_to_highlight:
+        """
         self.ResetBuffer()
         self.DisableEvents = True
         old_cursor_pos = self.GetCurrentPos()
@@ -311,6 +334,10 @@ class CodeEditor(CustomStyledTextCtrl):
         self.ResetSearchResults()
 
     def OnKeyPressed(self, event):
+        """
+        Args:
+            event:
+        """
         if self.CallTipActive():
             self.CallTipCancel()
         key = event.GetKeyCode()
@@ -355,11 +382,19 @@ class CodeEditor(CustomStyledTextCtrl):
             event.Skip()
 
     def OnKillFocus(self, event):
+        """
+        Args:
+            event:
+        """
         self.AutoCompCancel()
         event.Skip()
 
     def OnUpdateUI(self, event):
         # check for matching braces
+        """
+        Args:
+            event:
+        """
         braceAtCaret = -1
         braceOpposite = -1
         charBefore = None
@@ -395,6 +430,10 @@ class CodeEditor(CustomStyledTextCtrl):
 
     def OnMarginClick(self, event):
         # fold and unfold as needed
+        """
+        Args:
+            event:
+        """
         if event.GetMargin() == 2:
             if event.GetShift() and event.GetControl():
                 self.FoldAll()
@@ -447,6 +486,14 @@ class CodeEditor(CustomStyledTextCtrl):
             lineNum = lineNum + 1
 
     def Expand(self, line, doExpand, force=False, visLevels=0, level=-1):
+        """
+        Args:
+            line:
+            doExpand:
+            force:
+            visLevels:
+            level:
+        """
         lastChild = self.GetLastChild(line, level)
         line = line + 1
 
@@ -503,6 +550,11 @@ class CodeEditor(CustomStyledTextCtrl):
         self.RefreshBuffer()
 
     def Find(self, direction, search_params):
+        """
+        Args:
+            direction:
+            search_params:
+        """
         if self.SearchParams != search_params:
             self.ClearHighlights(SEARCH_RESULT_HIGHLIGHT)
 
@@ -554,10 +606,18 @@ class CodeEditor(CustomStyledTextCtrl):
     # -------------------------------------------------------------------------------
 
     def OnRefreshHighlightsTimer(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshView(True)
         event.Skip()
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if highlight_type is None:
             self.Highlights = []
         else:
@@ -568,6 +628,12 @@ class CodeEditor(CustomStyledTextCtrl):
         self.RefreshView()
 
     def AddHighlight(self, start, end, highlight_type):
+        """
+        Args:
+            start:
+            end:
+            highlight_type:
+        """
         highlight_type = HIGHLIGHT_TYPES.get(highlight_type, None)
         if highlight_type is not None:
             self.Highlights.append((start, end, highlight_type))
@@ -576,6 +642,12 @@ class CodeEditor(CustomStyledTextCtrl):
             self.RefreshView()
 
     def RemoveHighlight(self, start, end, highlight_type):
+        """
+        Args:
+            start:
+            end:
+            highlight_type:
+        """
         highlight_type = HIGHLIGHT_TYPES.get(highlight_type, None)
         if highlight_type is not None and \
                 (start, end, highlight_type) in self.Highlights:
@@ -604,11 +676,23 @@ class CodeEditor(CustomStyledTextCtrl):
 
 class AllGridCellEditor(wx.grid.GridCellTextEditor):
     def __init__(self, table, row, col):
+        """
+        Args:
+            table:
+            row:
+            col:
+        """
         wx.grid.GridCellTextEditor.__init__(self)
 
 
 class ClassGridCellEditor(wx.grid.GridCellChoiceEditor):
     def __init__(self, table, row, col):
+        """
+        Args:
+            table:
+            row:
+            col:
+        """
         wx.grid.GridCellChoiceEditor.__init__(self)
         self.SetParameters("input,memory,output")
 
@@ -620,6 +704,11 @@ class VariablesTable(CustomTable):
         [('Class', ClassGridCellEditor), ('Type', None)])
 
     def __init__(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         my_columns = kwargs.pop("additional_columns")
         super(VariablesTable, self).__init__(*args, **kwargs)
         self.columnTypes = dict(self.__defaultColumnType)
@@ -629,6 +718,11 @@ class VariablesTable(CustomTable):
                     self.columnTypes[key] = my_columns[key]
 
     def GetValue(self, row, col):
+        """
+        Args:
+            row:
+            col:
+        """
         if row < self.GetNumberRows():
             if col == 0:
                 return row + 1
@@ -636,11 +730,14 @@ class VariablesTable(CustomTable):
                 return str(self.data[row].get(self.GetColLabelValue(col, False), ""))
 
     def _updateColAttrs(self, grid, row=None):
-        """
-        wxGrid -> update the column attributes to add the
-        appropriate renderer given the column name.
+        """wxGrid -> update the column attributes to add the appropriate
+        renderer given the column name.
 
         Otherwise default to the default renderer.
+
+        Args:
+            grid:
+            row:
         """
 
         for row in range(self.GetNumberRows()):
@@ -666,6 +763,13 @@ class VariablesTable(CustomTable):
 class VariablesEditor(wx.Panel):
 
     def __init__(self, parent, window, controler, additional_columns=None):
+        """
+        Args:
+            parent:
+            window:
+            controler:
+            additional_columns:
+        """
         wx.Panel.__init__(self, parent, style=wx.TAB_TRAVERSAL)
 
         main_sizer = wx.FlexGridSizer(cols=2, hgap=0, rows=1, vgap=4)
@@ -786,11 +890,19 @@ class VariablesEditor(wx.Panel):
         return self.ParentWindow.GetBestSize()
 
     def ShowErrorMessage(self, message):
+        """
+        Args:
+            message:
+        """
         dialog = wx.MessageDialog(self, message, _("Error"), wx.OK | wx.ICON_ERROR)
         dialog.ShowModal()
         dialog.Destroy()
 
     def OnVariablesGridCellChange(self, event):
+        """
+        Args:
+            event:
+        """
         row, col = event.GetRow(), event.GetCol()
         colname = self.Table.GetColLabelValue(col, False)
         value = self.Table.GetValue(row, col)
@@ -819,6 +931,10 @@ class VariablesEditor(wx.Panel):
             event.Skip()
 
     def OnVariablesGridEditorShown(self, event):
+        """
+        Args:
+            event:
+        """
         row, col = event.GetRow(), event.GetCol()
         if self.Table.GetColLabelValue(col, False) == "Type":
             type_menu = wx.Menu(title='')
@@ -843,6 +959,11 @@ class VariablesEditor(wx.Panel):
             event.Skip()
 
     def GetVariableTypeFunction(self, base_type):
+        """
+        Args:
+            base_type:
+        """
+
         def VariableTypeFunction(event):
             row = self.VariablesGrid.GetGridCursorRow()
             self.Table.SetValueByName(row, "Type", base_type)
@@ -854,6 +975,10 @@ class VariablesEditor(wx.Panel):
         return VariableTypeFunction
 
     def OnVariablesGridCellLeftClick(self, event):
+        """
+        Args:
+            event:
+        """
         if event.GetCol() == 0:
             row = event.GetRow()
             data_type = self.Table.GetValueByName(row, "Type")
@@ -867,6 +992,11 @@ class VariablesEditor(wx.Panel):
         event.Skip()
 
     def AddVariableHighlight(self, infos, highlight_type):
+        """
+        Args:
+            infos:
+            highlight_type:
+        """
         self.Table.AddHighlight(infos, highlight_type)
         cell_visible = infos[0]
         colnames = [colname.lower() for colname in self.Table.colnames]
@@ -874,10 +1004,19 @@ class VariablesEditor(wx.Panel):
         self.Table.ResetView(self.VariablesGrid)
 
     def RemoveVariableHighlight(self, infos, highlight_type):
+        """
+        Args:
+            infos:
+            highlight_type:
+        """
         self.Table.RemoveHighlight(infos, highlight_type)
         self.Table.ResetView(self.VariablesGrid)
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         self.Table.ClearHighlights(highlight_type)
         self.Table.ResetView(self.VariablesGrid)
 
@@ -893,6 +1032,10 @@ class CodeFileEditor(ConfTreeNodeEditor):
     COLUMNS_TYPE = None
 
     def _create_CodePanel(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.CodeEditorPanel = wx.SplitterWindow(prnt)
         self.CodeEditorPanel.SetMinimumPaneSize(1)
 
@@ -913,6 +1056,12 @@ class CodeFileEditor(ConfTreeNodeEditor):
         return self.CodeEditorPanel
 
     def __init__(self, parent, controler, window):
+        """
+        Args:
+            parent:
+            controler:
+            window:
+        """
         ConfTreeNodeEditor.__init__(self, parent, controler, window)
 
         wx.CallAfter(self.CodeEditorPanel.SetSashPosition, 150)
@@ -935,21 +1084,44 @@ class CodeFileEditor(ConfTreeNodeEditor):
         self.CodeEditor.RefreshView()
 
     def Find(self, direction, search_params):
+        """
+        Args:
+            direction:
+            search_params:
+        """
         self.CodeEditor.Find(direction, search_params)
 
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if self.VariablesPanel is not None and infos[0] == "var_inout":
             self.VariablesPanel.AddVariableHighlight(infos[1:], highlight_type)
         else:
             self.CodeEditor.AddHighlight(start, end, highlight_type)
 
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if self.VariablesPanel is not None and infos[0] == "var_inout":
             self.VariablesPanel.RemoveVariableHighlight(infos[1:], highlight_type)
         else:
             self.CodeEditor.RemoveHighlight(start, end, highlight_type)
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if self.VariablesPanel is not None:
             self.VariablesPanel.ClearHighlights(highlight_type)
         else:

@@ -43,40 +43,35 @@ includes_re = re.compile(r'\s*#include\s*["<]([^">]*)[">].*')
 
 
 class toolchain_gcc(object):
-    """
-    This abstract class contains GCC specific code.
-    It cannot be used as this and should be inherited in a target specific
-    class such as target_linux or target_win32
+    """This abstract class contains GCC specific code. It cannot be used as this
+    and should be inherited in a target specific class such as target_linux or
+    target_win32
     """
 
     def __init__(self, CTRInstance):
+        """
+        Args:
+            CTRInstance:
+        """
         self.CTRInstance = CTRInstance
         self.buildpath = None
         self.SetBuildPath(self.CTRInstance._getBuildPath())
 
     def getBuilderCFLAGS(self):
-        """
-        Returns list of builder specific CFLAGS
-        """
+        """Returns list of builder specific CFLAGS"""
         return [self.CTRInstance.GetTarget().getcontent().getCFLAGS()]
 
     def getBuilderLDFLAGS(self):
-        """
-        Returns list of builder specific LDFLAGS
-        """
+        """Returns list of builder specific LDFLAGS"""
         return self.CTRInstance.LDFLAGS + \
                [self.CTRInstance.GetTarget().getcontent().getLDFLAGS()]
 
     def getCompiler(self):
-        """
-        Returns compiler
-        """
+        """Returns compiler"""
         return self.CTRInstance.GetTarget().getcontent().getCompiler()
 
     def getLinker(self):
-        """
-        Returns linker
-        """
+        """Returns linker"""
         return self.CTRInstance.GetTarget().getcontent().getLinker()
 
     def GetBinaryPath(self):
@@ -102,6 +97,10 @@ class toolchain_gcc(object):
                 return None
 
     def SetBuildPath(self, buildpath):
+        """
+        Args:
+            buildpath:
+        """
         if self.buildpath != buildpath:
             self.buildpath = buildpath
             self.bin = self.CTRInstance.GetProjectName() + self.extension
@@ -110,6 +109,11 @@ class toolchain_gcc(object):
             self.srcmd5 = {}
 
     def append_cfile_deps(self, src, deps):
+        """
+        Args:
+            src:
+            deps:
+        """
         for l in src.splitlines():
             res = includes_re.match(l)
             if res is not None:
@@ -119,6 +123,10 @@ class toolchain_gcc(object):
 
     def concat_deps(self, bn):
         # read source
+        """
+        Args:
+            bn:
+        """
         src = open(os.path.join(self.buildpath, bn), "r").read()
         # update direct dependencies
         deps = []
@@ -129,6 +137,10 @@ class toolchain_gcc(object):
 
     def check_and_update_hash_and_deps(self, bn):
         # Get latest computed hash and deps
+        """
+        Args:
+            bn:
+        """
         oldhash, deps = self.srcmd5.get(bn, (None, []))
         # read source
         src = open(os.path.join(self.buildpath, bn)).read()

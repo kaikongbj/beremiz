@@ -34,12 +34,20 @@ class EditorPanel(wx.SplitterWindow):
     VARIABLE_PANEL_TYPE = None
 
     def _init_Editor(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.Editor = None
 
     def _init_MenuItems(self):
         self.MenuItems = []
 
     def _init_ctrls(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.SetMinimumPaneSize(1)
 
         self._init_MenuItems()
@@ -60,6 +68,14 @@ class EditorPanel(wx.SplitterWindow):
             self.Initialize(self.Editor)
 
     def __init__(self, parent, tagname, window, controler, debug=False):
+        """
+        Args:
+            parent:
+            tagname:
+            window:
+            controler:
+            debug:
+        """
         wx.SplitterWindow.__init__(self, parent,
                                    style=wx.SUNKEN_BORDER | wx.SP_3D)
 
@@ -73,16 +89,28 @@ class EditorPanel(wx.SplitterWindow):
         self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
 
     def onEVT_MOUSE_CAPTURE_LOST(self, event):
+        """
+        Args:
+            event:
+        """
         if self.Editor.HasCapture():
             self.Editor.ReleaseMouse()
         # event.Skip()
 
     def onClose(self, event):
+        """
+        Args:
+            event:
+        """
         if self.VariableEditor is not None:
             self.VariableEditor.Save()
         event.Skip()
 
     def SetTagName(self, tagname):
+        """
+        Args:
+            tagname:
+        """
         self.TagName = tagname
         if self.VARIABLE_PANEL_TYPE is not None:
             self.VariableEditor.SetTagName(tagname)
@@ -100,15 +128,27 @@ class EditorPanel(wx.SplitterWindow):
         return self.Icon
 
     def SetIcon(self, icon):
+        """
+        Args:
+            icon:
+        """
         self.Icon = icon
 
     def IsViewing(self, tagname):
+        """
+        Args:
+            tagname:
+        """
         return self.GetTagName() == tagname
 
     def IsDebugging(self):
         return self.Debug
 
     def SetMode(self, mode):
+        """
+        Args:
+            mode:
+        """
         pass
 
     def ResetBuffer(self):
@@ -143,16 +183,30 @@ class EditorPanel(wx.SplitterWindow):
             self.RefreshView()
 
     def Find(self, direction, search_params):
+        """
+        Args:
+            direction:
+            search_params:
+        """
         pass
 
     def HasNoModel(self):
         return False
 
     def RefreshView(self, variablepanel=True, reload=False):
+        """
+        Args:
+            variablepanel:
+            reload:
+        """
         if variablepanel:
             self.RefreshVariablePanel(reload)
 
     def RefreshVariablePanel(self, reload=False):
+        """
+        Args:
+            reload:
+        """
         if self.VariableEditor is not None:
             self.VariableEditor.RefreshView(reload)
 
@@ -160,24 +214,54 @@ class EditorPanel(wx.SplitterWindow):
         return self.MenuItems
 
     def RefreshConfNodeMenu(self, confnode_menu):
+        """
+        Args:
+            confnode_menu:
+        """
         pass
 
     def _Refresh(self, *args):
+        """
+        Args:
+            *args:
+        """
         self.ParentWindow._Refresh(*args)
 
     def RefreshScaling(self, refresh=True):
+        """
+        Args:
+            refresh:
+        """
         pass
 
     def AddHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if self.VariableEditor is not None and infos[0] in ["var_local", "var_input", "var_output",
                                                             "var_inout"] and self.VariableEditor.showVarList:
             self.VariableEditor.AddVariableHighlight(infos[1:], highlight_type)
 
     def RemoveHighlight(self, infos, start, end, highlight_type):
+        """
+        Args:
+            infos:
+            start:
+            end:
+            highlight_type:
+        """
         if self.VariableEditor is not None and infos[0] in ["var_local", "var_input", "var_output",
                                                             "var_inout"] and self.VariableEditor.showVarList:
             self.VariableEditor.RemoveVariableHighlight(infos[1:], highlight_type)
 
     def ClearHighlights(self, highlight_type=None):
+        """
+        Args:
+            highlight_type:
+        """
         if self.VariableEditor is not None:
             self.VariableEditor.ClearHighlights(highlight_type)

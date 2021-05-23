@@ -77,10 +77,24 @@ class SFC_Viewer(Viewer):
     }
 
     def __init__(self, parent, tagname, window, controler, debug=False, instancepath=""):
+        """
+        Args:
+            parent:
+            tagname:
+            window:
+            controler:
+            debug:
+            instancepath:
+        """
         Viewer.__init__(self, parent, tagname, window, controler, debug, instancepath)
         self.CurrentLanguage = "SFC"
 
     def ConnectConnectors(self, start, end):
+        """
+        Args:
+            start:
+            end:
+        """
         startpoint = [start.GetPosition(False), start.GetDirection()]
         endpoint = [end.GetPosition(False), end.GetDirection()]
         wire = Wire(self, startpoint, endpoint)
@@ -92,6 +106,11 @@ class SFC_Viewer(Viewer):
         return wire
 
     def CreateTransition(self, connector, next=None):
+        """
+        Args:
+            connector:
+            next:
+        """
         previous = connector.GetParentBlock()
         id = self.GetNewIdRef()
         transition = SFC_Transition(self, "reference", "", 0, id)
@@ -120,6 +139,10 @@ class SFC_Viewer(Viewer):
         return transition
 
     def RemoveTransition(self, transition):
+        """
+        Args:
+            transition:
+        """
         connectors = transition.GetConnectors()
         input_wires = connectors["input"].GetWires()
         if len(input_wires) != 1:
@@ -142,6 +165,12 @@ class SFC_Viewer(Viewer):
         return wire
 
     def CreateStep(self, name, connector, next=None):
+        """
+        Args:
+            name:
+            connector:
+            next:
+        """
         previous = connector.GetParentBlock()
         id = self.GetNewIdRef()
         step = SFC_Step(self, name, False, id)
@@ -174,6 +203,10 @@ class SFC_Viewer(Viewer):
         return step
 
     def RemoveStep(self, step):
+        """
+        Args:
+            step:
+        """
         connectors = step.GetConnectors()
         if connectors["input"]:
             input_wires = connectors["input"].GetWires()
@@ -212,6 +245,10 @@ class SFC_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def OnViewerLeftDown(self, event):
+        """
+        Args:
+            event:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerLeftDown(self, event)
         elif self.Mode == MODE_SELECTION:
@@ -253,6 +290,10 @@ class SFC_Viewer(Viewer):
         event.Skip()
 
     def OnViewerLeftUp(self, event):
+        """
+        Args:
+            event:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerLeftUp(self, event)
         elif self.rubberBand.IsShown():
@@ -291,6 +332,10 @@ class SFC_Viewer(Viewer):
         event.Skip()
 
     def OnViewerRightUp(self, event):
+        """
+        Args:
+            event:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerRightUp(self, event)
         else:
@@ -309,6 +354,10 @@ class SFC_Viewer(Viewer):
         event.Skip()
 
     def OnViewerLeftDClick(self, event):
+        """
+        Args:
+            event:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerLeftDClick(self, event)
         elif self.Mode == MODE_SELECTION and self.SelectedElement:
@@ -317,6 +366,10 @@ class SFC_Viewer(Viewer):
         event.Skip()
 
     def OnViewerMotion(self, event):
+        """
+        Args:
+            event:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerMotion(self, event)
         else:
@@ -341,6 +394,10 @@ class SFC_Viewer(Viewer):
         event.Skip()
 
     def GetBlockName(self, block):
+        """
+        Args:
+            block:
+        """
         blockName = block.__class__.__name__
         if blockName == "SFC_Divergence":
             blockName = block.Type
@@ -348,8 +405,14 @@ class SFC_Viewer(Viewer):
 
     # This method check the IEC 61131-3 compatibility between two SFC blocks
     def BlockCompatibility(self, startblock=None, endblock=None, direction=None):
+        """
+        Args:
+            startblock:
+            endblock:
+            direction:
+        """
         if startblock is not None and endblock is not None and \
-           (isinstance(startblock, SFC_Objects) or isinstance(endblock, SFC_Objects)):
+                (isinstance(startblock, SFC_Objects) or isinstance(endblock, SFC_Objects)):
             # Full "SFC_StandardRules" table would be symmetrical and
             # to avoid duplicate records and minimize the table only upper part is defined.
             if direction == SOUTH or direction == EAST:
@@ -367,6 +430,10 @@ class SFC_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def OnChar(self, event):
+        """
+        Args:
+            event:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnChar(self, event)
         else:
@@ -436,7 +503,12 @@ class SFC_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def AddInitialStep(self, pos):
-        dialog = SFCStepNameDialog(self.ParentWindow, _("Please enter step name"), _("Add a new initial step"), "", wx.OK | wx.CANCEL)
+        """
+        Args:
+            pos:
+        """
+        dialog = SFCStepNameDialog(self.ParentWindow, _("Please enter step name"), _("Add a new initial step"), "",
+                                   wx.OK | wx.CANCEL)
         dialog.SetPouNames(self.Controler.GetProjectPouNames(self.Debug))
         dialog.SetVariables(self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug))
         dialog.SetStepNames([block.GetName() for block in self.Blocks if isinstance(block, SFC_Step)])
@@ -737,6 +809,10 @@ class SFC_Viewer(Viewer):
             dialog.Destroy()
 
     def AddDivergenceBranch(self, divergence):
+        """
+        Args:
+            divergence:
+        """
         if isinstance(divergence, SFC_Divergence):
             if self.GetDrawingMode() == FREEDRAWING_MODE:
                 divergence.AddBranch()
@@ -758,6 +834,10 @@ class SFC_Viewer(Viewer):
             self.Refresh(False)
 
     def RemoveDivergenceBranch(self, divergence):
+        """
+        Args:
+            divergence:
+        """
         if isinstance(divergence, SFC_Divergence):
             if self.GetDrawingMode() == FREEDRAWING_MODE:
                 divergence.RemoveHandledBranch()
@@ -801,13 +881,19 @@ class SFC_Viewer(Viewer):
             dialog.Destroy()
 
     def EditStepContent(self, step):
+        """
+        Args:
+            step:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.EditStepContent(self, step)
         else:
-            dialog = SFCStepNameDialog(self.ParentWindow, _("Edit step name"), _("Please enter step name"), step.GetName(), wx.OK | wx.CANCEL)
+            dialog = SFCStepNameDialog(self.ParentWindow, _("Edit step name"), _("Please enter step name"),
+                                       step.GetName(), wx.OK | wx.CANCEL)
             dialog.SetPouNames(self.Controler.GetProjectPouNames(self.Debug))
             dialog.SetVariables(self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug))
-            dialog.SetStepNames([block.GetName() for block in self.Blocks if isinstance(block, SFC_Step) and block.GetName() != step.GetName()])
+            dialog.SetStepNames([block.GetName() for block in self.Blocks if
+                                 isinstance(block, SFC_Step) and block.GetName() != step.GetName()])
             if dialog.ShowModal() == wx.ID_OK:
                 value = dialog.GetValue()
                 step.SetName(value)
@@ -825,6 +911,10 @@ class SFC_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def DeleteStep(self, step):
+        """
+        Args:
+            step:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteStep(self, step)
         else:
@@ -894,6 +984,10 @@ class SFC_Viewer(Viewer):
                                 self.RefreshDivergenceModel(previous_block)
 
     def DeleteTransition(self, transition):
+        """
+        Args:
+            transition:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteTransition(self, transition)
         else:
@@ -901,7 +995,9 @@ class SFC_Viewer(Viewer):
             previous_block = previous.GetParentBlock()
             next = transition.GetNextConnector()
             next_block = next.GetParentBlock()
-            if isinstance(previous_block, SFC_Divergence) and previous_block.GetType() == SELECTION_DIVERGENCE and isinstance(next_block, SFC_Divergence) and next_block.GetType() == SELECTION_CONVERGENCE:
+            if isinstance(previous_block,
+                          SFC_Divergence) and previous_block.GetType() == SELECTION_DIVERGENCE and isinstance(
+                    next_block, SFC_Divergence) and next_block.GetType() == SELECTION_CONVERGENCE:
                 wires = previous.GetWires()
                 if len(wires) != 1:
                     return
@@ -929,6 +1025,10 @@ class SFC_Viewer(Viewer):
                     self.RefreshDivergenceModel(next_block)
 
     def DeleteDivergence(self, divergence):
+        """
+        Args:
+            divergence:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteDivergence(self, divergence)
         else:
@@ -1024,6 +1124,10 @@ class SFC_Viewer(Viewer):
                 previous_block.RefreshOutputModel(True)
 
     def DeleteJump(self, jump):
+        """
+        Args:
+            jump:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteJump(self, jump)
         else:
@@ -1059,6 +1163,10 @@ class SFC_Viewer(Viewer):
                         previous_block.RefreshModel()
 
     def DeleteActionBlock(self, actionblock):
+        """
+        Args:
+            actionblock:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteActionBlock(self, actionblock)
         else:
@@ -1079,6 +1187,10 @@ class SFC_Viewer(Viewer):
             step.RefreshOutputModel(True)
 
     def DeleteWire(self, wire):
+        """
+        Args:
+            wire:
+        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteWire(self, wire)
 
@@ -1087,6 +1199,10 @@ class SFC_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def RefreshBlockModel(self, block):
+        """
+        Args:
+            block:
+        """
         blockid = block.GetId()
         infos = {}
         infos["type"] = block.GetType()

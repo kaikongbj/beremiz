@@ -51,6 +51,10 @@ class WxGladeHMI(PythonFileCTNMixin):
         return os.path.dirname(__file__)
 
     def _getWXGLADEpath(self, project_path=None):
+        """
+        Args:
+            project_path:
+        """
         if project_path is None:
             project_path = self.CTNPath()
         # define name for wxGlade gui file
@@ -74,6 +78,11 @@ class WxGladeHMI(PythonFileCTNMixin):
         return path
 
     def launch_wxglade(self, options, wait=False):
+        """
+        Args:
+            options:
+            wait:
+        """
         path = self.GetWxGladePath()
         if not path:
             raise Exception("Need wxglade Package!")
@@ -85,6 +94,10 @@ class WxGladeHMI(PythonFileCTNMixin):
                   ["\"%s\"" % sys.executable] + [glade] + options)
 
     def OnCTNSave(self, from_project_path=None):
+        """
+        Args:
+            from_project_path:
+        """
         if from_project_path is not None:
             shutil.copyfile(self._getWXGLADEpath(from_project_path),
                             self._getWXGLADEpath())
@@ -93,6 +106,11 @@ class WxGladeHMI(PythonFileCTNMixin):
     def CTNGenerate_C(self, buildpath, locations):
 
         # list containing description of all objects declared in wxglade
+        """
+        Args:
+            buildpath:
+            locations:
+        """
         hmi_objects = []
         # list containing only description of the main frame object
         main_frames = []

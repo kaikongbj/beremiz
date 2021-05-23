@@ -49,14 +49,17 @@ except ImportError as e:
 
 
 class PYROPSKAdapter(PYROAdapter):
-    """
-    This is essentialy the same as in Pyro/protocol.py
-    only raw_sock wrapping into sock through sslpsk.wrap_socket was added
-    Pyro unfortunately doesn't allow cleaner customization
+    """This is essentialy the same as in Pyro/protocol.py only raw_sock wrapping
+    into sock through sslpsk.wrap_socket was added Pyro unfortunately doesn't
+    allow cleaner customization
     """
 
     def bindToURI(self, URI):
-        with self.lock:   # only 1 thread at a time can bind the URI
+        """
+        Args:
+            URI:
+        """
+        with self.lock:  # only 1 thread at a time can bind the URI
             try:
                 self.URI = URI
 
@@ -101,6 +104,10 @@ _getProtocolAdapter = Pyro.protocol.getProtocolAdapter
 
 
 def getProtocolAdapter(protocol):
+    """
+    Args:
+        protocol:
+    """
     if protocol in ('PYROPSK', 'PYROLOCPSK'):
         return PYROPSKAdapter()
     return _getProtocolAdapter(protocol)
@@ -110,6 +117,10 @@ _processStringURI = Pyro.core.processStringURI
 
 
 def processStringURI(URI):
+    """
+    Args:
+        URI:
+    """
     x = re.match(r'(?P<protocol>PYROLOCPSK)://(?P<hostname>[^\s:]+):?(?P<port>\d+)?/(?P<name>\S*)', URI)
     if x:
         protocol = x.group('protocol')
@@ -125,12 +136,11 @@ def processStringURI(URI):
 
 
 def setupPSKAdapter():
-    """
-    Add PyroAdapter to the list of available in
-    Pyro adapters and handle new supported protocols
+    """Add PyroAdapter to the list of available in Pyro adapters and handle new
+    supported protocols
 
-    This function should be called after
-    reimport of Pyro module to enable PYROS:// again.
+    This function should be called after reimport of Pyro module to enable
+    PYROS:// again.
     """
     if sslpsk is not None:
         Pyro.protocol.getProtocolAdapter = getProtocolAdapter

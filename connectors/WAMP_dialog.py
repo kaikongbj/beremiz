@@ -18,12 +18,21 @@ model = [('host', _("Host:")),
 
 class WAMP_dialog(SchemeEditor):
     def __init__(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         self.model = model
         self.EnableIDSelector = True
         SchemeEditor.__init__(self, *args, **kwargs)
 
     # pylint: disable=unused-variable
     def SetLoc(self, loc):
+        """
+        Args:
+            loc:
+        """
         hostportpath, realm, ID = list(islice(chain(loc.split("#"), repeat("")), 3))
         hostport, path = list(islice(chain(hostportpath.split("/"), repeat("")), 2))
         host, port = list(islice(chain(hostport.split(":"), repeat("")), 2))

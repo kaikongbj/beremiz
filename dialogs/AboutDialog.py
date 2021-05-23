@@ -39,12 +39,16 @@ from mywork.qtbase.configini import configini
 
 
 class AboutDialog(wx.Dialog):
-    """
-    A replacement About Dialog for Windows, as it uses a generic frame that
+    """A replacement About Dialog for Windows, as it uses a generic frame that
     well...sucks.
     """
 
     def __init__(self, parent, info):
+        """
+        Args:
+            parent:
+            info:
+        """
         title = _("About") + " " + info.Name
         wx.Dialog.__init__(self, parent, title=title)
         self.info = info
@@ -116,20 +120,41 @@ class AboutDialog(wx.Dialog):
         close.Bind(wx.EVT_BUTTON, lambda evt: self.Destroy())
 
     def on_channel_stable(self, event):
+        """
+        Args:
+            event:
+        """
         configini().put('Version', "updateChannel", "stable")
 
     def on_channel_beta(self, event):
+        """
+        Args:
+            event:
+        """
         configini().put('Version', "updateChannel", "beta")
 
     def on_license(self, event):
+        """
+        Args:
+            event:
+        """
         LicenseDialog(self, self.info)
 
     def on_credits(self, event):
+        """
+        Args:
+            event:
+        """
         CreditsDialog(self, self.info)
 
 
 class CreditsDialog(wx.Dialog):
     def __init__(self, parent, info):
+        """
+        Args:
+            parent:
+            info:
+        """
         wx.Dialog.__init__(self, parent, title=_("Credits"), size=(475, 320),
                            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 
@@ -167,6 +192,11 @@ class CreditsDialog(wx.Dialog):
 
 class LicenseDialog(wx.Dialog):
     def __init__(self, parent, info):
+        """
+        Args:
+            parent:
+            info:
+        """
         wx.Dialog.__init__(self, parent, title=_("License"), size=(500, 400),
                            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 
@@ -195,4 +225,9 @@ class LicenseDialog(wx.Dialog):
 
 
 def ShowAboutDialog(parent, info):
+    """
+    Args:
+        parent:
+        info:
+    """
     AboutDialog(parent, info)

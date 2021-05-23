@@ -15,6 +15,10 @@ class _VariableInfos(object):
                  "Edit", "Documentation", "Type", "Tree", "Number"]
 
     def __init__(self, *args):
+        """
+        Args:
+            *args:
+        """
         for attr, value in list(zip(self.__slots__, args)):
             setattr(self, attr, value if value is not None else "")
 
@@ -23,15 +27,24 @@ class _VariableInfos(object):
 
 
 class VariablesInfosFactory(object):
-    """ Helpers object for generating pou var list """
+    """Helpers object for generating pou var list"""
 
     def __init__(self, variables):
+        """
+        Args:
+            variables:
+        """
         self.Variables = variables
         self.TreeStack = []
         self.Type = None
         self.Dimensions = None
 
     def SetType(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.Type = args[0][0]
 
     def GetType(self):
@@ -43,25 +56,49 @@ class VariablesInfosFactory(object):
         return (self.TreeStack.pop(-1), self.Dimensions)
 
     def AddDimension(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.Dimensions.append(tuple(
             _translate_args([_StringValue] * 2, args)))
 
     def AddTree(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.TreeStack.append([])
         self.Dimensions = []
 
     def AddVarToTree(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         var = (args[0][0], self.Type, self.GetTree())
         self.TreeStack[-1].append(var)
 
     def AddVariable(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.Variables.append(_VariableInfos(*(
-            _translate_args([_StringValue] * 5 + [_BoolValue] + [_StringValue], args) +
-            [self.GetType(), self.GetTree()])))
+                _translate_args([_StringValue] * 5 + [_BoolValue] + [_StringValue], args) +
+                [self.GetType(), self.GetTree()])))
 
 
 class VariableInfoCollector(XSLTModelQuery):
     def __init__(self, controller):
+        """
+        Args:
+            controller:
+        """
         XSLTModelQuery.__init__(self,
                                 controller,
                                 "variables_infos.xslt",
@@ -74,11 +111,24 @@ class VariableInfoCollector(XSLTModelQuery):
                                      "AddVariable"]])
 
     def FactoryCaller(self, funcname):
+        """
+        Args:
+            funcname:
+        """
+
         def CallFactory(*args):
             return getattr(self.factory, funcname)(*args)
+
         return CallFactory
 
     def Collect(self, root, debug, variables, tree):
+        """
+        Args:
+            root:
+            debug:
+            variables:
+            tree:
+        """
         self.factory = VariablesInfosFactory(variables)
         self._process_xslt(root, debug, tree=str(tree))
         res = self.factory

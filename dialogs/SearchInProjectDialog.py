@@ -48,6 +48,10 @@ def GetElementsChoices():
 class SearchInProjectDialog(wx.Dialog):
 
     def __init__(self, parent):
+        """
+        Args:
+            parent:
+        """
         wx.Dialog.__init__(self, parent, title=_('Search in Project'))
 
         main_sizer = wx.FlexGridSizer(cols=1, hgap=0, rows=3, vgap=10)
@@ -129,17 +133,33 @@ class SearchInProjectDialog(wx.Dialog):
         return self.criteria
 
     def FindPatternChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshButtonsState()
         event.Skip()
 
     def OnScopeChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.ElementsList.Enable(self.OnlyElements.GetValue())
         event.Skip()
 
     def OnCloseButton(self, event):
+        """
+        Args:
+            event:
+        """
         self.EndModal(wx.ID_CANCEL)
 
     def OnEscapeKey(self, event):
+        """
+        Args:
+            event:
+        """
         keycode = event.GetKeyCode()
         if keycode == wx.WXK_ESCAPE:
             self.OnCloseButton(event)
@@ -147,6 +167,10 @@ class SearchInProjectDialog(wx.Dialog):
             event.Skip()
 
     def OnFindButton(self, event):
+        """
+        Args:
+            event:
+        """
         message = None
         infos = {
             "find_pattern": self.Pattern.GetValue(),

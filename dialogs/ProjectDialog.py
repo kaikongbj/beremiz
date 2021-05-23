@@ -32,6 +32,11 @@ from ..controls.ProjectPropertiesPanel import ProjectPropertiesPanel
 class ProjectDialog(wx.Dialog):
 
     def __init__(self, parent, enable_required=True):
+        """
+        Args:
+            parent:
+            enable_required:
+        """
         wx.Dialog.__init__(self, parent, title=_('Project properties'),
                            style=wx.DEFAULT_DIALOG_STYLE)
 
@@ -46,13 +51,18 @@ class ProjectDialog(wx.Dialog):
         self.ButtonSizer = self.CreateButtonSizer(wx.OK | wx.CANCEL | wx.CENTRE)
         self.Bind(wx.EVT_BUTTON, self.OnOK, id=wx.ID_OK)
         main_sizer.Add(self.ButtonSizer, border=20,
-                            flag=wx.ALIGN_RIGHT | wx.BOTTOM | wx.LEFT | wx.RIGHT)
+                       flag=wx.ALIGN_RIGHT | wx.BOTTOM | wx.LEFT | wx.RIGHT)
 
         self.SetSizer(main_sizer)
         self.ProjectProperties.Fit()
         self.Fit()
         self.CenterOnParent()
+
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         values = self.ProjectProperties.GetValues()
         error = []
         for param, name in [("projectName", _("Project Name")),
@@ -80,6 +90,10 @@ class ProjectDialog(wx.Dialog):
             self.EndModal(wx.ID_OK)
 
     def SetValues(self, values):
+        """
+        Args:
+            values:
+        """
         self.ProjectProperties.SetValues(values)
 
     def GetValues(self):

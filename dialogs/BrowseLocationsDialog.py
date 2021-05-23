@@ -68,6 +68,12 @@ for size, types in LOCATIONDATATYPES.items():
 class BrowseLocationsDialog(wx.Dialog):
 
     def __init__(self, parent, var_type, controller):
+        """
+        Args:
+            parent:
+            var_type:
+            controller:
+        """
         wx.Dialog.__init__(self, parent, title=_('Browse Locations'),
                            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 
@@ -181,6 +187,11 @@ class BrowseLocationsDialog(wx.Dialog):
         self.GenerateLocationsTreeBranch(root, self.Locations)
 
     def FilterType(self, location_type, location_size):
+        """
+        Args:
+            location_type:
+            location_size:
+        """
         if self.TypeFilter == 0:
             return True
 
@@ -195,6 +206,11 @@ class BrowseLocationsDialog(wx.Dialog):
         return True
 
     def GenerateLocationsTreeBranch(self, root, locations):
+        """
+        Args:
+            root:
+            locations:
+        """
         to_delete = []
         item, root_cookie = self.LocationsTree.GetFirstChild(root)
         for loc_infos in locations:
@@ -219,12 +235,20 @@ class BrowseLocationsDialog(wx.Dialog):
             self.LocationsTree.Delete(item)
 
     def OnLocationsTreeItemActivated(self, event):
+        """
+        Args:
+            event:
+        """
         infos = self.LocationsTree.GetItemData(event.GetItem())
         if infos["type"] not in [LOCATION_CONFNODE, LOCATION_MODULE, LOCATION_GROUP]:
             wx.CallAfter(self.EndModal, wx.ID_OK)
         event.Skip()
 
     def OnFilterChoice(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshFilters()
         self.RefreshLocationsTree()
 
@@ -237,6 +261,10 @@ class BrowseLocationsDialog(wx.Dialog):
         return infos
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         self.do_rename = self.RenameCheckBox.IsChecked()
         self.Config.Write("RenameVariableOnLocationChange", str(self.do_rename))
         selected = self.LocationsTree.GetSelection()

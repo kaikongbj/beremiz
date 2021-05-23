@@ -14,14 +14,19 @@ import os
 import sys
 
 import Pyro4
-from Pyro4 import Daemon, config
-
 import runtime
+from Pyro4 import Daemon
 from runtime.ServicePublisher import ServicePublisher
 
 
 class PyroServer(object):
     def __init__(self, servicename, ip_addr, port):
+        """
+        Args:
+            servicename:
+            ip_addr:
+            port:
+        """
         self.continueloop = True
         self.daemon = None
         self.servicename = servicename
@@ -43,6 +48,10 @@ class PyroServer(object):
         sys.stdout.flush()
 
     def PyroLoop(self, when_ready):
+        """
+        Args:
+            when_ready:
+        """
         if self._to_be_published():
             self.Publish()
 

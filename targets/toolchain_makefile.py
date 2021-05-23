@@ -37,12 +37,20 @@ includes_re = re.compile(r'\s*#include\s*["<]([^">]*)[">].*')
 
 class toolchain_makefile(object):
     def __init__(self, CTRInstance):
+        """
+        Args:
+            CTRInstance:
+        """
         self.CTRInstance = CTRInstance
         self.md5key = None
         self.buildpath = None
         self.SetBuildPath(self.CTRInstance._getBuildPath())
 
     def SetBuildPath(self, buildpath):
+        """
+        Args:
+            buildpath:
+        """
         if self.buildpath != buildpath:
             self.buildpath = buildpath
             self.md5key = None
@@ -71,6 +79,10 @@ class toolchain_makefile(object):
 
     def concat_deps(self, bn):
         # read source
+        """
+        Args:
+            bn:
+        """
         src = open(os.path.join(self.buildpath, bn), "r").read()
         # update direct dependencies
         deps = []

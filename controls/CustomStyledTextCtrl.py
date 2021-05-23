@@ -66,6 +66,11 @@ NAVIGATION_KEYS = [
 
 
 def GetCursorPos(old, new):
+    """
+    Args:
+        old:
+        new:
+    """
     if old == "":
         return 0
     old_length = len(old)
@@ -92,11 +97,20 @@ def GetCursorPos(old, new):
 class CustomStyledTextCtrl(wx.stc.StyledTextCtrl):
 
     def __init__(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         wx.stc.StyledTextCtrl.__init__(self, *args, **kwargs)
 
         self.Bind(wx.EVT_MOTION, self.OnMotion)
 
     def OnMotion(self, event):
+        """
+        Args:
+            event:
+        """
         if wx.Platform == '__WXMSW__':
             if not event.Dragging():
                 x, _y = event.GetPosition()
@@ -114,5 +128,9 @@ class CustomStyledTextCtrl(wx.stc.StyledTextCtrl):
             event.Skip()
 
     def AppendText(self, text):
+        """
+        Args:
+            text:
+        """
         self.GotoPos(self.GetLength())
         self.AddText(text)

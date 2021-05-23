@@ -57,17 +57,20 @@ class CFile(CodeFile):
         return os.path.join(self.CTNPath(), "cfile.xml")
 
     def CTNGenerate_C(self, buildpath, locations):
-        """
-        Generate C code
-        @param current_location: Tupple containing confnode IEC location : %I0.0.4.5 => (0,0,4,5)
-        @param locations: List of complete variables locations \
-            [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...)
-            "NAME" : name of the variable (generally "__IW0_1_2" style)
-            "DIR" : direction "Q","I" or "M"
-            "SIZE" : size "X", "B", "W", "D", "L"
-            "LOC" : tuple of interger for IEC location (0,1,2,...)
-            }, ...]
+        """Generate C code @param current_location: Tupple containing confnode
+        IEC location : %I0.0.4.5 => (0,0,4,5) @param locations: List of complete
+        variables locations
+
+            [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...) "NAME" :
+            name of the variable (generally "__IW0_1_2" style) "DIR" : direction
+            "Q","I" or "M" "SIZE" : size "X", "B", "W", "D", "L" "LOC" : tuple
+            of interger for IEC location (0,1,2,...) }, ...]
+
         @return: [(C_file_name, CFLAGS),...] , LDFLAGS_TO_APPEND
+
+        Args:
+            buildpath:
+            locations:
         """
         current_location = self.GetCurrentLocation()
         # define a unique name for the generated C file

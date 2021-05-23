@@ -16,6 +16,12 @@ PIPE = "42"
 
 class Popen(object):
     def __init__(self, args, stdin=None, stdout=None):
+        """
+        Args:
+            args:
+            stdin:
+            stdout:
+        """
         self.returncode = None
         self.stdout = None
         self.stdin = None
@@ -103,6 +109,10 @@ class Popen(object):
 
 
 def call(*args):
+    """
+    Args:
+        *args:
+    """
     cmd = []
     if isinstance(args[0], str):
         if len(args) == 1:

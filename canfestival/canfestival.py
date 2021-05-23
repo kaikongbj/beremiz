@@ -67,6 +67,12 @@ AddCatalog(os.path.join(CanFestivalPath, "objdictgen", "locale"))
 
 
 def GetSlaveLocationTree(slave_node, current_location, name):
+    """
+    Args:
+        slave_node:
+        current_location:
+        name:
+    """
     entries = []
     for index, subindex, size, entry_name in slave_node.GetMapVariableList():
         subentry_infos = slave_node.GetSubentryInfos(index, subindex)
@@ -164,6 +170,11 @@ class _SlaveCTN(NodeManager):
         return self.CanFestivalSlaveNode.getCAN_Device()
 
     def _OpenView(self, name=None, onlyopened=False):
+        """
+        Args:
+            name:
+            onlyopened:
+        """
         ConfigTreeNode._OpenView(self, name, onlyopened)
         if self._View is not None:
             self._View.SetBusId(self.GetCurrentLocation())
@@ -195,9 +206,18 @@ class _SlaveCTN(NodeManager):
         return self.ChangesToSave or self.OneFileHasChanged()
 
     def OnCTNSave(self, from_project_path=None):
+        """
+        Args:
+            from_project_path:
+        """
         return self.SaveCurrentInFile(self.GetSlaveODPath())
 
     def SetParamsAttribute(self, path, value):
+        """
+        Args:
+            path:
+            value:
+        """
         result = ConfigTreeNode.SetParamsAttribute(self, path, value)
 
         # Filter IEC_Channel and Name, that have specific behavior
@@ -212,17 +232,20 @@ class _SlaveCTN(NodeManager):
                                     self.BaseParams.getName())
 
     def CTNGenerate_C(self, buildpath, locations):
-        """
-        Generate C code
-        @param current_location: Tupple containing confnode IEC location : %I0.0.4.5 => (0,0,4,5)
-        @param locations: List of complete variables locations \
-            [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...)
-            "NAME" : name of the variable (generally "__IW0_1_2" style)
-            "DIR" : direction "Q","I" or "M"
-            "SIZE" : size "X", "B", "W", "D", "L"
-            "LOC" : tuple of interger for IEC location (0,1,2,...)
-            }, ...]
+        """Generate C code @param current_location: Tupple containing confnode
+        IEC location : %I0.0.4.5 => (0,0,4,5) @param locations: List of complete
+        variables locations
+
+            [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...) "NAME" :
+            name of the variable (generally "__IW0_1_2" style) "DIR" : direction
+            "Q","I" or "M" "SIZE" : size "X", "B", "W", "D", "L" "LOC" : tuple
+            of interger for IEC location (0,1,2,...) }, ...]
+
         @return: [(C_file_name, CFLAGS),...] , LDFLAGS_TO_APPEND
+
+        Args:
+            buildpath:
+            locations:
         """
         current_location = self.GetCurrentLocation()
         # define a unique name for the generated C file
@@ -259,6 +282,12 @@ class _SlaveCTN(NodeManager):
 class MiniNodeManager(NodeManager):
 
     def __init__(self, parent, filepath, fullname):
+        """
+        Args:
+            parent:
+            filepath:
+            fullname:
+        """
         NodeManager.__init__(self)
 
         self.OpenFileInCurrent(filepath)
@@ -270,6 +299,10 @@ class MiniNodeManager(NodeManager):
         return None
 
     def OnCloseEditor(self, view):
+        """
+        Args:
+            view:
+        """
         self.Parent.OnCloseEditor(view)
 
     def CTNFullName(self):
@@ -287,6 +320,12 @@ class MiniNodeManager(NodeManager):
 class _NodeManager(NodeManager):
 
     def __init__(self, parent, *args, **kwargs):
+        """
+        Args:
+            parent:
+            *args:
+            **kwargs:
+        """
         NodeManager.__init__(self, *args, **kwargs)
         self.Parent = parent
 
@@ -327,6 +366,11 @@ class _NodeListCTN(NodeList):
         return self.CanFestivalNode.getCAN_Device()
 
     def SetParamsAttribute(self, path, value):
+        """
+        Args:
+            path:
+            value:
+        """
         if path == "CanFestivalNode.NodeId":
             nodeid = self.CanFestivalNode.getNodeId()
             if value != nodeid:
@@ -378,6 +422,11 @@ class _NodeListCTN(NodeList):
         self._OpenView("Generated master")
 
     def _OpenView(self, name=None, onlyopened=False):
+        """
+        Args:
+            name:
+            onlyopened:
+        """
         if name == "Generated master":
             app_frame = self.GetCTRoot().AppFrame
             if self._GeneratedMasterView is None:
@@ -416,6 +465,10 @@ class _NodeListCTN(NodeList):
     ]
 
     def OnCloseEditor(self, view):
+        """
+        Args:
+            view:
+        """
         ConfigTreeNode.OnCloseEditor(self, view)
         if self._GeneratedMasterView == view:
             self._GeneratedMasterView = None
@@ -429,6 +482,10 @@ class _NodeListCTN(NodeList):
         return self.ChangesToSave or self.HasChanged()
 
     def OnCTNSave(self, from_project_path=None):
+        """
+        Args:
+            from_project_path:
+        """
         self.SetRoot(self.CTNPath())
         if from_project_path is not None:
             shutil.copytree(self.GetEDSFolder(from_project_path),
@@ -436,17 +493,20 @@ class _NodeListCTN(NodeList):
         return self.SaveProject() is None
 
     def CTNGenerate_C(self, buildpath, locations):
-        """
-        Generate C code
-        @param current_location: Tupple containing confnode IEC location : %I0.0.4.5 => (0,0,4,5)
-        @param locations: List of complete variables locations \
-            [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...)
-            "NAME" : name of the variable (generally "__IW0_1_2" style)
-            "DIR" : direction "Q","I" or "M"
-            "SIZE" : size "X", "B", "W", "D", "L"
-            "LOC" : tuple of interger for IEC location (0,1,2,...)
-            }, ...]
+        """Generate C code @param current_location: Tupple containing confnode
+        IEC location : %I0.0.4.5 => (0,0,4,5) @param locations: List of complete
+        variables locations
+
+            [{"IEC_TYPE" : the IEC type (i.e. "INT", "STRING", ...) "NAME" :
+            name of the variable (generally "__IW0_1_2" style) "DIR" : direction
+            "Q","I" or "M" "SIZE" : size "X", "B", "W", "D", "L" "LOC" : tuple
+            of interger for IEC location (0,1,2,...) }, ...]
+
         @return: [(C_file_name, CFLAGS),...] , LDFLAGS_TO_APPEND
+
+        Args:
+            buildpath:
+            locations:
         """
         self._CloseView(self._GeneratedMasterView)
         current_location = self.GetCurrentLocation()
@@ -497,6 +557,10 @@ class RootClass(object):
                         ("CanOpenSlave", _SlaveCTN, "CanOpen Slave")]
 
     def GetParamsAttributes(self, path=None):
+        """
+        Args:
+            path:
+        """
         infos = ConfigTreeNode.GetParamsAttributes(self, path=path)
         for element in infos:
             if element["name"] == "CanFestivalInstance":
@@ -512,6 +576,11 @@ class RootClass(object):
         return res
 
     def CTNGenerate_C(self, buildpath, locations):
+        """
+        Args:
+            buildpath:
+            locations:
+        """
         can_driver = self.GetCanDriver()
         if can_driver is not None:
             can_drivers = canfestival_config.DLL_LIST

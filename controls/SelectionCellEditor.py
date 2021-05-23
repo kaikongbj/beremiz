@@ -28,12 +28,16 @@ import wx.grid
 
 
 class SelectionCellControl(wx.Control):
-    '''
-    Custom cell editor control with a text box and a button that launches
-    the SelectionEditorDialog.
-    '''
+    """Custom cell editor control with a text box and a button that launches the
+    SelectionEditorDialog.
+    """
 
     def __init__(self, parent, options):
+        """
+        Args:
+            parent:
+            options:
+        """
         wx.Control.__init__(self, parent)
 
         main_sizer = wx.FlexGridSizer(cols=2, hgap=0, rows=1, vgap=0)
@@ -52,10 +56,18 @@ class SelectionCellControl(wx.Control):
         self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
 
     def onEVT_MOUSE_CAPTURE_LOST(self, event):
+        """
+        Args:
+            event:
+        """
         if self.HasCapture():
             self.ReleaseMouse()
 
     def SetValue(self, value):
+        """
+        Args:
+            value:
+        """
         self.Default = value
         self.Selection.SetSelection(self.Selection.FindString(value))
 
@@ -63,9 +75,17 @@ class SelectionCellControl(wx.Control):
         return self.Selection.GetString(self.Selection.GetSelection())
 
     def OnSize(self, event):
+        """
+        Args:
+            event:
+        """
         self.Layout()
 
     def OnSelectionChar(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.Parent.Parent.CloseEditControl)
         self.Selection.SetFocus()
 
@@ -74,11 +94,18 @@ class SelectionCellControl(wx.Control):
 
 
 class SelectionCellEditor(wx.grid.GridCellEditor):
-    '''
-    Grid cell editor that uses SelectionCellControl to display an edit button.
-    '''
+    """Grid cell editor that uses SelectionCellControl to display an edit
+    button.
+    """
 
     def __init__(self, table, row, colname, options):
+        """
+        Args:
+            table:
+            row:
+            colname:
+            options:
+        """
         wx.grid.GridCellEditor.__init__(self)
 
         self.Table = table
@@ -89,6 +116,12 @@ class SelectionCellEditor(wx.grid.GridCellEditor):
         self.CellControl = None
 
     def Create(self, parent, id, evt_handler):
+        """
+        Args:
+            parent:
+            id:
+            evt_handler:
+        """
         self.CellControl = SelectionCellControl(parent, self.options)
         self.SetControl(self.CellControl)
         if evt_handler:
@@ -96,24 +129,51 @@ class SelectionCellEditor(wx.grid.GridCellEditor):
             self.CellControl.Bind(wx.EVT_WINDOW_DESTROY, self.onEVT_CLOSE)
 
     def onEVT_CLOSE(self, event):
+        """
+        Args:
+            event:
+        """
         self.CellControl.PopEventHandler()
 
     def BeginEdit(self, row, col, grid):
+        """
+        Args:
+            row:
+            col:
+            grid:
+        """
         self.CellControl.Enable()
         self.CellControl.SetValue(self.Table.GetValueByName(row, self.Colname))
         self.CellControl.SetFocus()
 
     def EndEdit(self, row, col, grid, oldval):
+        """
+        Args:
+            row:
+            col:
+            grid:
+            oldval:
+        """
         Selection = self.CellControl.GetValue()
         changed = Selection != oldval
         self.CellControl.Disable()
         return changed
 
     def ApplyEdit(self, row, col, grid):
+        """
+        Args:
+            row:
+            col:
+            grid:
+        """
         loc = self.CellControl.GetValue()
         self.Table.SetValue(row, col, loc)
 
     def SetSize(self, rect):
+        """
+        Args:
+            rect:
+        """
         self.CellControl.SetSize(rect.x + 1, rect.y,
                                  rect.width, rect.height,
                                  wx.SIZE_ALLOW_MINUS_ONE)
@@ -122,4 +182,8 @@ class SelectionCellEditor(wx.grid.GridCellEditor):
         return SelectionCellEditor(self.Table, self.Colname)
 
     def SetParameters(self, value):
+        """
+        Args:
+            value:
+        """
         pass

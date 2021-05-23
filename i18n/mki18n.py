@@ -101,12 +101,13 @@ __version__ = "$Revision: 1.5 $"
 
 
 def getSupportedLanguageDict(appname):
-    """
-    Returns dictionary with languages already supported
-    by given application
+    """Returns dictionary with languages already supported by given application
 
     param: appname:
         name of application
+
+    Args:
+        appname:
     """
     languageDict = {}
     ext = '.po'
@@ -137,13 +138,25 @@ def getlanguageDict():
 
 
 def verbosePrint(verbose, str):
+    """
+    Args:
+        verbose:
+        str:
+    """
     if verbose:
         print(str)
 
 
 def processCustomFiles(filein, fileout, regexp, prefix=''):
-    appfil_file = open(filein, 'r',encoding='utf-8')
-    messages_file = open(fileout, 'r',encoding='utf-8')
+    """
+    Args:
+        filein:
+        fileout:
+        regexp:
+        prefix:
+    """
+    appfil_file = open(filein, 'r', encoding='utf-8')
+    messages_file = open(fileout, 'r', encoding='utf-8')
     messages = messages_file.read()
     messages_file.close()
     messages_file = open(fileout, 'a')
@@ -174,25 +187,29 @@ def processCustomFiles(filein, fileout, regexp, prefix=''):
 def makePO(applicationDirectoryPath,  applicationDomain=None, verbose=0):
     """Build the Portable Object Template file for the application.
 
-    makePO builds the .pot file for the application stored inside
-    a specified directory by running xgettext for all application source
-    files.  It finds the name of all files by looking for a file called 'app.fil'.
-    If this file does not exists, makePo raises an IOError exception.
-    By default the application domain (the application
-    name) is the same as the directory name but it can be overridden by the
-    'applicationDomain' argument.
+    makePO builds the .pot file for the application stored inside a specified
+    directory by running xgettext for all application source files. It finds the
+    name of all files by looking for a file called 'app.fil'. If this file does
+    not exists, makePo raises an IOError exception. By default the application
+    domain (the application name) is the same as the directory name but it can
+    be overridden by the 'applicationDomain' argument.
 
-    makePO always creates a new file called messages.pot.  If it finds files
-    of the form app_xx.po where 'app' is the application name and 'xx' is one
-    of the ISO 639 two-letter language codes, makePO resynchronizes those
-    files with the latest extracted strings (now contained in messages.pot).
-    This process updates all line location number in the language-specific
-    .po files and may also create new entries for translation (or comment out
-    some).  The .po file is not changed, instead a new file is created with
-    the .new extension appended to the name of the .po file.
+    makePO always creates a new file called messages.pot. If it finds files
+    of the form app_xx.po where 'app' is the application name and 'xx' is one of
+    the ISO 639 two-letter language codes, makePO resynchronizes those files
+    with the latest extracted strings (now contained in messages.pot). This
+    process updates all line location number in the language-specific .po files
+    and may also create new entries for translation (or comment out some). The
+    .po file is not changed, instead a new file is created with the .new
+    extension appended to the name of the .po file.
 
-    By default the function does not display what it is doing.  Set the
+    By default the function does not display what it is doing. Set the
     verbose argument to 1 to force it to print its commands.
+
+    Args:
+        applicationDirectoryPath:
+        applicationDomain:
+        verbose:
     """
 
     if applicationDomain is None:
@@ -244,6 +261,13 @@ def makePO(applicationDirectoryPath,  applicationDomain=None, verbose=0):
 
 def catPO(applicationDirectoryPath, listOf_extraPo, applicationDomain=None, targetDir=None, verbose=0):
     """Concatenate one or several PO files with the application domain files.
+
+    Args:
+        applicationDirectoryPath:
+        listOf_extraPo:
+        applicationDomain:
+        targetDir:
+        verbose:
     """
 
     if applicationDomain is None:
@@ -278,21 +302,28 @@ def catPO(applicationDirectoryPath, listOf_extraPo, applicationDomain=None, targ
 
 
 def makeMO(applicationDirectoryPath, targetDir='./locale', applicationDomain=None, verbose=0, forceEnglish=0):
-    """Compile the Portable Object files into the Machine Object stored in the right location.
+    """Compile the Portable Object files into the Machine Object stored in the
+    right location.
 
     makeMO converts all translated language-specific PO files located inside
-    the  application directory into the binary .MO files stored inside the
+    the application directory into the binary .MO files stored inside the
     LC_MESSAGES sub-directory for the found locale files.
 
     makeMO searches for all files that have a name of the form 'app_xx.po'
-    inside the application directory specified by the first argument.  The
-    'app' is the application domain name (that can be specified by the
+    inside the application directory specified by the first argument. The 'app'
+    is the application domain name (that can be specified by the
     applicationDomain argument or is taken from the directory name). The 'xx'
     corresponds to one of the ISO 639 two-letter language codes.
 
     makeMo stores the resulting files inside a sub-directory of `targetDir`
-    called xx/LC_MESSAGES where 'xx' corresponds to the 2-letter language
-    code.
+    called xx/LC_MESSAGES where 'xx' corresponds to the 2-letter language code.
+
+    Args:
+        applicationDirectoryPath:
+        targetDir:
+        applicationDomain:
+        verbose:
+        forceEnglish:
     """
 
     if targetDir is None:
@@ -325,7 +356,11 @@ def makeMO(applicationDirectoryPath, targetDir='./locale', applicationDomain=Non
 
 
 def printUsage(errorMsg=None):
-    """Displays how to use this script from the command line."""
+    """Displays how to use this script from the command line.
+
+    Args:
+        errorMsg:
+    """
     print("""
     ##################################################################################
     #   mki18n :   Make internationalization files.                                  #
@@ -364,32 +399,21 @@ def printUsage(errorMsg=None):
 def fileBaseOf(filename, withPath=0):
     """fileBaseOf(filename,withPath) ---> string
 
-    Return base name of filename.  The returned string never includes the extension.
-    Use os.path.basename() to return the basename with the extension.  The
-    second argument is optional.  If specified and if set to 'true' (non zero)
-    the string returned contains the full path of the file name.  Otherwise the
-    path is excluded.
+    Return base name of filename. The returned string never includes the
+    extension. Use os.path.basename() to return the basename with the extension.
+    The second argument is optional. If specified and if set to 'true' (non
+    zero) the string returned contains the full path of the file name. Otherwise
+    the path is excluded.
 
-    [Example]
-    >>> fn = 'd:/dev/telepath/tvapp/code/test.html'
-    >>> fileBaseOf(fn)
-    'test'
-    >>> fileBaseOf(fn)
-    'test'
-    >>> fileBaseOf(fn,1)
-    'd:/dev/telepath/tvapp/code/test'
-    >>> fileBaseOf(fn,0)
-    'test'
-    >>> fn = 'abcdef'
-    >>> fileBaseOf(fn)
-    'abcdef'
-    >>> fileBaseOf(fn,1)
-    'abcdef'
-    >>> fn = "abcdef."
-    >>> fileBaseOf(fn)
-    'abcdef'
-    >>> fileBaseOf(fn,1)
-    'abcdef'
+    [Example] >>> fn = 'd:/dev/telepath/tvapp/code/test.html' >>>
+    fileBaseOf(fn) 'test' >>> fileBaseOf(fn) 'test' >>> fileBaseOf(fn,1)
+    'd:/dev/telepath/tvapp/code/test' >>> fileBaseOf(fn,0) 'test' >>> fn =
+    'abcdef' >>> fileBaseOf(fn) 'abcdef' >>> fileBaseOf(fn,1) 'abcdef' >>> fn =
+    "abcdef." >>> fileBaseOf(fn) 'abcdef' >>> fileBaseOf(fn,1) 'abcdef'
+
+    Args:
+        filename:
+        withPath:
     """
     pos = filename.rfind('.')
     if pos > 0:
@@ -403,13 +427,15 @@ def fileBaseOf(filename, withPath=0):
 def mkdir(directory):
     """Create a directory (and possibly the entire tree).
 
-    The os.mkdir() will fail to create a directory if one of the
-    directory in the specified path does not exist.  mkdir()
-    solves this problem.  It creates every intermediate directory
-    required to create the final path. Under Unix, the function
-    only supports forward slash separator, but under Windows and MacOS
-    the function supports the forward slash and the OS separator (backslash
-    under windows).
+    The os.mkdir() will fail to create a directory if one of the directory in
+    the specified path does not exist. mkdir() solves this problem. It creates
+    every intermediate directory required to create the final path. Under Unix,
+    the function only supports forward slash separator, but under Windows and
+    MacOS the function supports the forward slash and the OS separator
+    (backslash under windows).
+
+    Args:
+        directory:
     """
 
     # translate the path separators
@@ -440,14 +466,13 @@ def mkdir(directory):
 
 
 def unixpath(thePath):
-    r"""Return a path name that contains Unix separator.
+    """Return a path name that contains Unix separator.
 
-    [Example]
-    >>> unixpath(r"d:\test")
-    'd:/test'
-    >>> unixpath("d:/test/file.txt")
-    'd:/test/file.txt'
-    >>>
+    [Example] >>> unixpath(r"d:test") 'd:/test' >>>
+    unixpath("d:/test/file.txt") 'd:/test/file.txt' >>>
+
+    Args:
+        thePath:
     """
     thePath = os.path.normpath(thePath)
     if os.sep == '/':

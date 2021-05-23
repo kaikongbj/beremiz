@@ -37,6 +37,11 @@ DRIVE, FOLDER, FILE = range(3)
 
 
 def sort_folder(x, y):
+    """
+    Args:
+        x:
+        y:
+    """
     if x[1] == y[1]:
         return operator.eq(x[0], y[0])
     elif x[1] != FILE:
@@ -46,6 +51,10 @@ def sort_folder(x, y):
 
 
 def splitpath(path):
+    """
+    Args:
+        path:
+    """
     head, tail = os.path.split(path)
     if head == "":
         return [tail]
@@ -57,6 +66,13 @@ def splitpath(path):
 class FolderTree(wx.Panel):
 
     def __init__(self, parent, folder, filter=None, editable=True):
+        """
+        Args:
+            parent:
+            folder:
+            filter:
+            editable:
+        """
         wx.Panel.__init__(self, parent, style=wx.TAB_TRAVERSAL)
 
         main_sizer = wx.BoxSizer(wx.VERTICAL)
@@ -178,14 +194,26 @@ class FolderTree(wx.Panel):
             self.Tree.Delete(item)
 
     def ExpandItem(self, item):
+        """
+        Args:
+            item:
+        """
         self.GenerateTreeBranch(item, self.GetPath(item))
         self.Tree.Expand(item)
 
     def OnTreeItemActivated(self, event):
+        """
+        Args:
+            event:
+        """
         self.ExpandItem(event.GetItem())
         event.Skip()
 
     def OnTreeLeftDown(self, event):
+        """
+        Args:
+            event:
+        """
         item, flags = self.Tree.HitTest(event.GetPosition())
         if flags & wx.TREE_HITTEST_ONITEMBUTTON and not self.Tree.IsExpanded(item):
             self.ExpandItem(item)
@@ -193,17 +221,29 @@ class FolderTree(wx.Panel):
             event.Skip()
 
     def OnTreeItemExpanded(self, event):
+        """
+        Args:
+            event:
+        """
         item = event.GetItem()
         self.GenerateTreeBranch(item, self.GetPath(item))
         event.Skip()
 
     def OnTreeItemCollapsed(self, event):
+        """
+        Args:
+            event:
+        """
         item = event.GetItem()
         self.Tree.DeleteChildren(item)
         self.Tree.SetItemHasChildren(item)
         event.Skip()
 
     def OnTreeBeginLabelEdit(self, event):
+        """
+        Args:
+            event:
+        """
         item = event.GetItem()
         if self.Editable and not self.Tree.ItemHasChildren(item):
             event.Skip()
@@ -211,6 +251,10 @@ class FolderTree(wx.Panel):
             event.Veto()
 
     def OnTreeEndLabelEdit(self, event):
+        """
+        Args:
+            event:
+        """
         new_name = event.GetLabel()
         if new_name != "":
             old_filepath = self.GetPath(event.GetItem())
@@ -230,11 +274,20 @@ class FolderTree(wx.Panel):
             event.Skip()
 
     def OnFilterChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.CurrentFilter = self.Filters[self.Filter.GetStringSelection()]
         self.RefreshTree()
         event.Skip()
 
     def _SelectItem(self, root, parts):
+        """
+        Args:
+            root:
+            parts:
+        """
         if len(parts) == 0:
             self.Tree.SelectItem(root)
         else:
@@ -242,7 +295,7 @@ class FolderTree(wx.Panel):
             while item.IsOk():
                 if self.Tree.GetItemText(item) == parts[0]:
                     if self.Tree.ItemHasChildren(item) and \
-                       not self.Tree.IsExpanded(item):
+                            not self.Tree.IsExpanded(item):
                         self.Tree.Expand(item)
                         wx.CallAfter(self._SelectItem, item, parts[1:])
                     else:
@@ -251,6 +304,10 @@ class FolderTree(wx.Panel):
                 item, item_cookie = self.Tree.GetNextChild(root, item_cookie)
 
     def SetPath(self, path):
+        """
+        Args:
+            path:
+        """
         if path.startswith(self.Folder):
             root = self.Tree.GetRootItem()
             if root.IsOk():
@@ -258,6 +315,10 @@ class FolderTree(wx.Panel):
                 self._SelectItem(root, splitpath(relative_path))
 
     def GetPath(self, item=None):
+        """
+        Args:
+            item:
+        """
         if item is None:
             item = self.Tree.GetSelection()
         if item.IsOk():

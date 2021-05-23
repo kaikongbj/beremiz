@@ -15,9 +15,8 @@ _PSKpath = None
 
 
 def restartStunnel():
-    """
-    Restart stunnel service using SysV init stript
-    to apply new generated credentials
+    """Restart stunnel service using SysV init stript to apply new generated
+    credentials
     """
     try:
         call(restart_stunnel_cmdline)
@@ -26,18 +25,27 @@ def restartStunnel():
 
 
 def PSKgen(ID, PSKpath):
-
     # b2a_hqx output len is 4/3 input len
+    """
+    Args:
+        ID:
+        PSKpath:
+    """
     secret = os.urandom(192)  # int(256/1.3333)
     secretstring = b2a_hqx(secret)
 
-    PSKstring = ID+":"+secretstring
+    PSKstring = ID + ":" + secretstring
     with open(PSKpath, 'w') as f:
         f.write(PSKstring)
     restartStunnel()
 
 
 def ensurePSK(ID, PSKpath):
+    """
+    Args:
+        ID:
+        PSKpath:
+    """
     global _PSKpath
     _PSKpath = PSKpath
     # check if already there
@@ -47,6 +55,10 @@ def ensurePSK(ID, PSKpath):
 
 
 def getPSKID(errorlog):
+    """
+    Args:
+        errorlog:
+    """
     if _PSKpath is not None:
         if not os.path.exists(_PSKpath):
             errorlog(

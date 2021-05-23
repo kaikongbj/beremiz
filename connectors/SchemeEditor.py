@@ -13,6 +13,13 @@ from ..controls.IDBrowser import IDBrowser
 
 class SchemeEditor(wx.Panel):
     def __init__(self, scheme, parent, *args, **kwargs):
+        """
+        Args:
+            scheme:
+            parent:
+            *args:
+            **kwargs:
+        """
         self.txtctrls = {}
         wx.Panel.__init__(self, parent, *args, **kwargs)
 
@@ -46,6 +53,10 @@ class SchemeEditor(wx.Panel):
             self.SetSizer(self.fieldsizer)
 
     def SetFields(self, fields):
+        """
+        Args:
+            fields:
+        """
         for tag, _label in self.model:
             self.txtctrls[tag].SetValue(fields[tag])
 

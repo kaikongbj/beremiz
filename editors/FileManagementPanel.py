@@ -41,6 +41,10 @@ FILTER = _("All files (*.*)|*.*|CSV files (*.csv)|*.csv")
 class FileManagementPanel(EditorPanel):
 
     def _init_Editor(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.Editor = wx.Panel(parent)
 
         main_sizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -100,6 +104,14 @@ class FileManagementPanel(EditorPanel):
         self.Editor.SetSizer(main_sizer)
 
     def __init__(self, parent, controler, name, folder, enable_dragndrop=False):
+        """
+        Args:
+            parent:
+            controler:
+            name:
+            folder:
+            enable_dragndrop:
+        """
         self.Folder = os.path.realpath(folder)
         self.EnableDragNDrop = enable_dragndrop
 
@@ -124,6 +136,10 @@ class FileManagementPanel(EditorPanel):
         return _(self.TagName)
 
     def SetEditableFileExtensions(self, extensions):
+        """
+        Args:
+            extensions:
+        """
         self.EditableFileExtensions = extensions
         if len(self.EditableFileExtensions) > 0:
             self.EditButton.Show()
@@ -146,10 +162,18 @@ class FileManagementPanel(EditorPanel):
                 os.path.splitext(managed_filepath)[1] in self.EditableFileExtensions)
 
     def OnTreeItemChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshButtonsState()
         event.Skip()
 
     def OnDeleteButton(self, event):
+        """
+        Args:
+            event:
+        """
         filepath = self.ManagedDir.GetPath()
         if os.path.isfile(filepath):
             _folder, filename = os.path.split(filepath)
@@ -167,13 +191,22 @@ class FileManagementPanel(EditorPanel):
         event.Skip()
 
     def OnEditButton(self, event):
+        """
+        Args:
+            event:
+        """
         filepath = self.ManagedDir.GetPath()
         if os.path.isfile(filepath) and \
-           os.path.splitext(filepath)[1] in self.EditableFileExtensions:
+                os.path.splitext(filepath)[1] in self.EditableFileExtensions:
             self.Controler._OpenView(filepath + "::")
         event.Skip()
 
     def CopyFile(self, src, dst):
+        """
+        Args:
+            src:
+            dst:
+        """
         if os.path.isfile(src):
             _src_folder, src_filename = os.path.split(src)
             if os.path.isfile(dst):
@@ -198,6 +231,10 @@ class FileManagementPanel(EditorPanel):
         return None
 
     def OnLeftCopyButton(self, event):
+        """
+        Args:
+            event:
+        """
         filepath = self.CopyFile(self.SystemDir.GetPath(), self.ManagedDir.GetPath())
         if filepath is not None:
             self.ManagedDir.RefreshTree()
@@ -205,6 +242,10 @@ class FileManagementPanel(EditorPanel):
         event.Skip()
 
     def OnRightCopyButton(self, event):
+        """
+        Args:
+            event:
+        """
         filepath = self.CopyFile(self.ManagedDir.GetPath(), self.SystemDir.GetPath())
         if filepath is not None:
             self.SystemDir.RefreshTree()
@@ -212,6 +253,10 @@ class FileManagementPanel(EditorPanel):
         event.Skip()
 
     def OnTreeBeginDrag(self, event):
+        """
+        Args:
+            event:
+        """
         filepath = self.ManagedDir.GetPath()
         if os.path.isfile(filepath):
             relative_filepath = filepath.replace(os.path.join(self.Folder, ""), "")

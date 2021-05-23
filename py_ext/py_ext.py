@@ -36,6 +36,12 @@ class PythonLibrary(POULibrary):
 
     def Generate_C(self, buildpath, varlist, IECCFLAGS):
 
+        """
+        Args:
+            buildpath:
+            varlist:
+            IECCFLAGS:
+        """
         plc_python_filepath = os.path.join(os.path.dirname(__file__), "plc_python.c")
         plc_python_file = open(plc_python_filepath, 'r')
         plc_python_code = plc_python_file.read()

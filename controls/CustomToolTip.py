@@ -52,17 +52,19 @@ TOOLTIP_WAIT_PERIOD = 0.5    # Wait period before displaying tooltip in second
 
 
 class CustomToolTip(wx.PopupWindow):
-    """
-    Class that implements a custom tool tip
-    """
+    """Class that implements a custom tool tip"""
 
     def __init__(self, parent, tip, restricted=True):
-        """
-        Constructor
-        @param parent: Parent window
-        @param tip: Tip text (may be multiline)
-        @param restricted: Tool tip must follow size restriction in line and
+        """Constructor @param parent: Parent window @param tip: Tip text (may be
+        multiline) @param restricted: Tool tip must follow size restriction in
+        line and
+
             characters number defined (default True)
+
+        Args:
+            parent:
+            tip:
+            restricted:
         """
         wx.PopupWindow.__init__(self, parent)
 
@@ -82,17 +84,20 @@ class CustomToolTip(wx.PopupWindow):
         self.Bind(wx.EVT_PAINT, self.OnPaint)
 
     def SetFont(self, font):
-        """
-        Set tool tip text font style
-        @param font: wx.Font object containing font style
+        """Set tool tip text font style @param font: wx.Font object containing
+        font style
+
+        Args:
+            font:
         """
         self.Font = font
         self.RefreshTip()
 
     def SetTip(self, tip):
-        """
-        Set tool tip text
-        @param tip: Tool tip text
+        """Set tool tip text @param tip: Tool tip text
+
+        Args:
+            tip:
         """
         if self.Restricted:
             # Compute tip text line return
@@ -131,9 +136,10 @@ class CustomToolTip(wx.PopupWindow):
         wx.CallAfter(self.RefreshTip)
 
     def SetToolTipPosition(self, pos):
-        """
-        Set tool tip position
-        @param pos: New tool tip position
+        """Set tool tip position @param pos: New tool tip position
+
+        Args:
+            pos:
         """
         # Get screen size to prevent tool tip to go out of the screen
         screen_width, screen_height = wx.GetDisplaySize()
@@ -145,9 +151,8 @@ class CustomToolTip(wx.PopupWindow):
             max(0, min(pos.y, screen_height - tip_height))))
 
     def GetToolTipSize(self):
-        """
-        Get tool tip size according to tip text and restriction
-        @return: wx.Size(tool_tip_width, tool_tip_height)
+        """Get tool tip size according to tip text and restriction @return:
+        wx.Size(tool_tip_width, tool_tip_height)
         """
         max_width = max_height = 0
 
@@ -164,9 +169,7 @@ class CustomToolTip(wx.PopupWindow):
         return wx.Size(max_width + 4, max_height + 4)
 
     def RefreshTip(self):
-        """
-        Refresh tip on screen
-        """
+        """Refresh tip on screen"""
         # Prevent to call this function if tool tip destroyed
         if self:
             # Refresh tool tip size and position
@@ -176,9 +179,10 @@ class CustomToolTip(wx.PopupWindow):
             self.Refresh()
 
     def OnPaint(self, event):
-        """
-        Callback for Paint Event
-        @param event: Paint event
+        """Callback for Paint Event @param event: Paint event
+
+        Args:
+            event:
         """
         # Get buffered paint DC for tool tip
         dc = wx.AutoBufferedPaintDC(self)

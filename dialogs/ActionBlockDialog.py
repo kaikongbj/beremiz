@@ -57,6 +57,11 @@ def GetTypeList():
 class ActionTable(CustomTable):
 
     def GetValue(self, row, col):
+        """
+        Args:
+            row:
+            col:
+        """
         if row < self.GetNumberRows():
             colname = self.GetColLabelValue(col, False)
             value = getattr(self.data[row], colname.lower())
@@ -65,6 +70,12 @@ class ActionTable(CustomTable):
             return value
 
     def SetValue(self, row, col, value):
+        """
+        Args:
+            row:
+            col:
+            value:
+        """
         if col < len(self.colnames):
             colname = self.GetColLabelValue(col, False)
             if colname == "Type":
@@ -74,11 +85,14 @@ class ActionTable(CustomTable):
             setattr(self.data[row], colname.lower(), value)
 
     def _updateColAttrs(self, grid, row=None):
-        """
-        wx.Grid -> update the column attributes to add the
-        appropriate renderer given the column name.
+        """wx.Grid -> update the column attributes to add the appropriate
+        renderer given the column name.
 
         Otherwise default to the default renderer.
+
+        Args:
+            grid:
+            row:
         """
 
         for row in range(self.GetNumberRows()):
@@ -127,6 +141,10 @@ class ActionTable(CustomTable):
 class ActionBlockDialog(wx.Dialog):
 
     def __init__(self, parent):
+        """
+        Args:
+            parent:
+        """
         wx.Dialog.__init__(self, parent, title=_('Edit action block properties'))
 
         main_sizer = wx.FlexGridSizer(cols=1, hgap=0, rows=3, vgap=10)
@@ -196,25 +214,50 @@ class ActionBlockDialog(wx.Dialog):
         self.ActionsGrid.RefreshButtons()
         self.Fit()
         self.CenterOnParent()
+
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         self.ActionsGrid.CloseEditControl()
         self.EndModal(wx.ID_OK)
 
     def OnActionsGridCellChange(self, event):
+        """
+        Args:
+            event:
+        """
         wx.CallAfter(self.Table.ResetView, self.ActionsGrid)
         event.Skip()
 
     def SetQualifierList(self, list):
+        """
+        Args:
+            list:
+        """
         self.QualifierList = ",".join(list)
         self.DurationList = list
 
     def SetVariableList(self, list):
+        """
+        Args:
+            list:
+        """
         self.VariableList = "," + ",".join([variable.Name for variable in list])
 
     def SetActionList(self, list):
+        """
+        Args:
+            list:
+        """
         self.ActionList = "," + ",".join(list)
 
     def SetValues(self, actions):
+        """
+        Args:
+            actions:
+        """
         for action in actions:
             row = action.copy()
             if row.type == "reference" and row.value in self.ActionList:

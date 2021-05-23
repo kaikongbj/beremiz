@@ -50,7 +50,7 @@ init_environment()
 # Something seems to be broken in Beremiz application,
 # because after tests in test_application.py during Xvfb shutdown
 # pytest returns error message:
-# pytest: Fatal IO error 11 (Die Ressource ist zur Zeit nicht verfügbar) on X server :2821.
+# pytest: Fatal IO error 11 (Die Ressource ist zur Zeit nicht verf眉gbar) on X server :2821.
 #
 # As a result of that pytest returns code 1 as some tests were failed,
 # but they aren't.

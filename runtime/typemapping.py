@@ -14,22 +14,24 @@ ctypes.pythonapi.PyUnicode_AsUTF8.restype = ctypes.POINTER(ctypes.c_char)
 
 
 class IEC_STRING(Structure):
-    """
-    Must be changed according to changes in iec_types.h
-    """
+    """Must be changed according to changes in iec_types.h"""
     _fields_ = [("len", c_uint8),
                 ("body", c_char * 126)]
 
 
 class IEC_TIME(Structure):
-    """
-    Must be changed according to changes in iec_types.h
-    """
+    """Must be changed according to changes in iec_types.h"""
     _fields_ = [("s", c_long),   # tv_sec
                 ("ns", c_long)]  # tv_nsec
 
 
 def _t(t, u=lambda x: x.value, p=lambda t, x: t(x)):
+    """
+    Args:
+        t:
+        u:
+        p:
+    """
     return (t, u, p)
 
 
@@ -78,6 +80,11 @@ DebugTypesSize = dict([(key, sizeof(t)) for key, (t, p, u) in SameEndianessTypeT
 
 
 def UnpackDebugBuffer(buff, indexes):
+    """
+    Args:
+        buff:
+        indexes:
+    """
     res = []
     buffoffset = 0
     buffsize = len(buff)

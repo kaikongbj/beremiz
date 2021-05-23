@@ -38,6 +38,14 @@ THUMB_SIZE_RATIO = 1. / 8.
 
 
 def ArrowPoints(direction, width, height, xoffset, yoffset):
+    """
+    Args:
+        direction:
+        width:
+        height:
+        xoffset:
+        yoffset:
+    """
     if direction == wx.TOP:
         return [wx.Point(xoffset + 1, yoffset + height - 2),
                 wx.Point(xoffset + width // 2, yoffset + 1),
@@ -51,6 +59,11 @@ def ArrowPoints(direction, width, height, xoffset, yoffset):
 class LogScrollBar(wx.Panel):
 
     def __init__(self, parent, size):
+        """
+        Args:
+            parent:
+            size:
+        """
         wx.Panel.__init__(self, parent, size=size)
         self.Bind(wx.EVT_LEFT_DOWN, self.OnLeftDown)
         self.Bind(wx.EVT_LEFT_UP, self.OnLeftUp)
@@ -77,6 +90,10 @@ class LogScrollBar(wx.Panel):
         return wx.Rect(0, range_rect.y + thumb_start, width, thumb_end - thumb_start)
 
     def RefreshThumbPosition(self, thumb_position=None):
+        """
+        Args:
+            thumb_position:
+        """
         if thumb_position is None:
             thumb_position = self.ThumbPosition
         if self.Parent.IsMessagePanelTop():
@@ -89,6 +106,10 @@ class LogScrollBar(wx.Panel):
         self.Refresh()
 
     def OnLeftDown(self, event):
+        """
+        Args:
+            event:
+        """
         self.CaptureMouse()
         posx, posy = event.GetPosition()
         width, height = self.GetClientSize()
@@ -108,6 +129,10 @@ class LogScrollBar(wx.Panel):
         event.Skip()
 
     def OnLeftUp(self, event):
+        """
+        Args:
+            event:
+        """
         self.ThumbScrollingStartPos = None
         self.RefreshThumbPosition(0.)
         if self.HasCapture():
@@ -115,6 +140,10 @@ class LogScrollBar(wx.Panel):
         event.Skip()
 
     def OnMotion(self, event):
+        """
+        Args:
+            event:
+        """
         if event.Dragging() and self.ThumbScrollingStartPos is not None:
             _posx, posy = event.GetPosition()
             range_rect = self.GetRangeRect()
@@ -125,13 +154,25 @@ class LogScrollBar(wx.Panel):
         event.Skip()
 
     def OnResize(self, event):
+        """
+        Args:
+            event:
+        """
         self.Refresh()
         event.Skip()
 
     def OnEraseBackground(self, event):
+        """
+        Args:
+            event:
+        """
         pass
 
     def OnPaint(self, event):
+        """
+        Args:
+            event:
+        """
         dc = wx.BufferedPaintDC(self)
         dc.Clear()
         # dc.BeginDrawing()
@@ -184,6 +225,11 @@ BUTTON_SIZE = (70, 15)
 class LogButton(object):
 
     def __init__(self, label, callback):
+        """
+        Args:
+            label:
+            callback:
+        """
         self.Position = wx.Point(0, 0)
         self.Size = wx.Size(*BUTTON_SIZE)
         self.Label = label
@@ -197,9 +243,19 @@ class LogButton(object):
         return self.Size
 
     def SetPosition(self, x, y):
+        """
+        Args:
+            x:
+            y:
+        """
         self.Position = wx.Point(x, y)
 
     def HitTest(self, x, y):
+        """
+        Args:
+            x:
+            y:
+        """
         rect = wx.Rect(self.Position.x, self.Position.y,
                        self.Size.width, self.Size.height)
         if rect.Contains(x, y):
@@ -211,6 +267,10 @@ class LogButton(object):
             wx.CallAfter(self.Callback)
 
     def Draw(self, dc):
+        """
+        Args:
+            dc:
+        """
         dc.SetPen(wx.TRANSPARENT_PEN)
         dc.SetBrush(wx.Brush(wx.Colour("LIGHT GREY")))
 
@@ -230,6 +290,14 @@ MESSAGE_INFO_SIZE = 18
 class LogMessage(object):
 
     def __init__(self, tv_sec, tv_nsec, level, level_bitmap, msg):
+        """
+        Args:
+            tv_sec:
+            tv_nsec:
+            level:
+            level_bitmap:
+            msg:
+        """
         self.Date = datetime.utcfromtimestamp(tv_sec)
         self.Seconds = self.Date.second + tv_nsec * 1e-9
         self.Date = self.Date.replace(second=0)
@@ -240,6 +308,10 @@ class LogMessage(object):
         self.DrawDate = True
 
     def __cmp__(self, other):
+        """
+        Args:
+            other:
+        """
         if self.Date == other.Date:
             return operator.eq(self.Seconds, other.Seconds)
         return operator.eq(self.Date, other.Date)
@@ -253,6 +325,13 @@ class LogMessage(object):
             self.Message)
 
     def Draw(self, dc, offset, width, draw_date):
+        """
+        Args:
+            dc:
+            offset:
+            width:
+            draw_date:
+        """
         if draw_date:
             datetime_text = self.Date.strftime("%d/%m/%y %H:%M")
             dw, dh = dc.GetTextExtent(datetime_text)
@@ -271,6 +350,10 @@ class LogMessage(object):
         dc.DrawText(text, 15 + sw + bw, offset + (MESSAGE_INFO_SIZE - mh) // 2)
 
     def GetHeight(self, draw_date):
+        """
+        Args:
+            draw_date:
+        """
         if draw_date:
             return DATE_INFO_SIZE + MESSAGE_INFO_SIZE
         return MESSAGE_INFO_SIZE
@@ -290,6 +373,11 @@ CHANGE_TIMESTAMP_BUTTONS = [(_("1d"), DAY),
 class LogViewer(DebugViewer, wx.Panel):
 
     def __init__(self, parent, window):
+        """
+        Args:
+            parent:
+            window:
+        """
         wx.Panel.__init__(self, parent, style=wx.TAB_TRAVERSAL | wx.SUNKEN_BORDER)
         DebugViewer.__init__(self, None, False, False)
 
@@ -393,6 +481,10 @@ class LogViewer(DebugViewer, wx.Panel):
         self.HasNewData = False
 
     def SetLogSource(self, log_source):
+        """
+        Args:
+            log_source:
+        """
         self.LogSource = proxy(log_source) if log_source is not None else None
         self.CleanButton.Enable(self.LogSource is not None)
         if log_source is not None:
@@ -400,6 +492,11 @@ class LogViewer(DebugViewer, wx.Panel):
             wx.CallAfter(self.RefreshView)
 
     async def GetLogMessageFromSource(self, msgidx, level):
+        """
+        Args:
+            msgidx:
+            level:
+        """
         if self.LogSource is not None:
             answer = await self.LogSource.GetLogMessage(level, msgidx)
             if answer is not None:
@@ -411,6 +508,10 @@ class LogViewer(DebugViewer, wx.Panel):
         self.previous_log_count = [None] * LogLevelsCount
 
     async def SetLogCounters(self, log_count):
+        """
+        Args:
+            log_count:
+        """
         new_messages = []
         for level, count, prev in list(zip(range(LogLevelsCount), log_count, self.previous_log_count)):
             if count is not None and prev != count:
@@ -454,11 +555,20 @@ class LogViewer(DebugViewer, wx.Panel):
             self.NewDataAvailable(None)
 
     def FilterLogMessage(self, message, timestamp=None):
+        """
+        Args:
+            message:
+            timestamp:
+        """
         return (message.Level in self.CurrentFilter and
                 message.Message.find(self.CurrentSearchValue) != -1 and
                 (timestamp is None or message.Timestamp < timestamp))
 
     def GetMessageByTimestamp(self, timestamp):
+        """
+        Args:
+            timestamp:
+        """
         if self.CurrentMessage is not None:
             msgidx = numpy.argmin(abs(self.LogMessagesTimestamp - timestamp))
             message = self.LogMessages[msgidx]
@@ -468,6 +578,10 @@ class LogViewer(DebugViewer, wx.Panel):
         return None, None
 
     def GetNextMessage(self, msgidx):
+        """
+        Args:
+            msgidx:
+        """
         while msgidx < len(self.LogMessages) - 1:
             message = self.LogMessages[msgidx + 1]
             if self.FilterLogMessage(message):
@@ -476,6 +590,11 @@ class LogViewer(DebugViewer, wx.Panel):
         return None, None
 
     def GetPreviousMessage(self, msgidx, timestamp=None):
+        """
+        Args:
+            msgidx:
+            timestamp:
+        """
         message = None
         while 0 < msgidx < len(self.LogMessages):
             message = self.LogMessages[msgidx - 1]
@@ -522,6 +641,11 @@ class LogViewer(DebugViewer, wx.Panel):
         return None, None
 
     def RefreshNewData(self, *args, **kwargs):
+        """
+        Args:
+            *args:
+            **kwargs:
+        """
         if self.HasNewData:
             self.HasNewData = False
             self.RefreshView()
@@ -567,6 +691,10 @@ class LogViewer(DebugViewer, wx.Panel):
         return empty
 
     def IsMessagePanelTop(self, message_idx=None):
+        """
+        Args:
+            message_idx:
+        """
         if message_idx is None:
             message_idx = self.CurrentMessage
         if message_idx is not None:
@@ -574,6 +702,10 @@ class LogViewer(DebugViewer, wx.Panel):
         return True
 
     def IsMessagePanelBottom(self, message_idx=None):
+        """
+        Args:
+            message_idx:
+        """
         if message_idx is None:
             message_idx = self.CurrentMessage
         if message_idx is not None:
@@ -591,6 +723,10 @@ class LogViewer(DebugViewer, wx.Panel):
         return True
 
     def ScrollMessagePanel(self, scroll):
+        """
+        Args:
+            scroll:
+        """
         if self.CurrentMessage is not None:
             message = self.LogMessages[self.CurrentMessage]
             while scroll > 0 and message is not None:
@@ -606,12 +742,20 @@ class LogViewer(DebugViewer, wx.Panel):
             self.RefreshView()
 
     def ScrollMessagePanelByPage(self, page):
+        """
+        Args:
+            page:
+        """
         if self.CurrentMessage is not None:
             _width, height = self.MessagePanel.GetClientSize()
             message_per_page = max(1, (height - DATE_INFO_SIZE) // MESSAGE_INFO_SIZE - 1)
             self.ScrollMessagePanel(page * message_per_page)
 
     def ScrollMessagePanelByTimestamp(self, seconds):
+        """
+        Args:
+            seconds:
+        """
         if self.CurrentMessage is not None:
             current_message = self.LogMessages[self.CurrentMessage]
             message, msgidx = self.GetMessageByTimestamp(current_message.Timestamp + seconds)
@@ -632,27 +776,47 @@ class LogViewer(DebugViewer, wx.Panel):
             self.RefreshView()
 
     def OnMessageFilterChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.CurrentFilter = self.LevelFilters[self.MessageFilter.GetSelection()]
         self.ResetMessagePanel()
         event.Skip()
 
     def OnSearchMessageChanged(self, event):
+        """
+        Args:
+            event:
+        """
         self.CurrentSearchValue = self.SearchMessage.GetValue()
         self.ResetMessagePanel()
         event.Skip()
 
     def OnSearchMessageSearchButtonClick(self, event):
+        """
+        Args:
+            event:
+        """
         self.CurrentSearchValue = self.SearchMessage.GetValue()
         self.ResetMessagePanel()
         event.Skip()
 
     def OnSearchMessageCancelButtonClick(self, event):
+        """
+        Args:
+            event:
+        """
         self.CurrentSearchValue = ""
         self.SearchMessage.SetValue("")
         self.ResetMessagePanel()
         event.Skip()
 
     def OnCleanButton(self, event):
+        """
+        Args:
+            event:
+        """
         if self.LogSource is not None and not self.IsPLCLogEmpty():
             self.LogSource.ResetLogCount()
         self.ResetLogMessages()
@@ -660,18 +824,33 @@ class LogViewer(DebugViewer, wx.Panel):
         event.Skip()
 
     def GenerateOnDurationButton(self, duration):
+        """
+        Args:
+            duration:
+        """
+
         def OnDurationButton():
             self.ScrollMessagePanelByTimestamp(duration)
 
         return OnDurationButton
 
     def GetCopyMessageToClipboardFunction(self, message):
+        """
+        Args:
+            message:
+        """
+
         def CopyMessageToClipboardFunction(event):
             self.ParentWindow.SetCopyBuffer(message.GetFullText())
 
         return CopyMessageToClipboardFunction
 
     def GetMessageByScreenPos(self, posx, posy):
+        """
+        Args:
+            posx:
+            posy:
+        """
         if self.CurrentMessage is not None:
             _width, height = self.MessagePanel.GetClientSize()
             message_idx = self.CurrentMessage
@@ -695,6 +874,10 @@ class LogViewer(DebugViewer, wx.Panel):
         return None
 
     def OnMessagePanelLeftUp(self, event):
+        """
+        Args:
+            event:
+        """
         if self.CurrentMessage is not None:
             posx, posy = event.GetPosition()
             for button in self.LeftButtons + self.RightButtons:
@@ -704,6 +887,10 @@ class LogViewer(DebugViewer, wx.Panel):
         event.Skip()
 
     def OnMessagePanelRightUp(self, event):
+        """
+        Args:
+            event:
+        """
         message = self.GetMessageByScreenPos(*event.GetPosition())
         if message is not None:
             menu = wx.Menu(title='')
@@ -717,6 +904,10 @@ class LogViewer(DebugViewer, wx.Panel):
         event.Skip()
 
     def OnMessagePanelLeftDCLick(self, event):
+        """
+        Args:
+            event:
+        """
         message = self.GetMessageByScreenPos(*event.GetPosition())
         if message is not None:
             self.SearchMessage.SetFocus()
@@ -729,6 +920,10 @@ class LogViewer(DebugViewer, wx.Panel):
             self.MessageToolTip = None
 
     def OnMessageToolTipTimer(self, event):
+        """
+        Args:
+            event:
+        """
         if self.LastMousePos is not None:
             message = self.GetMessageByScreenPos(*self.LastMousePos)
             if message is not None:
@@ -742,6 +937,10 @@ class LogViewer(DebugViewer, wx.Panel):
         event.Skip()
 
     def OnMessagePanelMotion(self, event):
+        """
+        Args:
+            event:
+        """
         if not event.Dragging():
             self.ResetMessageToolTip()
             self.LastMousePos = event.GetPosition()
@@ -749,23 +948,43 @@ class LogViewer(DebugViewer, wx.Panel):
         event.Skip()
 
     def OnMessagePanelLeaveWindow(self, event):
+        """
+        Args:
+            event:
+        """
         self.ResetMessageToolTip()
         self.LastMousePos = None
         self.MessageToolTipTimer.Stop()
         event.Skip()
 
     def OnMessagePanelMouseWheel(self, event):
+        """
+        Args:
+            event:
+        """
         self.ScrollMessagePanel(event.GetWheelRotation() // event.GetWheelDelta())
         event.Skip()
 
     def OnMessagePanelEraseBackground(self, event):
+        """
+        Args:
+            event:
+        """
         pass
 
     def OnMessagePanelPaint(self, event):
+        """
+        Args:
+            event:
+        """
         self.RefreshView()
         event.Skip()
 
     def OnMessagePanelResize(self, event):
+        """
+        Args:
+            event:
+        """
         width, _height = self.MessagePanel.GetClientSize()
         offset = 2
         for button in self.LeftButtons:
@@ -784,6 +1003,10 @@ class LogViewer(DebugViewer, wx.Panel):
         event.Skip()
 
     def OnScrollTimer(self, event):
+        """
+        Args:
+            event:
+        """
         if self.ScrollSpeed != 0.:
             speed_norm = abs(self.ScrollSpeed)
             period = REFRESH_PERIOD / speed_norm
@@ -793,6 +1016,10 @@ class LogViewer(DebugViewer, wx.Panel):
         event.Skip()
 
     def SetScrollSpeed(self, speed):
+        """
+        Args:
+            speed:
+        """
         if speed == 0.:
             self.ScrollTimer.Stop()
         else:
@@ -812,6 +1039,10 @@ class LogViewer(DebugViewer, wx.Panel):
         self.ScrollSpeed = speed
 
     def ScrollToLast(self, refresh=True):
+        """
+        Args:
+            refresh:
+        """
         if len(self.LogMessages) > 0:
             self.CurrentMessage = len(self.LogMessages) - 1
             message = self.LogMessages[self.CurrentMessage]

@@ -36,18 +36,20 @@ from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 
 
 class BlockPreviewDialog(wx.Dialog):
-    """
-    Class that implements a generic dialog containing a preview panel for displaying
-    graphic created by dialog
+    """Class that implements a generic dialog containing a preview panel for
+    displaying graphic created by dialog
     """
 
     def __init__(self, parent, controller, tagname, title):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
-        @param title: Title of dialog frame
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited @param title: Title of dialog frame
+
+        Args:
+            parent:
+            controller:
+            tagname:
+            title:
         """
         wx.Dialog.__init__(self, parent, title=title)
 
@@ -87,9 +89,7 @@ class BlockPreviewDialog(wx.Dialog):
         self.VariableList = {}
         self.CenterOnParent()
     def __del__(self):
-        """
-        Destructor
-        """
+        """Destructor"""
         # Remove reference to project controller
         self.Controller = None
 
@@ -97,17 +97,21 @@ class BlockPreviewDialog(wx.Dialog):
                      main_rows, main_growable_row,
                      left_rows, left_growable_row,
                      right_rows, right_growable_row):
-        """
-        Initialize common sizers
-        @param main_rows: Number of rows in main sizer
-        @param main_growable_row: Row that is growable in main sizer, None if no
-        row is growable
-        @param left_rows: Number of rows in left grid sizer
-        @param left_growable_row: Row that is growable in left grid sizer, None
-        if no row is growable
-        @param right_rows: Number of rows in right grid sizer
-        @param right_growable_row: Row that is growable in right grid sizer,
-        None if no row is growable
+        """Initialize common sizers @param main_rows: Number of rows in main
+        sizer @param main_growable_row: Row that is growable in main sizer, None
+        if no row is growable @param left_rows: Number of rows in left grid
+        sizer @param left_growable_row: Row that is growable in left grid sizer,
+        None if no row is growable @param right_rows: Number of rows in right
+        grid sizer @param right_growable_row: Row that is growable in right grid
+        sizer, None if no row is growable
+
+        Args:
+            main_rows:
+            main_growable_row:
+            left_rows:
+            left_growable_row:
+            right_rows:
+            right_growable_row:
         """
         # Create dialog main sizer
         self.MainSizer = wx.FlexGridSizer(cols=1, hgap=0,
@@ -142,18 +146,18 @@ class BlockPreviewDialog(wx.Dialog):
         self.SetSizer(self.MainSizer)
 
     def SetMinElementSize(self, size):
-        """
-        Define minimal graphic element size
-        @param size: Tuple containing minimal size (width, height)
+        """Define minimal graphic element size @param size: Tuple containing
+        minimal size (width, height)
+
+        Args:
+            size:
         """
         self.MinElementSize = size
 
     def GetMinElementSize(self):
-        """
-        Get minimal graphic element size
-        @return: Tuple containing minimal size (width, height) or None if no
-        element defined
-        May be overridden by inherited classes
+        """Get minimal graphic element size @return: Tuple containing minimal
+        size (width, height) or None if no element defined May be overridden by
+        inherited classes
         """
         if self.Element is None:
             return None
@@ -161,16 +165,16 @@ class BlockPreviewDialog(wx.Dialog):
         return self.Element.GetMinSize()
 
     def SetPreviewFont(self, font):
-        """
-        Set font of Preview panel
-        @param font: wx.Font object containing font style
+        """Set font of Preview panel @param font: wx.Font object containing font
+        style
+
+        Args:
+            font:
         """
         self.Preview.SetFont(font)
 
     def RefreshVariableList(self):
-        """
-        Extract list of variables defined in POU
-        """
+        """Extract list of variables defined in POU"""
         # Get list of variables defined in POU
         self.VariableList = {
             var.Name: (var.Class, var.Type)
@@ -190,9 +194,11 @@ class BlockPreviewDialog(wx.Dialog):
             self.VariableList[words[2]] = ("Output", "BOOL")
 
     def TestElementName(self, element_name):
-        """
-        Test displayed graphic element name
-        @param element_name: Graphic element name
+        """Test displayed graphic element name @param element_name: Graphic
+        element name
+
+        Args:
+            element_name:
         """
         # Variable containing error message format
         message_format = None
@@ -228,9 +234,11 @@ class BlockPreviewDialog(wx.Dialog):
         return True
 
     def ShowErrorMessage(self, message):
-        """
-        Show an error message dialog over this dialog
-        @param message: Error message to display
+        """Show an error message dialog over this dialog @param message: Error
+        message to display
+
+        Args:
+            message:
         """
         dialog = wx.MessageDialog(self, message,
                                   _("Error"),
@@ -239,11 +247,12 @@ class BlockPreviewDialog(wx.Dialog):
         # dialog.Destroy()
 
     def OnOK(self, event):
-        """
-        Called when dialog OK button is pressed
-        Need to be overridden by inherited classes to check that dialog values
-        are valid
-        @param event: wx.Event from OK button
+        """Called when dialog OK button is pressed Need to be overridden by
+        inherited classes to check that dialog values are valid @param event:
+        wx.Event from OK button
+
+        Args:
+            event:
         """
         # Close dialog
         self.EndModal(wx.ID_OK)
@@ -253,9 +262,8 @@ class BlockPreviewDialog(wx.Dialog):
         self.Refresh()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        May be overridden by inherited classes
+        """Refresh preview panel of graphic element May be overridden by
+        inherited classes
         """
         # Init preview panel paint device context
         dc = wx.PaintDC(self.Preview)
@@ -298,9 +306,11 @@ class BlockPreviewDialog(wx.Dialog):
         self.Element.Draw(dc)
 
     def OnPaint(self, event):
-        """
-        Called when Preview panel need to be redraw
-        @param event: wx.PaintEvent
+        """Called when Preview panel need to be redraw @param event:
+        wx.PaintEvent
+
+        Args:
+            event:
         """
         self.DrawPreview()
         event.Skip()

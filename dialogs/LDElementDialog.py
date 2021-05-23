@@ -39,18 +39,21 @@ from ..graphics.LD_Objects import LD_Contact, LD_Coil
 
 
 class LDElementDialog(BlockPreviewDialog):
-    """
-    Class that implements a dialog for defining parameters of a LD contact or coil
-    graphic element
+    """Class that implements a dialog for defining parameters of a LD contact or
+    coil graphic element
     """
 
     def __init__(self, parent, controller, tagname, type):
-        """
-        Constructor
-        @param parent: Parent wx.Window of dialog for modal
-        @param controller: Reference to project controller
-        @param tagname: Tagname of project POU edited
-        @param type: Type of LD element ('contact or 'coil')
+        """Constructor @param parent: Parent wx.Window of dialog for modal
+        @param controller: Reference to project controller @param tagname:
+        Tagname of project POU edited @param type: Type of LD element ('contact
+        or 'coil')
+
+        Args:
+            parent:
+            controller:
+            tagname:
+            type:
         """
         BlockPreviewDialog.__init__(self, parent, controller, tagname,
                                     title=(_("Edit Contact Values")
@@ -128,9 +131,8 @@ class LDElementDialog(BlockPreviewDialog):
         self.ModifierRadioButtons[element_modifiers[0]].SetFocus()
 
     def GetElementModifier(self):
-        """
-        Return modifier selected for LD element
-        @return: Modifier selected (None if not found)
+        """Return modifier selected for LD element @return: Modifier selected
+        (None if not found)
         """
         # Go through radio buttons and return modifier associated to the one
         # that is selected
@@ -140,9 +142,11 @@ class LDElementDialog(BlockPreviewDialog):
         return None
 
     def SetValues(self, values):
-        """
-        Set default LD element parameters
-        @param values: LD element parameters values
+        """Set default LD element parameters @param values: LD element
+        parameters values
+
+        Args:
+            values:
         """
         # For each parameters defined, set corresponding control value
         for name, value in values.items():
@@ -159,9 +163,8 @@ class LDElementDialog(BlockPreviewDialog):
         self.RefreshPreview()
 
     def GetValues(self):
-        """
-        Return LD element parameters defined in dialog
-        @return: {parameter_name: parameter_value,...}
+        """Return LD element parameters defined in dialog @return:
+        {parameter_name: parameter_value,...}
         """
         values = {
             "variable": self.ElementVariable.GetValue(),
@@ -170,25 +173,28 @@ class LDElementDialog(BlockPreviewDialog):
         return values
 
     def OnModifierChanged(self, event):
-        """
-        Called when LD element modifier changed
-        @param event: wx.RadioButtonEvent
+        """Called when LD element modifier changed @param event:
+        wx.RadioButtonEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def OnVariableChanged(self, event):
-        """
-        Called when LD element associated variable changed
-        @param event: wx.ComboBoxEvent
+        """Called when LD element associated variable changed @param event:
+        wx.ComboBoxEvent
+
+        Args:
+            event:
         """
         self.RefreshPreview()
         event.Skip()
 
     def DrawPreview(self):
-        """
-        Refresh preview panel of graphic element
-        Override BlockPreviewDialog function
+        """Refresh preview panel of graphic element Override BlockPreviewDialog
+        function
         """
         value = self.ElementVariable.GetValue()
 
@@ -205,5 +211,9 @@ class LDElementDialog(BlockPreviewDialog):
         BlockPreviewDialog.DrawPreview(self)
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         if self.ElementVariable.GetValue() != "":
             self.EndModal(wx.ID_OK)

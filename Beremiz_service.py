@@ -97,6 +97,12 @@ statuschange = []
 
 
 def status_change_call_factory(wanted, args):
+    """
+    Args:
+        wanted:
+        args:
+    """
+
     def status_change_call(status):
         if wanted is None or status is wanted:
             cmd = shlex.split(args.format(status))
@@ -170,6 +176,10 @@ version()
 
 
 def Bpath(*args):
+    """
+    Args:
+        *args:
+    """
     return os.path.join(beremiz_dir, *args)
 
 
@@ -242,12 +252,25 @@ if enablewx:
 
             def __init__(self, parent, message, caption=_("Please enter text"), defaultValue="",
                          style=wx.OK | wx.CANCEL | wx.CENTRE, pos=wx.DefaultPosition):
+                """
+                Args:
+                    parent:
+                    message:
+                    caption:
+                    defaultValue:
+                    style:
+                    pos:
+                """
                 wx.TextEntryDialog.__init__(self, parent, message, caption, defaultValue, style, pos)
 
                 self.Tests = []
                 self.Bind(wx.EVT_BUTTON, self.OnOK, id=self.GetAffirmativeId())
 
             def OnOK(self, event):
+                """
+                Args:
+                    event:
+                """
                 value = self.GetValue()
                 texts = {"value": value}
                 for function, message in self.Tests:
@@ -263,6 +286,10 @@ if enablewx:
                 return self.GetSizer().GetItem(1).GetWindow().GetValue()
 
             def SetTests(self, tests):
+                """
+                Args:
+                    tests:
+                """
                 self.Tests = tests
 
 
@@ -436,6 +463,10 @@ if havewx:
 
 
     def statuschangeTskBar(status):
+        """
+        Args:
+            status:
+        """
         wx.CallAfter(taskbar_instance.UpdateIcon, status)
 
 
@@ -475,6 +506,10 @@ else:
 
 
 def LogException(*exp):
+    """
+    Args:
+        *exp:
+    """
     LogMessageAndException("", exp)
 
 

@@ -89,6 +89,10 @@ class _ActionInfos(object):
     __slots__ = ["qualifier", "type", "value", "duration", "indicator"]
 
     def __init__(self, *args):
+        """
+        Args:
+            *args:
+        """
         for attr, value in list(zip(self.__slots__, args)):
             setattr(self, attr, value if value is not None else "")
 
@@ -99,6 +103,10 @@ class _ActionInfos(object):
 class BlockInstanceFactory(object):
 
     def __init__(self, block_instances):
+        """
+        Args:
+            block_instances:
+        """
         self.BlockInstances = block_instances
         self.CurrentInstance = None
         self.SpecificValues = None
@@ -106,17 +114,27 @@ class BlockInstanceFactory(object):
         self.CurrentLink = None
 
     def SetSpecificValues(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.SpecificValues = list(args)
         self.CurrentInstance = None
         self.CurrentConnection = None
         self.CurrentLink = None
 
     def AddBlockInstance(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         specific_values_tuple, specific_values_translation = \
             _SpecificValuesTuples.get(args[0][0], _BlockSpecificValues)
 
         if args[0][0] == "step" and len(self.SpecificValues) < 3 or \
-           args[0][0] == "transition" and len(self.SpecificValues) < 4:
+                args[0][0] == "transition" and len(self.SpecificValues) < 4:
             self.SpecificValues.append([None])
         elif args[0][0] == "actionBlock" and len(self.SpecificValues) < 1:
             self.SpecificValues.append([[]])
@@ -131,6 +149,11 @@ class BlockInstanceFactory(object):
         self.BlockInstances[self.CurrentInstance.id] = self.CurrentInstance
 
     def AddInstanceConnection(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         connection_args = _translate_args(
             [_StringValue] * 2 + [_BoolValue, _StringValue] + [float] * 2, args)
 
@@ -147,15 +170,30 @@ class BlockInstanceFactory(object):
             self.SpecificValues.append([self.CurrentConnection])
 
     def AddConnectionLink(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.CurrentLink = _ConnectionLinkInfos(
             *(_translate_args([int, _StringValue], args) + [[]]))
         self.CurrentConnection.links.append(self.CurrentLink)
 
     def AddLinkPoint(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         self.CurrentLink.points.append(_Point(
             *_translate_args([float] * 2, args)))
 
     def AddAction(self, context, *args):
+        """
+        Args:
+            context:
+            *args:
+        """
         if len(self.SpecificValues) == 0:
             self.SpecificValues.append([[]])
         translated_args = _translate_args([_StringValue] * 5, args)
@@ -163,8 +201,13 @@ class BlockInstanceFactory(object):
 
 
 class BlockInstanceCollector(XSLTModelQuery):
-    """ object for collecting instances path list"""
+    """object for collecting instances path list"""
+
     def __init__(self, controller):
+        """
+        Args:
+            controller:
+        """
         XSLTModelQuery.__init__(self,
                                 controller,
                                 "pou_block_instances.xslt",
@@ -177,11 +220,22 @@ class BlockInstanceCollector(XSLTModelQuery):
                                               "AddAction"]])
 
     def FactoryCaller(self, funcname):
+        """
+        Args:
+            funcname:
+        """
+
         def CallFactory(*args):
             return getattr(self.factory, funcname)(*args)
+
         return CallFactory
 
     def Collect(self, root, debug):
+        """
+        Args:
+            root:
+            debug:
+        """
         element_instances = OrderedDict()
         self.factory = BlockInstanceFactory(element_instances)
         self._process_xslt(root, debug)

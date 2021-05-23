@@ -38,6 +38,15 @@ class PouNameDialog(wx.TextEntryDialog):
 
     def __init__(self, parent, message, caption=_("Please enter text"), defaultValue="",
                  style=wx.OK | wx.CANCEL | wx.CENTRE, pos=wx.DefaultPosition):
+        """
+        Args:
+            parent:
+            message:
+            caption:
+            defaultValue:
+            style:
+            pos:
+        """
         wx.TextEntryDialog.__init__(self, parent, message, caption, defaultValue, style, pos)
 
         self.PouNames = []
@@ -46,6 +55,10 @@ class PouNameDialog(wx.TextEntryDialog):
                   self.GetSizer().GetItem(2).GetSizer().GetItem(1).GetSizer().GetAffirmativeButton())
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         message = None
         step_name = self.GetSizer().GetItem(1).GetWindow().GetValue()
         if step_name == "":
@@ -65,4 +78,8 @@ class PouNameDialog(wx.TextEntryDialog):
         event.Skip()
 
     def SetPouNames(self, pou_names):
+        """
+        Args:
+            pou_names:
+        """
         self.PouNames = [pou_name.upper() for pou_name in pou_names]

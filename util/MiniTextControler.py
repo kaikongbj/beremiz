@@ -33,6 +33,11 @@ import os
 class MiniTextControler(object):
 
     def __init__(self, filepath, controller):
+        """
+        Args:
+            filepath:
+            controller:
+        """
         self.FilePath = filepath
         self.BaseController = controller
 
@@ -43,11 +48,21 @@ class MiniTextControler(object):
         return ""
 
     def SetEditedElementText(self, tagname, text):
+        """
+        Args:
+            tagname:
+            text:
+        """
         file = open(self.FilePath, "w", encoding='utf-8')
         file.write(text)
         file.close()
 
     def GetEditedElementText(self, tagname, debug=False):
+        """
+        Args:
+            tagname:
+            debug:
+        """
         if os.path.isfile(self.FilePath):
             file = open(self.FilePath, "r")
             text = file.read()
@@ -56,21 +71,54 @@ class MiniTextControler(object):
         return ""
 
     def GetEditedElementInterfaceVars(self, tagname, tree=False, debug=False):
+        """
+        Args:
+            tagname:
+            tree:
+            debug:
+        """
         return []
 
     def GetEditedElementType(self, tagname, debug=False):
+        """
+        Args:
+            tagname:
+            debug:
+        """
         return "program"
 
     def GetBlockType(self, type, inputs=None, debug=False):
+        """
+        Args:
+            type:
+            inputs:
+            debug:
+        """
         return self.BaseController.GetBlockType(type, inputs, debug)
 
     def GetBlockTypes(self, tagname="", debug=False):
+        """
+        Args:
+            tagname:
+            debug:
+        """
         return self.BaseController.GetBlockTypes(tagname, debug)
 
     def GetDataTypes(self, tagname="", basetypes=True, only_locatables=False, debug=False):
+        """
+        Args:
+            tagname:
+            basetypes:
+            only_locatables:
+            debug:
+        """
         return self.BaseController.GetDataTypes(tagname, basetypes, only_locatables, debug)
 
     def GetEnumeratedDataValues(self, debug=False):
+        """
+        Args:
+            debug:
+        """
         return self.BaseController.GetEnumeratedDataValues(debug)
 
     def StartBuffering(self):

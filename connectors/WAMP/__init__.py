@@ -43,12 +43,20 @@ _WampSessionEvent = Event()
 
 class WampSession(wamp.ApplicationSession):
     def onJoin(self, details):
+        """
+        Args:
+            details:
+        """
         global _WampSession
         _WampSession = self
         _WampSessionEvent.set()
         logger.debug('WAMP session joined for :', self.config.extra["ID"])
 
     def onLeave(self, details):
+        """
+        Args:
+            details:
+        """
         global _WampSession
         _WampSessionEvent.clear()
         _WampSession = None
@@ -70,9 +78,13 @@ PLCObjDefaults = {
 
 
 def _WAMP_connector_factory(cls, uri, confnodesroot):
-    """
-    WAMP://127.0.0.1:12345/path#realm#ID
+    """WAMP://127.0.0.1:12345/path#realm#ID
     WAMPS://127.0.0.1:12345/path#realm#ID
+
+    Args:
+        cls:
+        uri:
+        confnodesroot:
     """
     scheme, location = uri.split("://")
     urlpath, realm, ID = location.split('#')

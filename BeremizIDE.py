@@ -73,7 +73,7 @@ from .util.BitmapLibrary import GetBitmap
 from .util.MiniTextControler import MiniTextControler
 from .util.ProcessLogger import ProcessLogger
 from wxasync.src.wxasync import AsyncBind
-
+_ = wx.GetTranslation
 beremiz_dir = os.path.dirname(__file__)
 '''
 @todo:工程打包

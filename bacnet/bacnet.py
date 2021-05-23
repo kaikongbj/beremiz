@@ -233,6 +233,10 @@ class RootClass(object):
         return os.path.join(self.CTNPath(), 'bacnet_slave')
 
     def OnCTNSave(self, from_project_path=None):
+        """
+        Args:
+            from_project_path:
+        """
         return self.SaveToFile(self.GetFileName())
 
     def CTNTestModified(self):
@@ -325,6 +329,15 @@ class RootClass(object):
     #
     # a helper function to GetVariableLocationTree()
     def GetSlaveLocationTree(self, ObjTablesData, size_in_bits, IECdatatype, location_size, location_str, name):
+        """
+        Args:
+            ObjTablesData:
+            size_in_bits:
+            IECdatatype:
+            location_size:
+            location_str:
+            name:
+        """
         BACnetObjectEntries = []
         for xx_ObjProp in ObjTablesData:
             BACnetObjectEntries.append({
@@ -408,6 +421,10 @@ class RootClass(object):
         # version of the wx library we are using!!! Remember that ObjTables evetually
         # derives/inherits from wx.grid.PyGridTableBase). Another reason not to store the whole
         # object is because it is not pickable (i.e. pickle.dump() cannot handle it)!!
+        """
+        Args:
+            filepath:
+        """
         try:
             fd = open(filepath, "wb")
             pickle.dump(self.ObjTablesData, fd)
@@ -429,6 +446,10 @@ class RootClass(object):
 
     def LoadFromFile(self, filepath):
         # Load the data that is saved in SaveToFile()
+        """
+        Args:
+            filepath:
+        """
         try:
             fd = open(filepath, "rb")
             self.ObjTablesData = pickle.load(fd)
@@ -453,6 +474,10 @@ class RootClass(object):
         # dialog.Destroy()
 
     def GenerateEDEFile(self, filename):
+        """
+        Args:
+            filename:
+        """
         template_file_dir = os.path.join(
             os.path.split(__file__)[0], "ede_files")
 
@@ -566,6 +591,11 @@ class RootClass(object):
     def CTNGenerate_C(self, buildpath, locations):
         # Determine the current location in Beremiz's project configuration
         # tree
+        """
+        Args:
+            buildpath:
+            locations:
+        """
         current_location = self.GetCurrentLocation()
         # The current location of this plugin in Beremiz's configuration tree, separated by underscores
         #  NOTE: Since BACnet plugin currently does not use sub-branches in the tree (in other words, this

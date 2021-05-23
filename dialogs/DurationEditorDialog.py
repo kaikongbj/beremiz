@@ -50,6 +50,10 @@ IEC_TIME_MODEL = re.compile(r"(?:T|TIME)#(-)?(?:(%(float)s)D_?)?(?:(%(float)s)H_
 class DurationEditorDialog(wx.Dialog):
 
     def __init__(self, parent):
+        """
+        Args:
+            parent:
+        """
         wx.Dialog.__init__(self, parent, title=_('Edit Duration'))
 
         CONTROLS = [
@@ -91,13 +95,18 @@ class DurationEditorDialog(wx.Dialog):
         button_sizer = self.CreateButtonSizer(wx.OK | wx.CANCEL | wx.CENTRE)
         self.Bind(wx.EVT_BUTTON, self.OnOK, wx.FindWindowById(wx.ID_OK, self))
         main_sizer.Add(button_sizer, border=20,
-                            flag=wx.ALIGN_RIGHT | wx.BOTTOM | wx.LEFT | wx.RIGHT)
+                       flag=wx.ALIGN_RIGHT | wx.BOTTOM | wx.LEFT | wx.RIGHT)
 
         self.SetSizer(main_sizer)
         self.Fit()
         self.Days.SetFocus()
         self.CenterOnParent()
+
     def SetDuration(self, value):
+        """
+        Args:
+            value:
+        """
         result = IEC_TIME_MODEL.match(value.upper())
         if result is not None:
             values = result.groups()
@@ -117,15 +126,22 @@ class DurationEditorDialog(wx.Dialog):
                 self.Microseconds.SetValue("0")
 
     def GetControlValueTestFunction(self, control):
+        """
+        Args:
+            control:
+        """
+
         def OnValueChanged(event):
             try:
                 float(control.GetValue())
             except ValueError:
-                message = wx.MessageDialog(self, _("Invalid value!\nYou must fill a numeric value."), _("Error"), wx.OK | wx.ICON_ERROR)
+                message = wx.MessageDialog(self, _("Invalid value!\nYou must fill a numeric value."), _("Error"),
+                                           wx.OK | wx.ICON_ERROR)
                 message.ShowModal()
                 message.Destroy()
             event.Skip()
             self.OnCloseDialog()
+
         return OnValueChanged
 
     def GetDuration(self):
@@ -151,6 +167,10 @@ class DurationEditorDialog(wx.Dialog):
         return duration
 
     def OnOK(self, event):
+        """
+        Args:
+            event:
+        """
         errors = []
         for control, name in [(self.Days, _("days")), (self.Hours, _("hours")),
                               (self.Minutes, _("minutes")), (self.Seconds, _("seconds")),
@@ -160,7 +180,7 @@ class DurationEditorDialog(wx.Dialog):
                 float(control.GetValue())
             except ValueError:
                 errors.append(name)
-        if len(errors) > 0 or float(control.GetValue())<=0.0:
+        if len(errors) > 0 or float(control.GetValue()) <= 0.0:
             if len(errors) == 1:
                 message = _("Field %s hasn't a valid value!") % errors[0]
             else:

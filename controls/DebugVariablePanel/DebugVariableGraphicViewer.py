@@ -66,12 +66,14 @@ CURSOR_COLOR = '#800080'
 
 
 def merge_ranges(ranges):
-    """
-    Merge variables data range in a list to return a range of minimal min range
-    value and maximal max range value extended of 10% for keeping a padding
-    around graph in canvas
-    @param ranges: [(range_min_value, range_max_value),...]
-    @return: merged_range_min_value, merged_range_max_value
+    """Merge variables data range in a list to return a range of minimal min
+    range value and maximal max range value extended of 10% for keeping a
+    padding around graph in canvas @param ranges: [(range_min_value,
+    range_max_value),...] @return: merged_range_min_value,
+    merged_range_max_value
+
+    Args:
+        ranges:
     """
     # Get minimal and maximal range value
     min_value = max_value = None
@@ -107,36 +109,38 @@ def merge_ranges(ranges):
 
 
 class DebugVariableGraphicDropTarget(wx.TextDropTarget):
-    """
-    Class that implements a custom drop target class for Debug Variable Graphic
-    Viewer
+    """Class that implements a custom drop target class for Debug Variable
+    Graphic Viewer
     """
 
     def __init__(self, parent, window):
-        """
-        Constructor
-        @param parent: Reference to Debug Variable Graphic Viewer
+        """Constructor @param parent: Reference to Debug Variable Graphic Viewer
         @param window: Reference to the Debug Variable Panel
+
+        Args:
+            parent:
+            window:
         """
         wx.TextDropTarget.__init__(self)
         self.ParentControl = parent
         self.ParentWindow = window
 
     def __del__(self):
-        """
-        Destructor
-        """
+        """Destructor"""
         # Remove reference to Debug Variable Graphic Viewer and Debug Variable
         # Panel
         self.ParentControl = None
         self.ParentWindow = None
 
     def OnDragOver(self, x, y, d):
-        """
-        Function called when mouse is dragged over Drop Target
-        @param x: X coordinate of mouse pointer
-        @param y: Y coordinate of mouse pointer
+        """Function called when mouse is dragged over Drop Target @param x: X
+        coordinate of mouse pointer @param y: Y coordinate of mouse pointer
         @param d: Suggested default for return value
+
+        Args:
+            x:
+            y:
+            d:
         """
         # Signal parent that mouse is dragged over
         self.ParentControl.OnMouseDragging(x, y)
@@ -144,11 +148,14 @@ class DebugVariableGraphicDropTarget(wx.TextDropTarget):
         return wx.TextDropTarget.OnDragOver(self, x, y, d)
 
     def OnDropText(self, x, y, data):
-        """
-        Function called when mouse is released in Drop Target
-        @param x: X coordinate of mouse pointer
-        @param y: Y coordinate of mouse pointer
+        """Function called when mouse is released in Drop Target @param x: X
+        coordinate of mouse pointer @param y: Y coordinate of mouse pointer
         @param data: Text associated to drag'n drop
+
+        Args:
+            x:
+            y:
+            data:
         """
         # Signal Debug Variable Panel to reset highlight
         self.ParentWindow.ResetHighlight()
@@ -213,17 +220,17 @@ class DebugVariableGraphicDropTarget(wx.TextDropTarget):
         return True
 
     def OnLeave(self):
-        """
-        Function called when mouse is leave Drop Target
-        """
+        """Function called when mouse is leave Drop Target"""
         # Signal Debug Variable Panel to reset highlight
         self.ParentWindow.ResetHighlight()
         return wx.TextDropTarget.OnLeave(self)
 
     def ShowMessage(self, message):
-        """
-        Show error message in Error Dialog
-        @param message: Error message to display
+        """Show error message in Error Dialog @param message: Error message to
+        display
+
+        Args:
+            message:
         """
         dialog = wx.MessageDialog(self.ParentWindow,
                                   message,
@@ -239,22 +246,26 @@ class DebugVariableGraphicDropTarget(wx.TextDropTarget):
 
 
 class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
-    """
-    Class that implements a Viewer that display variable values as a graphs
+    """Class that implements a Viewer that display variable values as a
+    graphs
     """
 
     def __init__(self, parent, window, items, graph_type):
-        """
-        Constructor
-        @param parent: Parent wx.Window of DebugVariableText
-        @param window: Reference to the Debug Variable Panel
-        @param items: List of DebugVariableItem displayed by Viewer
-        @param graph_type: Graph display type (Parallel or orthogonal)
+        """Constructor @param parent: Parent wx.Window of DebugVariableText
+        @param window: Reference to the Debug Variable Panel @param items: List
+        of DebugVariableItem displayed by Viewer @param graph_type: Graph
+        display type (Parallel or orthogonal)
+
+        Args:
+            parent:
+            window:
+            items:
+            graph_type:
         """
         DebugVariableViewer.__init__(self, window, items)
 
-        self.GraphType = graph_type        # Graph type display
-        self.CursorTick = None             # Tick of the graph cursor
+        self.GraphType = graph_type  # Graph type display
+        self.CursorTick = None  # Tick of the graph cursor
 
         # Mouse position when start dragging
         self.MouseStartPos = None
@@ -325,17 +336,21 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.RefreshLabelsPosition(canvas_size.height)
 
     def AddItem(self, item):
-        """
-        Add an item to the list of items displayed by Viewer
-        @param item: Item to add to the list
+        """Add an item to the list of items displayed by Viewer @param item:
+        Item to add to the list
+
+        Args:
+            item:
         """
         DebugVariableViewer.Add(self, item)
         self.ResetGraphics()
 
     def RemoveItem(self, item):
-        """
-        Remove an item from the list of items displayed by Viewer
-        @param item: Item to remove from the list
+        """Remove an item from the list of items displayed by Viewer @param
+        item: Item to remove from the list
+
+        Args:
+            item:
         """
         DebugVariableViewer.RemoveItem(self, item)
 
@@ -348,16 +363,19 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.ResetGraphics()
 
     def SetCursorTick(self, cursor_tick):
-        """
-        Set cursor tick
-        @param cursor_tick: Cursor tick
+        """Set cursor tick @param cursor_tick: Cursor tick
+
+        Args:
+            cursor_tick:
         """
         self.CursorTick = cursor_tick
 
     def SetZoomFit(self, zoom_fit):
-        """
-        Set flag indicating that zoom fit current displayed data range
-        @param zoom_fit: Flag for zoom fit (False: zoom fit whole data range)
+        """Set flag indicating that zoom fit current displayed data range @param
+        zoom_fit: Flag for zoom fit (False: zoom fit whole data range)
+
+        Args:
+            zoom_fit:
         """
         # Flag is different from the actual one
         if zoom_fit != self.ZoomFit:
@@ -371,8 +389,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.RefreshViewer()
 
     def SubscribeAllDataConsumers(self):
-        """
-        Function that unsubscribe and remove every item that store values of
+        """Function that unsubscribe and remove every item that store values of
         a variable that doesn't exist in PLC anymore
         """
         DebugVariableViewer.SubscribeAllDataConsumers(self)
@@ -385,27 +402,26 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.ResetGraphics()
 
     def Is3DCanvas(self):
-        """
-        Return if Viewer is a 3D canvas
-        @return: True if Viewer is a 3D canvas
+        """Return if Viewer is a 3D canvas @return: True if Viewer is a 3D
+        canvas
         """
         return self.GraphType == GRAPH_ORTHOGONAL and len(self.Items) == 3
 
     def GetButtons(self):
-        """
-        Return list of buttons defined in Viewer
-        @return: List of buttons
-        """
+        """Return list of buttons defined in Viewer @return: List of buttons"""
         # Add contextual buttons to default buttons
         return self.Buttons + self.ContextualButtons
 
     def PopupContextualButtons(self, item, rect, direction=wx.RIGHT):
-        """
-        Show contextual menu for item aside a label of this item defined
-        by the bounding box of label in figure
-        @param item: Item for which contextual is shown
-        @param rect: Bounding box of label aside which drawing menu
-        @param direction: Direction in which buttons must be drawn
+        """Show contextual menu for item aside a label of this item defined by
+        the bounding box of label in figure @param item: Item for which
+        contextual is shown @param rect: Bounding box of label aside which
+        drawing menu @param direction: Direction in which buttons must be drawn
+
+        Args:
+            item:
+            rect:
+            direction:
         """
         # Return immediately if contextual menu for item is already shown
         if self.ContextualButtonsItem == item:
@@ -460,9 +476,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.ParentWindow.ForceRefresh()
 
     def DismissContextualButtons(self):
-        """
-        Close current shown contextual menu
-        """
+        """Close current shown contextual menu"""
         # Return immediately if no contextual menu is shown
         if self.ContextualButtonsItem is None:
             return
@@ -475,11 +489,13 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.ParentWindow.ForceRefresh()
 
     def IsOverContextualButton(self, x, y):
-        """
-        Return if point is over one contextual button of Viewer
-        @param x: X coordinate of point
-        @param y: Y coordinate of point
-        @return: contextual button where point is over
+        """Return if point is over one contextual button of Viewer @param x: X
+        coordinate of point @param y: Y coordinate of point @return: contextual
+        button where point is over
+
+        Args:
+            x:
+            y:
         """
         for button in self.ContextualButtons:
             if button.HitTest(x, y):
@@ -487,10 +503,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         return None
 
     def ExportGraph(self, item=None):
-        """
-        Export item(s) data to clipboard in CSV format
-        @param item: Item from which data to export, all items if None
-        (default None)
+        """Export item(s) data to clipboard in CSV format @param item: Item from
+        which data to export, all items if None (default None)
+
+        Args:
+            item:
         """
         self.ParentWindow.CopyDataToClipboard(
             [(item, [entry for entry in item.GetData()])
@@ -499,61 +516,52 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                           else [item])])
 
     def OnZoomFitButton(self):
-        """
-        Function called when Viewer Zoom Fit button is pressed
-        """
+        """Function called when Viewer Zoom Fit button is pressed"""
         # Toggle zoom fit flag value
         self.SetZoomFit(not self.ZoomFit)
 
     def GetOnChangeSizeButton(self, height):
-        """
-        Function that generate callback function for change Viewer height to
-        pre-defined height button
-        @param height: Height that change Viewer to
+        """Function that generate callback function for change Viewer height to
+        pre-defined height button @param height: Height that change Viewer to
         @return: callback function
+
+        Args:
+            height:
         """
+
         def OnChangeSizeButton():
             self.SetCanvasHeight(height)
+
         return OnChangeSizeButton
 
     def OnExportGraphButton(self):
-        """
-        Function called when Viewer Export button is pressed
-        """
+        """Function called when Viewer Export button is pressed"""
         # Export data of every item in Viewer
         self.ExportGraph()
 
     def OnForceItemButton(self):
-        """
-        Function called when contextual menu Force button is pressed
-        """
+        """Function called when contextual menu Force button is pressed"""
         # Open dialog for forcing item variable value
         self.ForceValue(self.ContextualButtonsItem)
         # Close contextual menu
         self.DismissContextualButtons()
 
     def OnReleaseItemButton(self):
-        """
-        Function called when contextual menu Release button is pressed
-        """
+        """Function called when contextual menu Release button is pressed"""
         # Release item variable value
         self.ReleaseValue(self.ContextualButtonsItem)
         # Close contextual menu
         self.DismissContextualButtons()
 
     def OnExportItemGraphButton(self):
-        """
-        Function called when contextual menu Export button is pressed
-        """
+        """Function called when contextual menu Export button is pressed"""
         # Export data of item variable
         self.ExportGraph(self.ContextualButtonsItem)
         # Close contextual menu
         self.DismissContextualButtons()
 
     def OnRemoveItemButton(self):
-        """
-        Function called when contextual menu Remove button is pressed
-        """
+        """Function called when contextual menu Remove button is pressed"""
         # Remove item from Viewer
         wx.CallAfter(self.ParentWindow.DeleteValue, self,
                      self.ContextualButtonsItem)
@@ -561,9 +569,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.DismissContextualButtons()
 
     def HandleCursorMove(self, event):
-        """
-        Update Cursor position according to mouse position and graph type
+        """Update Cursor position according to mouse position and graph type
         @param event: Mouse event
+
+        Args:
+            event:
         """
         start_tick, end_tick = self.ParentWindow.GetRange()
         cursor_tick = None
@@ -602,9 +612,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.ParentWindow.SetCursorTick(cursor_tick)
 
     def OnCanvasButtonPressed(self, event):
-        """
-        Function called when a button of mouse is pressed
-        @param event: Mouse event
+        """Function called when a button of mouse is pressed @param event: Mouse
+        event
+
+        Args:
+            event:
         """
         # Get mouse position, graph Y coordinate is inverted in matplotlib
         # comparing to wx
@@ -671,9 +683,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.CanvasStartSize = height
 
     def OnCanvasButtonReleased(self, event):
-        """
-        Function called when a button of mouse is released
-        @param event: Mouse event
+        """Function called when a button of mouse is released @param event:
+        Mouse event
+
+        Args:
+            event:
         """
         # If a drag'n drop is in progress, stop it
         if self.ParentWindow.IsDragging():
@@ -694,9 +708,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.HandleButton(event.x, height - event.y)
 
     def OnCanvasMotion(self, event):
-        """
-        Function called when a button of mouse is moved over Viewer
-        @param event: Mouse event
+        """Function called when a button of mouse is moved over Viewer @param
+        event: Mouse event
+
+        Args:
+            event:
         """
         _width, height = self.GetSize()
 
@@ -806,9 +822,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                     (end_tick - start_tick) // rect.width)
 
     def OnCanvasScroll(self, event):
-        """
-        Function called when a wheel mouse is use in Viewer
-        @param event: Mouse event
+        """Function called when a wheel mouse is use in Viewer @param event:
+        Mouse event
+
+        Args:
+            event:
         """
         # Change X range of graphs if mouse is in canvas figure and ctrl is
         # pressed
@@ -827,9 +845,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.ParentWindow.VetoScrollEvent = True
 
     def OnLeftDClick(self, event):
-        """
-        Function called when a left mouse button is double clicked
-        @param event: Mouse event
+        """Function called when a left mouse button is double clicked @param
+        event: Mouse event
+
+        Args:
+            event:
         """
         # Check that double click was done inside figure
         pos = event.GetPosition()
@@ -851,9 +871,10 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         wx.WXK_DOWN: -10}
 
     def OnKeyDown(self, event):
-        """
-        Function called when key is pressed
-        @param event: wx.KeyEvent
+        """Function called when key is pressed @param event: wx.KeyEvent
+
+        Args:
+            event:
         """
         # If cursor is shown and arrow key is pressed, move cursor tick
         if self.CursorTick is not None:
@@ -863,9 +884,10 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         event.Skip()
 
     def OnLeave(self, event):
-        """
-        Function called when mouse leave Viewer
-        @param event: wx.MouseEvent
+        """Function called when mouse leave Viewer @param event: wx.MouseEvent
+
+        Args:
+            event:
         """
         # If Viewer is not resizing, reset resize highlight
         if self.CanvasStartSize is None:
@@ -876,10 +898,8 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             event.Skip()
 
     def GetCanvasMinSize(self):
-        """
-        Return the minimum size of Viewer so that all items label can be
-        displayed
-        @return: wx.Size containing Viewer minimum size
+        """Return the minimum size of Viewer so that all items label can be
+        displayed @return: wx.Size containing Viewer minimum size
         """
         # The minimum height take in account the height of all items, padding
         # inside figure and border around figure
@@ -888,9 +908,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                        2 * CANVAS_PADDING + VALUE_LABEL_HEIGHT * len(self.Items))
 
     def SetCanvasHeight(self, height):
-        """
-        Set Viewer size checking that it respects Viewer minimum size
-        @param height: Viewer height
+        """Set Viewer size checking that it respects Viewer minimum size @param
+        height: Viewer height
+
+        Args:
+            height:
         """
         min_width, min_height = self.GetCanvasMinSize()
         height = max(height, min_height)
@@ -899,9 +921,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.ParentWindow.RefreshGraphicsSizer()
 
     def GetAxesBoundingBox(self, parent_coordinate=False):
-        """
-        Return figure bounding box in wx coordinate
-        @param parent_coordinate: True if use parent coordinate (default False)
+        """Return figure bounding box in wx coordinate @param parent_coordinate:
+        True if use parent coordinate (default False)
+
+        Args:
+            parent_coordinate:
         """
         # Calculate figure bounding box. Y coordinate is inverted in matplotlib
         # figure comparing to wx panel
@@ -919,10 +943,12 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         return bbox
 
     def RefreshHighlight(self, x, y):
-        """
-        Refresh Viewer highlight according to mouse position
-        @param x: X coordinate of mouse pointer
-        @param y: Y coordinate of mouse pointer
+        """Refresh Viewer highlight according to mouse position @param x: X
+        coordinate of mouse pointer @param y: Y coordinate of mouse pointer
+
+        Args:
+            x:
+            y:
         """
         _width, height = self.GetSize()
 
@@ -956,10 +982,12 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             self.SetHighlight(HIGHLIGHT_AFTER)
 
     def OnAxesMotion(self, event):
-        """
-        Function overriding default function called when mouse is dragged for
-        rotating graph preventing refresh to be called too quickly
-        @param event: Mouse event
+        """Function overriding default function called when mouse is dragged for
+        rotating graph preventing refresh to be called too quickly @param event:
+        Mouse event
+
+        Args:
+            event:
         """
         if self.Is3DCanvas():
             # Call default function at most 10 times per second
@@ -969,8 +997,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                 Axes3D._on_move(self.Axes, event)
 
     def GetAddTextFunction(self):
-        """
-        Return function for adding text in figure according to graph type
+        """Return function for adding text in figure according to graph type
         @return: Function adding text to figure
         """
         text_func = (self.Axes.text2D if self.Is3DCanvas() else self.Axes.text)
@@ -982,12 +1009,15 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         return AddText
 
     def SetAxesColor(self, color):
+        """
+        Args:
+            color:
+        """
         self.Axes.set_prop_cycle(cycler('color', color))
 
     def ResetGraphics(self):
-        """
-        Reset figure and graphical elements displayed in it
-        Called any time list of items or graph type change
+        """Reset figure and graphical elements displayed in it Called any time
+        list of items or graph type change
         """
         # Clear figure from any axes defined
         self.Figure.clear()
@@ -1069,9 +1099,10 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.RefreshLabelsPosition(height)
 
     def RefreshLabelsPosition(self, height):
-        """
-        Function called when mouse leave Viewer
-        @param event: wx.MouseEvent
+        """Function called when mouse leave Viewer @param event: wx.MouseEvent
+
+        Args:
+            height:
         """
         # Figure position like text position in figure are expressed is ratio
         # canvas size and figure size. As we want that border around figure and
@@ -1081,7 +1112,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         # matplotlib coordinate
         canvas_ratio = 1. / height  # Divide by canvas height in pixel
         graph_ratio = 1. / (
-            (1.0 - (CANVAS_BORDER[0] + CANVAS_BORDER[1]) * canvas_ratio) *
+                (1.0 - (CANVAS_BORDER[0] + CANVAS_BORDER[1]) * canvas_ratio) *
             height)             # Divide by figure height in pixel
 
         # Update position of figure (keeping up and bottom border the same
@@ -1125,10 +1156,12 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.Figure.subplots_adjust()
 
     def RefreshViewer(self, refresh_graphics=True):
-        """
-        Function called to refresh displayed by matplotlib canvas
-        @param refresh_graphics: Flag indicating that graphs have to be
-        refreshed (False: only label values have to be refreshed)
+        """Function called to refresh displayed by matplotlib canvas @param
+        refresh_graphics: Flag indicating that graphs have to be refreshed
+        (False: only label values have to be refreshed)
+
+        Args:
+            refresh_graphics:
         """
         # Refresh graphs if needed
         if refresh_graphics:
@@ -1364,8 +1397,10 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.draw()
 
     def draw(self, drawDC=None):
-        """
-        Render the figure.
+        """Render the figure.
+
+        Args:
+            drawDC:
         """
         # Render figure using agg
         FigureCanvasAgg.draw(self)

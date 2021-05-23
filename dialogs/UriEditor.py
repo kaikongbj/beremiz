@@ -8,6 +8,10 @@ from ..controls.DiscoveryPanel import DiscoveryPanel
 
 class UriEditor(wx.Dialog):
     def _init_ctrls(self, parent):
+        """
+        Args:
+            parent:
+        """
         self.UriTypeChoice = wx.Choice(parent=self, choices=self.choices)
         self.UriTypeChoice.SetSelection(0)
         self.Bind(wx.EVT_CHOICE, self.OnTypeChoice, self.UriTypeChoice)
@@ -30,6 +34,13 @@ class UriEditor(wx.Dialog):
         self.Fit()
 
     def __init__(self, parent, ctr, uri, service_type):
+        """
+        Args:
+            parent:
+            ctr:
+            uri:
+            service_type:
+        """
         self.ctr = ctr
         self.service_type = service_type
         wx.Dialog.__init__(self,
@@ -48,10 +59,19 @@ class UriEditor(wx.Dialog):
             self.scheme_editor.close()
 
     def OnTypeChoice(self, event):
+        """
+        Args:
+            event:
+        """
         index = event.GetSelection()
         self._replaceSchemeEditor(event.GetString() if index > 0 else None, self.service_type)
 
     def SetURI(self, uri, service_type):
+        """
+        Args:
+            uri:
+            service_type:
+        """
         try:
             scheme, loc = uri.strip().split("://", 1)
             scheme = scheme.upper()
@@ -73,6 +93,11 @@ class UriEditor(wx.Dialog):
         return self.scheme_editor.GetURI()
 
     def _replaceSchemeEditor(self, scheme, service_type):
+        """
+        Args:
+            scheme:
+            service_type:
+        """
         self.scheme = scheme
 
         if self.scheme_editor is not None:

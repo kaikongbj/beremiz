@@ -39,17 +39,31 @@ class ProjectNodeEditor(ConfTreeNodeEditor):
         (_("Project properties"), "_create_ProjectPropertiesPanel")]
 
     def _create_VariablePanel(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.VariableEditorPanel = VariablePanel(prnt, self, self.Controler, "config", self.Debug)
         self.VariableEditorPanel.SetTagName(self.TagName)
 
         return self.VariableEditorPanel
 
     def _create_ProjectPropertiesPanel(self, prnt):
+        """
+        Args:
+            prnt:
+        """
         self.ProjectProperties = ProjectPropertiesPanel(prnt, self.Controler, self.ParentWindow, self.ENABLE_REQUIRED)
 
         return self.ProjectProperties
 
     def __init__(self, parent, controler, window):
+        """
+        Args:
+            parent:
+            controler:
+            window:
+        """
         configuration = controler.GetProjectMainConfigurationName()
         if configuration is not None:
             tagname = ComputeConfigurationName(configuration)
@@ -68,6 +82,10 @@ class ProjectNodeEditor(ConfTreeNodeEditor):
         return self.Controler.CTNName()
 
     def SetTagName(self, tagname):
+        """
+        Args:
+            tagname:
+        """
         self.TagName = tagname
         if self.VariableEditor is not None:
             self.VariableEditor.SetTagName(tagname)
@@ -79,6 +97,10 @@ class ProjectNodeEditor(ConfTreeNodeEditor):
         return fullname
 
     def RefreshView(self, variablepanel=True):
+        """
+        Args:
+            variablepanel:
+        """
         ConfTreeNodeEditor.RefreshView(self)
         self.VariableEditorPanel.RefreshView()
         self.ProjectProperties.RefreshView()

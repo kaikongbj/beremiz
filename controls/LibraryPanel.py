@@ -40,19 +40,21 @@ import wx
 
 
 class LibraryPanel(wx.Panel):
-    """
-    Class that implements a panel displaying a tree containing an hierarchical list
-    of functions and function blocks available in project an a search control for
-    quickly find one functions or function blocks in this list and a text control
-    displaying informations about selected functions or function blocks
+    """Class that implements a panel displaying a tree containing an
+    hierarchical list of functions and function blocks available in project an a
+    search control for quickly find one functions or function blocks in this
+    list and a text control displaying informations about selected functions or
+    function blocks
     """
 
     def __init__(self, parent, enable_drag=False):
-        """
-        Constructor
-        @param parent: Parent wx.Window of LibraryPanel
-        @param enable_drag: Flag indicating that function or function block can
-        be drag'n drop from LibraryPanel (default: False)
+        """Constructor @param parent: Parent wx.Window of LibraryPanel @param
+        enable_drag: Flag indicating that function or function block can be
+        drag'n drop from LibraryPanel (default: False)
+
+        Args:
+            parent:
+            enable_drag:
         """
         wx.Panel.__init__(self, parent, style=wx.TAB_TRAVERSAL)
 
@@ -115,23 +117,25 @@ class LibraryPanel(wx.Panel):
         self.BlockList = None
 
     def __del__(self):
-        """
-        Destructor
-        """
+        """Destructor"""
         # Remove reference to project controller
         self.Controller = None
 
     def SetController(self, controller):
-        """
-        Set reference to project controller
-        @param controller: Reference to project controller
+        """Set reference to project controller @param controller: Reference to
+        project controller
+
+        Args:
+            controller:
         """
         self.Controller = controller
 
     def SetBlockList(self, blocklist):
-        """
-        Set function and function block library to display in TreeCtrl
-        @param blocklist: Function and function block library
+        """Set function and function block library to display in TreeCtrl @param
+        blocklist: Function and function block library
+
+        Args:
+            blocklist:
         """
         # Save functions and function blocks library
         self.BlockList = blocklist
@@ -139,26 +143,21 @@ class LibraryPanel(wx.Panel):
         self.RefreshTree()
 
     def SetFocus(self):
-        """
-        Called to give focus to LibraryPanel
-        Override wx.Window SetFocus method
+        """Called to give focus to LibraryPanel Override wx.Window SetFocus
+        method
         """
         # Give focus to SearchCtrl
         self.SearchCtrl.SetFocus()
 
     def ResetTree(self):
-        """
-        Reset LibraryPanel values displayed in controls
-        """
+        """Reset LibraryPanel values displayed in controls"""
         # Clear SearchCtrl, TreeCtrl and TextCtrl
         self.SearchCtrl.SetValue("")
         self.Tree.DeleteAllItems()
         self.Comment.SetValue("")
 
     def RefreshTree(self):
-        """
-        Refresh LibraryPanel values displayed in controls
-        """
+        """Refresh LibraryPanel values displayed in controls"""
         # Get function and function blocks library
         blocktypes = self.BlockList
         if blocktypes is None and self.Controller is not None:
@@ -291,10 +290,8 @@ class LibraryPanel(wx.Panel):
                 self.Tree.Delete(item)
 
     def GetSelectedBlock(self):
-        """
-        Get selected block informations
-        @return: {"type": block_type_name, "inputs": [input_type,...]} or None
-        if no block selected
+        """Get selected block informations @return: {"type": block_type_name,
+        "inputs": [input_type,...]} or None if no block selected
         """
         # Get selected item associated data in tree
         selected_item = self.Tree.GetSelection()
@@ -311,10 +308,13 @@ class LibraryPanel(wx.Panel):
                 else None)
 
     def SelectTreeItem(self, name, inputs):
-        """
-        Select Tree item corresponding to block informations given
-        @param name: Block type name
-        @param inputs: List of block inputs type [input_type,...]
+        """Select Tree item corresponding to block informations given @param
+        name: Block type name @param inputs: List of block inputs type
+        [input_type,...]
+
+        Args:
+            name:
+            inputs:
         """
         # Find tree item corresponding to block informations
         item = self.FindTreeItem(self.Tree.GetRootItem(), name, inputs)
@@ -324,12 +324,14 @@ class LibraryPanel(wx.Panel):
             self.Tree.EnsureVisible(item)
 
     def FindTreeItem(self, item, name, inputs=None):
-        """
-        Find Tree item corresponding to block informations given
-        Function is recursive
-        @param item: Item to test
-        @param name: Block type name
-        @param inputs: List of block inputs type [input_type,...]
+        """Find Tree item corresponding to block informations given Function is
+        recursive @param item: Item to test @param name: Block type name @param
+        inputs: List of block inputs type [input_type,...]
+
+        Args:
+            item:
+            name:
+            inputs:
         """
         # Return immediately if item isn't valid
         if not item.IsOk():
@@ -371,12 +373,14 @@ class LibraryPanel(wx.Panel):
         return None
 
     def SearchInTree(self, value, mode="first"):
-        """
-        Search in Tree and select item that name contains string given
-        @param value: String contained in block name to find
-        @param mode: Search mode ('first', 'previous' or 'next')
-        (default: 'first')
-        @return: True if an item was found
+        """Search in Tree and select item that name contains string given @param
+        value: String contained in block name to find @param mode: Search mode
+        ('first', 'previous' or 'next') (default: 'first') @return: True if an
+        item was found
+
+        Args:
+            value:
+            mode:
         """
         # Return immediately if root isn't valid
         root = self.Tree.GetRootItem()
@@ -444,27 +448,32 @@ class LibraryPanel(wx.Panel):
         return False
 
     def OnSearchCtrlChanged(self, event):
-        """
-        Called when SearchCtrl text control value changed
-        @param event: TextCtrl change event
+        """Called when SearchCtrl text control value changed @param event:
+        TextCtrl change event
+
+        Args:
+            event:
         """
         # Search for block containing SearchCtrl value in 'first' mode
         self.SearchInTree(self.SearchCtrl.GetValue())
         event.Skip()
 
     def OnSearchButtonClick(self, event):
-        """
-        Called when SearchCtrl search button was clicked
-        @param event: Button clicked event
+        """Called when SearchCtrl search button was clicked @param event: Button
+        clicked event
+
+        Args:
+            event:
         """
         # Search for block containing SearchCtrl value in 'next' mode
         self.SearchInTree(self.SearchCtrl.GetValue(), "next")
         event.Skip()
 
     def OnTreeItemSelected(self, event):
-        """
-        Called when tree item is selected
-        @param event: wx.TreeEvent
+        """Called when tree item is selected @param event: wx.TreeEvent
+
+        Args:
+            event:
         """
         # Update TextCtrl value with block selected usage
         item_pydata = self.Tree.GetItemData(event.GetItem())
@@ -480,9 +489,10 @@ class LibraryPanel(wx.Panel):
         event.Skip()
 
     def OnTreeBeginDrag(self, event):
-        """
-        Called when a drag is started in tree
-        @param event: wx.TreeEvent
+        """Called when a drag is started in tree @param event: wx.TreeEvent
+
+        Args:
+            event:
         """
         selected_item = event.GetItem()
         item_pydata = self.Tree.GetItemData(selected_item)
@@ -500,9 +510,11 @@ class LibraryPanel(wx.Panel):
             dragSource.DoDragDrop()
 
     def OnKeyDown(self, event):
-        """
-        Called when key is pressed in SearchCtrl text control
-        @param event: wx.KeyEvent
+        """Called when key is pressed in SearchCtrl text control @param event:
+        wx.KeyEvent
+
+        Args:
+            event:
         """
         # Get event keycode and value in SearchCtrl
         keycode = event.GetKeyCode()
