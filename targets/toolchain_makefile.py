@@ -29,9 +29,12 @@ import os
 import re
 from functools import reduce
 
+import wx
+
 _base_path = os.path.join(os.path.dirname(__file__), "..")
 from ..util.ProcessLogger import ProcessLogger
 
+_ = wx.GetTranslation
 includes_re = re.compile(r'\s*#include\s*["<]([^">]*)[">].*')
 
 

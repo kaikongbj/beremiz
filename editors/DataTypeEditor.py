@@ -42,6 +42,7 @@ from ..plcopen.structures import IEC_KEYWORDS, TestIdentifier, DefaultType
 from ..util.BitmapLibrary import GetBitmap
 from ..util.TranslationCatalogs import NoTranslate
 
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                                    Helpers
 # -------------------------------------------------------------------------------

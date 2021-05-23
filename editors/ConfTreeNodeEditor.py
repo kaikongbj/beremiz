@@ -34,6 +34,7 @@ from ..dialogs.BrowseValuesLibraryDialog import BrowseValuesLibraryDialog
 from ..dialogs.UriEditor import UriEditor
 from ..util.BitmapLibrary import GetBitmap
 
+_ = wx.GetTranslation
 if wx.Platform == '__WXMSW__':
     faces = {
         'times': 'Times New Roman',
@@ -45,10 +46,10 @@ if wx.Platform == '__WXMSW__':
 else:
     faces = {
         'times': 'Times',
-        'mono':  'Courier',
-        'helv':  'Helvetica',
+        'mono': 'Courier',
+        'helv': 'Helvetica',
         'other': 'new century schoolbook',
-        'size':  18,
+        'size': 18,
     }
 
 SCROLLBAR_UNIT = 10
@@ -59,10 +60,10 @@ class GenBitmapTextButton(wx.lib.buttons.GenBitmapTextButton):
         """used internally"""
         w, h = self.GetTextExtent(self.GetLabel())
         if not self.bmpLabel:
-            return w, h, False       # if there isn't a bitmap use the size of the text
+            return w, h, False  # if there isn't a bitmap use the size of the text
 
-        w_bmp = self.bmpLabel.GetWidth()+2
-        h_bmp = self.bmpLabel.GetHeight()+2
+        w_bmp = self.bmpLabel.GetWidth() + 2
+        h_bmp = self.bmpLabel.GetHeight() + 2
         height = h + h_bmp
         if w_bmp > w:
             width = w_bmp
@@ -92,7 +93,7 @@ class GenBitmapTextButton(wx.lib.buttons.GenBitmapTextButton):
                 dw = dy = self.labelDelta
             hasMask = bmp.GetMask() is not None
         else:
-            bw = bh = 0     # no bitmap -> size is zero
+            bw = bh = 0  # no bitmap -> size is zero
 
         dc.SetFont(self.GetFont())
         if self.IsEnabled():
@@ -101,18 +102,18 @@ class GenBitmapTextButton(wx.lib.buttons.GenBitmapTextButton):
             dc.SetTextForeground(wx.SystemSettings.GetColour(wx.SYS_COLOUR_GRAYTEXT))
 
         label = self.GetLabel()
-        tw, th = dc.GetTextExtent(label)        # size of text
+        tw, th = dc.GetTextExtent(label)  # size of text
         if not self.up:
             dw = dy = self.labelDelta
 
-        pos_x = (width - bw) // 2 + dw      # adjust for bitmap and text to centre
+        pos_x = (width - bw) // 2 + dw  # adjust for bitmap and text to centre
         pos_y = (height - bh - th) // 2 + dy
         if bmp is not None:
             dc.DrawBitmap(bmp, pos_x, pos_y, hasMask)  # draw bitmap if available
-            pos_x = (width-tw)//2+dw      # adjust for bitmap and text to centre
+            pos_x = (width - tw) // 2 + dw  # adjust for bitmap and text to centre
             pos_y += bh + 2
 
-        dc.DrawText(label, pos_x, pos_y)      # draw the text
+        dc.DrawText(label, pos_x, pos_y)  # draw the text
 
 
 class GenStaticBitmap(wx.StaticBitmap):
@@ -147,7 +148,6 @@ class GenStaticBitmap(wx.StaticBitmap):
 
 
 class ConfTreeNodeEditor(EditorPanel):
-
     SHOW_BASE_PARAMS = True
     SHOW_PARAMS = True
     CONFNODEEDITOR_TABS = []
@@ -338,8 +338,9 @@ class ConfTreeNodeEditor(EditorPanel):
         self.Thaw()
 
     def GenerateMethodButtonSizer(self):
-        normal_bt_font = wx.Font(faces["size"] // 3,    wx.DEFAULT, wx.NORMAL, wx.NORMAL, faceName=faces["helv"])
-        mouseover_bt_font = wx.Font(faces["size"] // 3, wx.DEFAULT, wx.NORMAL, wx.NORMAL, faceName=faces["helv"], underline=True)
+        normal_bt_font = wx.Font(faces["size"] // 3, wx.DEFAULT, wx.NORMAL, wx.NORMAL, faceName=faces["helv"])
+        mouseover_bt_font = wx.Font(faces["size"] // 3, wx.DEFAULT, wx.NORMAL, wx.NORMAL, faceName=faces["helv"],
+                                    underline=True)
 
         msizer = wx.BoxSizer(wx.HORIZONTAL)
 
@@ -355,6 +356,7 @@ class ConfTreeNodeEditor(EditorPanel):
                     button.Bind(wx.EVT_LEFT_DOWN, self.GetButtonCallBackFunction(confnode_method["method"], True))
                 else:
                     button.Bind(wx.EVT_BUTTON, self.GetButtonCallBackFunction(confnode_method["method"]), button)
+
                 # a fancy underline on mouseover
 
                 def setFontStyle(b, s):
@@ -362,7 +364,9 @@ class ConfTreeNodeEditor(EditorPanel):
                         b.SetFont(s)
                         b.Refresh()
                         event.Skip()
+
                     return fn
+
                 button.Bind(wx.EVT_ENTER_WINDOW, setFontStyle(button, mouseover_bt_font))
                 button.Bind(wx.EVT_LEAVE_WINDOW, setFontStyle(button, normal_bt_font))
                 # hack to force size to mini
@@ -463,7 +467,8 @@ class ConfTreeNodeEditor(EditorPanel):
                         button = wx.Button(self.ParamsEditor, label="...")
                         browse_boxsizer.Add(button)
                         button.Bind(wx.EVT_BUTTON,
-                                    self.GetBrowseCallBackFunction(element_infos["name"], textctrl, element_infos["type"],
+                                    self.GetBrowseCallBackFunction(element_infos["name"], textctrl,
+                                                                   element_infos["type"],
                                                                    value_infos, element_path),
                                     button)
                     else:
@@ -497,8 +502,8 @@ class ConfTreeNodeEditor(EditorPanel):
                         combobox.Bind(wx.EVT_COMBOBOX, callback, combobox)
 
                 elif isinstance(element_infos["type"], dict):
-                    scmin = -(2**31)
-                    scmax = 2**31-1
+                    scmin = -(2 ** 31)
+                    scmax = 2 ** 31 - 1
                     if "min" in element_infos["type"]:
                         scmin = element_infos["type"]["min"]
                     if "max" in element_infos["type"]:
@@ -528,8 +533,8 @@ class ConfTreeNodeEditor(EditorPanel):
                         if element_infos["type"].startswith("unsigned"):
                             scmin = 0
                         else:
-                            scmin = -(2**31)
-                        scmax = 2**31-1
+                            scmin = -(2 ** 31)
+                        scmax = 2 ** 31 - 1
                         spinctrl = wx.SpinCtrl(self.ParamsEditor,
                                                size=wx.Size(300, -1),
                                                style=wx.SP_ARROW_KEYS | wx.ALIGN_RIGHT)
@@ -619,6 +624,7 @@ class ConfTreeNodeEditor(EditorPanel):
 
             if not push:
                 event.Skip()
+
         return OnButtonClick
 
     def GetChoiceCallBackFunction(self, choicectrl, path):
@@ -671,6 +677,7 @@ class ConfTreeNodeEditor(EditorPanel):
                 wx.CallAfter(self.ParentWindow._Refresh, TITLE, FILEMENU, PROJECTTREE, PAGETITLES)
                 wx.CallAfter(self.ParentWindow.SelectProjectTreeItem, self.GetTagName())
             event.Skip()
+
         return OnTextCtrlChanged
 
     def GetCheckBoxCallBackFunction(self, chkbx, path):
@@ -706,6 +713,7 @@ class ConfTreeNodeEditor(EditorPanel):
                 infos[0] = value_infos
             # dialog.Destroy()
             event.Skip()
+
         return OnBrowseButton
 
     def RefreshScrollbars(self):

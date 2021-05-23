@@ -32,7 +32,7 @@ import wx
 from ..util.BitmapLibrary import GetBitmap
 
 # from six.moves import range
-
+_ = wx.GetTranslation
 DRIVE, FOLDER, FILE = range(3)
 
 
