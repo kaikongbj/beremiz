@@ -2123,7 +2123,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         target = self.GetTarget().getcontent().getLocalTag()
         # self._Disconnect()
         await self.HidePLCProgress()
-        self.previous_plcstate = "Broken"
+        self.previous_plcstate = PlcStatus.Broken
         try:
             pbin = builder.GetBinaryPath()
             if not exists(pbin):
@@ -2175,6 +2175,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.AppFrame.RefreshPouInstanceVariablesPanel()
                 self.AppFrame.LogViewer.ResetLogCounters()
                 await  self._connector.LoadPLC()
+                await asyncio.sleep(2)
+                self.previous_plcstate = None
                 self.logger.write(_("PLC installed successfully.\n"))
             else:
                 self.logger.write_error(_("PLC installed Failed.\n"))
@@ -2188,7 +2190,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     uri=self.uri, ex=e))
 
         StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
-
         self.logger.write("end.\n")
 
     def _Repair(self):
