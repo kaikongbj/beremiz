@@ -31,7 +31,6 @@ import shutil
 import sys
 import tempfile
 import traceback
-from asyncio import get_event_loop
 
 import wx.lib.buttons
 import wx.lib.statbmp
@@ -72,7 +71,7 @@ from .plcopen.types_enums import LOCATION_CONFNODE, LOCATION_MODULE, LOCATION_GR
 from .util.BitmapLibrary import GetBitmap
 from .util.MiniTextControler import MiniTextControler
 from .util.ProcessLogger import ProcessLogger
-from wxasync.src.wxasync import AsyncBind
+
 _ = wx.GetTranslation
 beremiz_dir = os.path.dirname(__file__)
 '''
@@ -107,8 +106,6 @@ if getattr(sys, 'frozen', False):
     application_path = os.path.dirname(sys.executable)
 else:
     application_path = os.path.join(os.path.dirname(__file__), '..')
-
-
 
 
 class Beremiz(IDEFrame):
@@ -296,7 +293,6 @@ class Beremiz(IDEFrame):
         self.btnUpdate.Hide()
         self.SetStatusBar(self.ConnectionStatusBar)
 
-
     def execUpdate(self, event):
         self.updateCmd.put({'act': 'update'})
 
@@ -372,12 +368,11 @@ class Beremiz(IDEFrame):
         if self.EnableDebug:
             self.DebugVariablePanel.SetDataProducer(self.CTR)
 
-        AsyncBind(wx.EVT_CLOSE, self.OnCloseFrame, self)
+        self.Bind(wx.EVT_CLOSE, self.OnCloseFrame)
 
         self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, DISPLAYMENU)
         self.RefreshAll()
         self.LogConsole.SetFocus()
-        loop = get_event_loop()
 
     def __del__(self):
         self.app.shutdown()
@@ -506,8 +501,9 @@ class Beremiz(IDEFrame):
             for idx in self.ChildWindow():
                 window = idx
                 if window and isinstance(window.Children[0], (
-                Viewer, TextViewer, ResourceEditor, ConfigurationEditor, DataTypeEditor)) and not window.Children[
-                    0].CheckSaveBeforeClosing():
+                        Viewer, TextViewer, ResourceEditor, ConfigurationEditor, DataTypeEditor)) and not \
+                        window.Children[
+                            0].CheckSaveBeforeClosing():
                     return False
 
         return True
@@ -567,8 +563,8 @@ class Beremiz(IDEFrame):
             return True
         return False
 
-    async def OnCloseFrame(self, event):
-        if await self.TryCloseFrame():
+    def OnCloseFrame(self, event):
+        if asyncio.run(self.TryCloseFrame()):
             self.LogConsole.Disconnect(-1, -1, wx.wxEVT_KILL_FOCUS)
             # self.queueData.put('exit')
             # self.Destroy()
@@ -1010,7 +1006,7 @@ class Beremiz(IDEFrame):
         self.Close(True)
 
     def OnHelpMenu(self, event):
-        if sys.platform=='win32':
+        if sys.platform == 'win32':
             os.startfile("manual.chm")
         # if not hasattr(self, 'help'):
         #     self.help = Html(self, "帮助")
@@ -1167,5 +1163,3 @@ class Beremiz(IDEFrame):
                     viewer.AddHighlight(infos[1:], start, end, highlight_type)
         else:
             IDEFrame.ShowHighlight(self, infos, start, end, highlight_type)
-
-
