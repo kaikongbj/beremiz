@@ -37,7 +37,7 @@ from ..graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 from ..util.BitmapLibrary import GetBitmap
 from ..util.TranslationCatalogs import NoTranslate
-
+_=wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                          Configuration Editor class
 # -------------------------------------------------------------------------------

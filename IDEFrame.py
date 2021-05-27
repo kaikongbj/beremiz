@@ -39,8 +39,11 @@ from .controls.LibraryPanel import LibraryPanel
 from .controls.PouInstanceVariablesPanel import PouInstanceVariablesPanel
 from .controls.SearchResultPanel import SearchResultPanel
 from .dialogs.FindInPouDialog import FindInPouDialog
+from .dialogs.PouActionDialog import PouActionDialog
 from .dialogs.PouDialog import PouDialog
 from .dialogs.PouTransitionDialog import PouTransitionDialog
+from .dialogs.ProjectDialog import ProjectDialog
+from .dialogs.SearchInProjectDialog import SearchInProjectDialog
 from .editors.DataTypeEditor import DataTypeEditor
 from .editors.EditorPanel import EditorPanel
 from .editors.LDViewer import LD_Viewer
@@ -53,7 +56,7 @@ from .graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT
 from .plcopen.types_enums import *
 from .util.BitmapLibrary import GetBitmap
 from .util.ProcessLogger import ProcessLogger
-
+_=wx.GetTranslation
 if sys.platform == 'win32':
     USETAB = None
 else:

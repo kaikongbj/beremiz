@@ -770,7 +770,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         """
 
         # Update PLCOpenEditor ConfNode Block types before generate ST code
-        self.RefreshConfNodesBlockLists()
+        await self.RefreshConfNodesBlockLists()
 
         self.logger.write(
             _("Generating SoftPLC IEC-61131 ST/IL/SFC code...\n"))
@@ -1178,7 +1178,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self._builder = None
                 return False
         except Exception as ex:
-            builder.ResetBinaryMD5()
+            # builder.ResetBinaryMD5()
             self.logger.write_error(str(ex))
             logger.debug(traceback.print_exc())
             self._builder = None
@@ -1537,7 +1537,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             ## @interface GetPLCstatus数据格式(str,list(int*4))
             if PLCstatus is not None:
                 status, log_count = PLCstatus
-                await self.UpdatePLCLog(log_count)
+                # await self.UpdatePLCLog(log_count)
         if status == PlcStatus.Disconnected:
             await self.CloseConnector(False)
             status = PlcStatus.Disconnected
@@ -1988,15 +1988,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if self.uri is None or answer == wx.ID_CANCEL:
                 self.logger.write_error(_("Connection canceled!\n"))
                 return
-            else:
-                self.BeremizRoot.setURI_location(self.uri)
-                if self._View is not None:
-                    await self._View.RefreshView()
-                if self.AppFrame is not None:
-                    self.AppFrame.RefreshTitle()
-                    self.AppFrame.RefreshFileMenu()
-                    self.AppFrame.RefreshEditMenu()
-                    self.AppFrame.RefreshPageTitles()
         except Exception as ex:
             self.logger.write_error(_("Local service discovery failed!\n"))
             logger.error(traceback.format_exc())
@@ -2004,12 +1995,20 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
 
         # 创建连接
-        self.logger.write(_('Try to connect PLC ...\n'))
+        self.BeremizRoot.setURI_location(self.uri)
+        self.logger.write(_('Try to connect %s ...\n')%self.uri)
+        if self._View is not None:
+            await self._View.RefreshView()
+        if self.AppFrame is not None:
+            self.AppFrame.RefreshTitle()
+            self.AppFrame.RefreshFileMenu()
+            self.AppFrame.RefreshEditMenu()
+            self.AppFrame.RefreshPageTitles()
         # Get connector from uri
-        scheme, location = self.uri.split("://")
-        if scheme in ['HTTP']:
-            self.ip, port = location.split(':')
         try:
+            scheme, location = self.uri.split("://")
+            if scheme in ['HTTP']:
+                self.ip, port = location.split(':')
             await self.OpenConnector(connectors.ConnectorFactory(self.uri, self))
         except Exception as e:
             self.logger.write_error(

@@ -32,7 +32,7 @@ import wx
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 
 from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
-
+_=wx.GetTranslation
 if __package__ is None:
     sys.path.insert(0, '..')
     __package__ = basename(dirname(sys.argv[0]))
