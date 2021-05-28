@@ -25,13 +25,16 @@
 import getopt
 import os
 import sys
+import traceback
 from asyncio.events import get_event_loop
 from os.path import dirname, basename
 
 import wx
+from loguru import logger
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 
 from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
+
 _=wx.GetTranslation
 if __package__ is None:
     sys.path.insert(0, '..')
@@ -218,7 +221,8 @@ class BeremizIDELauncher(object):
                 self.app.ExitMainLoop()
         except (KeyboardInterrupt, SystemExit):
             raise
-        except Exception:
+        except Exception as ex:
+            logger.error(traceback.format_exc())
             if self.handle_exception is not None:
                 self.handle_exception(*sys.exc_info(), exit=True)
             else:

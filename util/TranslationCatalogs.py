@@ -27,7 +27,6 @@ import builtins
 import os
 
 import wx
-from loguru import logger
 
 locale = None
 # def GetTranslation(string, **kwargs):
@@ -68,14 +67,14 @@ def AddCatalog(locale_dir):
             if locale is None:
                 # Define locale for wx
                 wx.LogGui.EnableLogging(True)
-                locale = wx.Locale(wx.LANGUAGE_DEFAULT)
+                locale = wx.Locale(wx.LANGUAGE_CHINESE_SIMPLIFIED)
                 wx.LogGui.EnableLogging(True)
 
-            locale.AddCatalogLookupPathPrefix(locale_dir)
-            if locale.AddCatalog(domain):
-                logger.debug('add locale:%s,%s' % (domain, locale_dir))
-            else:
-                logger.error("add locale %s %s Failed." % (domain, locale_dir))
+                # locale.AddCatalogLookupPathPrefix(locale_dir)
+                # if locale.AddCatalog(domain):
+                #     logger.debug('add locale:%s,%s' % (domain, locale_dir))
+                # else:
+                #     logger.error("add locale %s %s Failed." % (domain, locale_dir))
 
 
 def NoTranslate(x):
