@@ -28,6 +28,8 @@ Misc definitions
 import os
 from functools import reduce
 
+from loguru import logger
+
 from .BitmapLibrary import AddBitmapFolder
 from .TranslationCatalogs import AddCatalog
 
@@ -62,7 +64,9 @@ def InstallLocalRessources(CWD):
     AddBitmapFolder(os.path.join(CWD, "images"))
 
     # Internationalization
+    logger.debug("before AddCatalog")
     AddCatalog(os.path.join(CWD, "locale"))
+    print("after AddCatalog")
     ## windows7环境下，执行代码报ValueError: embedded null byte时，在原代码前面加一行代码：locale.setlocale(locale.LC_ALL,'en')即可解决
     # locale.setlocale(locale.LC_ALL, 'zh_CN')
     # locale.setlocale(locale.LC_CTYPE, 'zh_CN')

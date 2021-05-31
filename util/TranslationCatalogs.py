@@ -66,15 +66,12 @@ def AddCatalog(locale_dir):
             global locale
             if locale is None:
                 # Define locale for wx
-                wx.LogGui.EnableLogging(True)
-                locale = wx.Locale(wx.LANGUAGE_CHINESE_SIMPLIFIED)
+                wx.LogGui.EnableLogging(False)
+                locale = wx.Locale(wx.LANGUAGE_DEFAULT)
                 wx.LogGui.EnableLogging(True)
 
-                # locale.AddCatalogLookupPathPrefix(locale_dir)
-                # if locale.AddCatalog(domain):
-                #     logger.debug('add locale:%s,%s' % (domain, locale_dir))
-                # else:
-                #     logger.error("add locale %s %s Failed." % (domain, locale_dir))
+            locale.AddCatalogLookupPathPrefix(locale_dir)
+            locale.AddCatalog(domain)
 
 
 def NoTranslate(x):
