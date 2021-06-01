@@ -1001,8 +1001,8 @@ class RootClass(object):
                         #     self.GetCTRoot().logger.write_error(
                         #         _("Error: Variable Illigl %s ,%s \n") % (iecvar["LOC"], str(iecvar["NAME"])))
                 for iecvar in self.GetLocations():
-                    absloute_address = iecvar["LOC"][3]
-                    relative_addr = absloute_address - start_address
+                    # absloute_address = iecvar["LOC"][3]
+                    # relative_addr = absloute_address - start_address
                     # test if relative address in request specified range
                     if iecvar['LOC'][1] == IEC_Channel and len(iecvar['LOC']) == 5 and params.get(iecvar['LOC'][4]):
                         # loc_vars.append("extern %s *%s;" % (IEC_C[iecvar['IEC_TYPE']], str(iecvar["NAME"])))
@@ -1025,7 +1025,9 @@ class RootClass(object):
                 server_node_count += 1
                 IEC_Channel = child.BaseParams.getIEC_Channel()
                 device, baud, parity, databits, stop_bits, slaveid, endian = GetCTVals(child, range(7))
-                new_node = GetRTUSlaveNodePrinted(self, child, device, baud, parity, databits, stop_bits, slaveid)
+                ds = self.GetCTRoot().getSerials()
+                inx = ds.index(device)
+                new_node = GetRTUSlaveNodePrinted(self, child, inx, baud, parity, databits, stop_bits, slaveid)
                 if new_node is None:
                     return [], "", False, []
                 server_node_list.append(new_node)
