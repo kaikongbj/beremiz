@@ -1187,7 +1187,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.logger.write(_("Successfully built.\n"))
         # Update GUI status about need for transfer
         target = self.GetTarget().getcontent().getLocalTag()
-        if target != 'pio':
+        if self._connector:
             await self.CompareLocalAndRemotePLC()
         self._builder = None
         return True
