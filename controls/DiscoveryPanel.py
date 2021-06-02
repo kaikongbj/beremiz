@@ -361,4 +361,6 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
             a2:
         """
 
-        assert info is not None
+        info = self.ZeroConfInstance.get_service_info(_type, name)
+        if info is None:
+            return
