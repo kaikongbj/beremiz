@@ -409,7 +409,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.BeremizRoot.setTargetType(self.GetTarget())
         res = ConfigTreeNode.SetParamsAttribute(self, path, value)
         if path.startswith("BeremizRoot.Libraries."):
-            wx.CallAfter(self.RefreshConfNodesBlockLists)
+            StartCoroutine(self.RefreshConfNodesBlockLists, self.AppFrame)
         return res
 
     # helper func to check project path write permission
@@ -526,7 +526,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 return result, False
             # Load and init all the children
         self.LoadChildren()
-        asyncio.get_event_loop().run_until_complete(self.RefreshConfNodesBlockLists())
+        asyncio.run(self.RefreshConfNodesBlockLists())
         self.UpdateButtons()
         return None, False
 
@@ -1220,10 +1220,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         #     self.logger.write_error(e.message)
         #     return False
         except Exception as ex:
+            logger.error(traceback.format_exc())
             self.logger.write_error(
                 _("Runtime IO extensions C code generation failed !\n"))
             self.logger.write_error(str(ex))
-            logger.debug(traceback.print_exc())
             return False
 
         self.LocationCFilesAndCFLAGS = LibCFilesAndCFLAGS + CTNLocationCFilesAndCFLAGS
@@ -1272,7 +1272,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     0, (code_path, self.plcCFLAGS))
             except Exception:
                 self.logger.write_error(name + _(" generation failed !\n"))
-                print(traceback.format_exc())
+                logger.error(traceback.format_exc())
                 return False
         self.logger.write(_("C code generated successfully.\n"))
         return True

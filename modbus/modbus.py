@@ -29,6 +29,7 @@ from .mb_utils import *
 from ..ConfigTreeNode import ConfigTreeNode
 from ..plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY, LOCATION_VAR_OUTPUT, LOCATION_VAR_INPUT
 
+_ = wx.GetTranslation
 base_folder = os.path.split(os.path.dirname(os.path.realpath(__file__)))[0]
 base_folder = os.path.join(base_folder, "..")
 ModbusPath = os.path.join(base_folder, "Modbus")
@@ -194,10 +195,6 @@ class _RequestPlug(object):
       <xsd:element name="ModbusRequest">
         <xsd:complexType>
           <xsd:attribute name="Function" type="xsd:string" use="optional" default="01 - Read Coils"/>
-          <xsd:attribute name="Baud_Rate"   type="xsd:string"  use="optional" default="9600"/>
-          <xsd:attribute name="Parity"      type="xsd:string"  use="optional" default="even"/>
-          <xsd:attribute name="Data_Bits"   type="xsd:string"  use="optional" default="8"/>
-          <xsd:attribute name="Stop_Bits"   type="xsd:string"  use="optional" default="1"/>
           <xsd:attribute name="SlaveID" use="optional" default="1">
             <xsd:simpleType>
                 <xsd:restriction base="xsd:integer">
@@ -313,6 +310,64 @@ class _RequestPlug(object):
         """
         # return LibCFilesAndCFLAGS, LibLDFLAGS, Libs, LibExtraFiles
         return [], "", False, ['modbus']
+
+
+class _RequestPlugRtu(_RequestPlug):
+    XSD = """<?xml version="1.0" encoding="utf-8" ?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:element name="ModbusRequest">
+    <xsd:complexType>
+      <xsd:attribute name="Function" type="xsd:string" use="optional" default="01 - Read Coils"/>
+      <xsd:attribute name="Baud_Rate"   type="xsd:string"  use="optional" default="9600"/>
+      <xsd:attribute name="Parity"      type="xsd:string"  use="optional" default="even"/>
+      <xsd:attribute name="Data_Bits"   type="xsd:string"  use="optional" default="8"/>
+      <xsd:attribute name="Stop_Bits"   type="xsd:string"  use="optional" default="1"/>
+      <xsd:attribute name="SlaveID" use="optional" default="1">
+        <xsd:simpleType>
+            <xsd:restriction base="xsd:integer">
+                <xsd:minInclusive value="0"/>
+                <xsd:maxInclusive value="255"/>
+            </xsd:restriction>
+        </xsd:simpleType>
+      </xsd:attribute>
+      <xsd:attribute name="Nr_of_Channels" use="optional" default="1">
+        <xsd:simpleType>
+            <xsd:restriction base="xsd:integer">
+                <xsd:minInclusive value="1"/>
+                <xsd:maxInclusive value="2000"/>
+            </xsd:restriction>
+        </xsd:simpleType>
+      </xsd:attribute>
+      <xsd:attribute name="Start_Address" use="optional" default="0">
+        <xsd:simpleType>
+            <xsd:restriction base="xsd:integer">
+                <xsd:minInclusive value="0"/>
+                <xsd:maxInclusive value="65535"/>
+            </xsd:restriction>
+        </xsd:simpleType>
+      </xsd:attribute>
+      <xsd:attribute name="Timeout_in_ms" use="optional" default="100">
+        <xsd:simpleType>
+            <xsd:restriction base="xsd:integer">
+                <xsd:minInclusive value="1"/>
+                <xsd:maxInclusive value="100000"/>
+            </xsd:restriction>
+        </xsd:simpleType>
+      </xsd:attribute>
+    <xsd:attribute name="Delay_in_ms" use="optional" default="100">
+        <xsd:simpleType>
+            <xsd:restriction base="xsd:integer">
+                <xsd:minInclusive value="1"/>
+                <xsd:maxInclusive value="2147483647"/>
+            </xsd:restriction>
+        </xsd:simpleType>
+      </xsd:attribute>
+  <xsd:attribute name="endian"   type="xsd:string" use="optional" default="default-1234"/>
+
+    </xsd:complexType>
+  </xsd:element>
+</xsd:schema>
+"""
 
 
 #
@@ -612,7 +667,7 @@ class _ModbusRTUclientPlug(object):
     """
     # NOTE: Max value of 2147483647 (i32_max) for Invocation_Rate_in_ms
     # corresponds to aprox 25 days.
-    CTNChildrenTypes = [("ModbusRequest", _RequestPlug, "Request")]
+    CTNChildrenTypes = [("ModbusRequest", _RequestPlugRtu, "Request")]
     # TODO: Replace with CTNType !!!
     PlugType = "ModbusRTUclient"
 
@@ -1130,8 +1185,7 @@ class RootClass(object):
                     return [], "", False
                 client_node_list.append(new_node)
                 for subchild in child.IECSortedChildren():
-                    new_req, buf = GetClientRequestPrinted(
-                        self, subchild, client_nodeid)
+                    new_req, buf = GetTcpClientRequestPrinted(self, subchild, client_nodeid)
                     # endian = GetCTVal(child, 9)
                     if new_req is None:
                         return [], "", False, []

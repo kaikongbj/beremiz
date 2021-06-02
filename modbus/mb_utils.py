@@ -27,6 +27,9 @@
 # key   - string with the description we want in the request plugin GUI
 # tuple - (modbus function number, request type, max count value,
 # data_type, bit_size)
+import wx
+
+_ = wx.GetTranslation
 modbus_function_dict = {
     "01 - Read Coils": ('1', 'req_input', 2000, "BOOL", 1, "Q", "X", "Coil"),
     "02 - Read Input Discretes": ('2', 'req_input', 2000, "BOOL", 1, "I", "X", "Input Discrete"),
@@ -174,9 +177,10 @@ def GetRTUClientNodePrinted(self, child):
 
     location = ".".join(map(str, child.GetCurrentLocation()))
     device, baud, parity, databits, stopbits, coms_period = GetCTVals(child, range(6))
-
+    ds = self.GetCTRoot().getSerials()
+    inx = ds.index(device)
     node_dict = {"locnodestr": location,
-                 "device": device,
+                 "device": inx,
                  "baud": baud,
                  "parity": modbus_serial_parity_dict[parity],
                  "databits": databits,
@@ -245,6 +249,68 @@ DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* time
         "iotype": modbus_function_dict[GetCTVal(child, 0)][1],
         "maxcount": modbus_function_dict[GetCTVal(child, 0)][2],
         "coms_period": GetCTVal(child, 9)
+    }
+
+    if int(request_dict["slaveid"]) not in range(256):
+        self.GetCTRoot().logger.write_error(
+            _("Modbus plugin: Invalid slaveID in TCP client request node %(locreqstr)s (Must be in the range [0..255])\nModbus plugin: Aborting C code generation for this node\n") % request_dict)
+        return None
+    if int(request_dict["address"]) not in range(65536):
+        self.GetCTRoot().logger.write_error(
+            _("Modbus plugin: Invalid Start Address in TCP client request node %(locreqstr)s (Must be in the range [0..65535])\nModbus plugin: Aborting C code generation for this node\n") % request_dict)
+        return None
+    if int(request_dict["count"]) not in range(1, 1 + int(request_dict["maxcount"])):
+        self.GetCTRoot().logger.write_error(
+            _("Modbus plugin: Invalid number of channels in TCP/RTU client request node %(locreqstr)s (Must be in the range [1..%(maxcount)s])\nModbus plugin: Aborting C code generation for this node\n") % request_dict)
+        return None
+    if (int(request_dict["address"]) + int(request_dict["count"])) not in range(1, 65537):
+        self.GetCTRoot().logger.write_error(
+            _("Modbus plugin: Invalid number of channels in TCP client request node %(locreqstr)s (start_address + nr_channels must be less than 65536)\nModbus plugin: Aborting C code generation for this node\n") % request_dict)
+        return None
+
+    return req_init_template % request_dict, client_request_buffer % request_dict
+
+
+def GetTcpClientRequestPrinted(self, child, nodeid):
+    """Outputs a string to be used on C files params: child - the correspondent
+    subplugin in Beremiz
+
+        nodeid - on C code, each request has it's own parent node (sequential, 0..NUMBER_OF_NODES)
+            It's this parameter.
+
+    return: None - if any definition error found
+        The string that should be added on C code - if everything goes allright
+
+    Args:
+        self:
+        child:
+        nodeid:
+    """
+    client_request_buffer = 'static u16 plcv_buffer%(locreqstr)s[%(count)s],com_buffer%(locreqstr)s[%(count)s];'
+    req_init_template = '''/*request %(locreqstr)s*/
+{"%(locreqstr)s", %(nodeid)s, %(slaveid)s,{naf_rtu, {.rtu = {NULL, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}}, %(iotype)s, %(func_nr)s, %(address)s , %(count)s,
+DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* timeout */,
+(u16 *)plcv_buffer%(locreqstr)s, (u16 *)com_buffer%(locreqstr)s,NULL,1,%(coms_period)s}'''
+
+    timeout = int(GetCTVal(child, 4))
+
+    request_dict = {
+        "locreqstr": "_".join(map(str, child.GetCurrentLocation())),
+        "nodeid": str(nodeid),
+        "slaveid": GetCTVal(child, 1),
+        "address": GetCTVal(child, 3),
+        "count": GetCTVal(child, 2),
+        "timeout": timeout,
+        # "buffer": ",".join(['0'] * int(GetCTVal(child, 6))),
+        "func_nr": modbus_function_dict[GetCTVal(child, 0)][0],
+        "iotype": modbus_function_dict[GetCTVal(child, 0)][1],
+        "maxcount": modbus_function_dict[GetCTVal(child, 0)][2],
+        "coms_period": GetCTVal(child, 5),
+        "baud": 0,
+        "parity": 0,
+        "databits": 0,
+        "stopbits": 0,
+
     }
 
     if int(request_dict["slaveid"]) not in range(256):

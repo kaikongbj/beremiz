@@ -47,6 +47,7 @@ from .editors.ConfTreeNodeEditor import ConfTreeNodeEditor
 from .plcopen.types_enums import LOCATION_CONFNODE
 from .xmlclass import GenerateParserFromXSDstring
 
+_ = wx.GetTranslation
 _BaseParamsParser = GenerateParserFromXSDstring("""<?xml version="1.0" encoding="utf-8" ?>
         <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
           <xsd:element name="BaseParams">
