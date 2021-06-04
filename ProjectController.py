@@ -1556,7 +1556,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.AppFrame.ConnectionStatusBar.SetStatusText('', 4)
                 else:
                     self.AppFrame.ConnectionStatusBar.SetStatusText(
-                        _("Connected to URI: %s") % self.BeremizRoot.getURI_location().strip(), 3)
+                        _("Connected to URI: %s") % self.uri.strip(), 3)
                     self.AppFrame.ConnectionStatusBar.SetStatusText(_(status), 4)
         return updated
 
@@ -1995,7 +1995,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
 
         # 创建连接
-        self.BeremizRoot.setURI_location(self.uri)
+        # self.BeremizRoot.setURI_location(self.uri)
         self.logger.write(_('Try to connect %s ...\n')%self.uri)
         if self._View is not None:
             await self._View.RefreshView()
