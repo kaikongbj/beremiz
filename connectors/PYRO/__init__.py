@@ -108,7 +108,7 @@ def PYRO_connector_factory(uri, confnodesroot):
     try:
         RemotePLCObjectProxy = Pyro4.Proxy("PYRONAME:PLCObject")
     except Exception as e:
-        logger.debug(traceback.print_exc())
+        logger.debug(traceback.format_exc())
         confnodesroot.logger.write_error(
             _("Connection to {loc} failed with exception {ex}\n").format(
                 loc=location, ex=str(e)))
@@ -135,7 +135,7 @@ def PYRO_connector_factory(uri, confnodesroot):
                 errmess = str(e)
                 confnodesroot.logger.write_error(errmess + "\n")
                 print(errmess)
-                print(traceback.print_exc())
+                print(traceback.format_exc())
                 confnodesroot.CloseConnector()
             return default
 
