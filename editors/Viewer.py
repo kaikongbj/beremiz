@@ -1834,7 +1834,7 @@ class Viewer(EditorPanel, DebugViewer):
             self.Editor.PopupMenu(menu)
             menu.Destroy()
         except Exception as ex:
-            print(traceback.print_exc())
+            print(traceback.format_exc())
 
     def PopupConnectionMenu(self):
         menu = wx.Menu(title='')

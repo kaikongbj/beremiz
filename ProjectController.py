@@ -828,7 +828,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                                                        no_stdout=True,
                                                        no_stderr=True, output_encoding='utf-8').spin()
         except Exception as e:
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
             self.logger.write_error(buildcmd + "\n")
             self.logger.write_error(repr(e) + "\n")
             return False
@@ -1180,7 +1180,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         except Exception as ex:
             # builder.ResetBinaryMD5()
             self.logger.write_error(str(ex))
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
             self._builder = None
             return False
 
@@ -1208,7 +1208,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         except Exception as e:
             self.logger.write_error(
                 _("Runtime library extensions C code generation failed !\n"))
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
             return False
 
         # Generate C code and compilation params from liraries
@@ -1968,7 +1968,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.logger.write_error(_("Already connected. Please disconnect\n"))
                 return
         except Exception as ex:
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
             self.logger.write_error(str(ex))
             return
 
@@ -2014,7 +2014,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.logger.write_error(
                 _("Exception while connecting to '{uri}': {ex}\n").format(
                     uri=self.uri, ex=e))
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
 
         # 连接完成
         # Did connection success ?
@@ -2044,7 +2044,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self._connector = None
                     self.logger.write_error(
                         _("Connection failed to {uri}! state={state} .\n").format(uri=self.uri, state=str(ex)))
-                    logger.debug(traceback.print_exc())
+                    logger.debug(traceback.format_exc())
             else:
                 self._connector = None
                 self.logger.write_error(_("Connection failed to {uri}! state={state} .\n").format(uri=self.uri,
@@ -2183,7 +2183,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             #     self.logger.write_error(_("PLC couldn't be installed\n"))
 
         except Exception as e:
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
             self.logger.write_error(
                 _("Exception while put file to '{uri}': {ex}\n").format(
                     uri=self.uri, ex=e))

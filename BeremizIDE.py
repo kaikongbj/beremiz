@@ -446,7 +446,7 @@ class Beremiz(IDEFrame):
             if self.running:
                 self.RefreshEditMenu()
         except Exception as ex:
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
         event.Skip()
 
     def OnLogConsoleUpdateUI(self, event):

@@ -56,6 +56,7 @@ from .graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT
 from .plcopen.types_enums import *
 from .util.BitmapLibrary import GetBitmap
 from .util.ProcessLogger import ProcessLogger
+
 _=wx.GetTranslation
 if sys.platform == 'win32':
     USETAB = None
@@ -979,7 +980,7 @@ class IDEFrame(wx.MDIParentFrame):
             for element in elements:
                 self.RefreshFunctions[element]()
         except Exception as ex:
-            logger.debug(traceback.print_exc())
+            logger.debug(traceback.format_exc())
 
     def OnPageClose(self, event):
         """Callback function when AUINotebook Page closed with CloseButton
@@ -1364,7 +1365,7 @@ class IDEFrame(wx.MDIParentFrame):
                         window = selected.Children[0]
                         undo, redo = window.GetBufferState()
                     except Exception as ex:
-                        logger.debug(traceback.print_exc())
+                        logger.debug(traceback.format_exc())
                         undo, redo = False, False
                 else:
                     undo, redo = self.Controler.GetBufferState()
@@ -1793,7 +1794,7 @@ class IDEFrame(wx.MDIParentFrame):
                             wx.CallAfter(self.PouInstanceVariablesPanel.SetPouType, tagname, instance_path)
                     wx.CallAfter(self._Refresh, FILEMENU, EDITMENU, DISPLAYMENU, EDITORTOOLBAR)
                 except Exception as ex:
-                    logger.debug(traceback.print_exc())
+                    logger.debug(traceback.format_exc())
 
         event.Skip()
 

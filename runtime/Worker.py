@@ -40,7 +40,7 @@ class job(object):
             self.result = call(*args, **kwargs)
             self.success = True
         except Exception as e:
-            logging.error(traceback.print_exc())
+            logging.error(traceback.format_exc())
             self.success = False
             self.exc_info = sys.exc_info()
 

@@ -1195,7 +1195,7 @@ class RootClass(object):
                         # absloute address - start address
                         relative_addr = iecvar["LOC"][3] - int(GetCTVal(subchild, 3))
                         # test if relative address in request specified range
-                        if relative_addr in range(int(GetCTVal(subchild, 6))):
+                        if relative_addr in range(int(GetCTVal(subchild, 2))):
                             if str(iecvar["NAME"]) not in loc_vars_list:
                                 # loc_vars.append("extern %s *%s;" % (IEC_C[iecvar['IEC_TYPE']], str(iecvar["NAME"])))
                                 # loc_vars.append(

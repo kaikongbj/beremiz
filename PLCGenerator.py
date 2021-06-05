@@ -24,6 +24,9 @@
 import operator
 import traceback
 
+import wx
+from loguru import logger
+
 from .plcopen import PLCOpenParser
 from .plcopen.structures import *
 # Dictionary associating PLCOpen variable categories to the corresponding
@@ -31,6 +34,7 @@ from .plcopen.structures import *
 from .plcopen.types_enums import ComputePouActionName, ComputePouTransitionName, ComputePouName, \
     ComputeConfigurationName, ComputeConfigurationResourceName, ComputeDataTypeName
 
+_=wx.GetTranslation
 varTypeNames = {"localVars": "VAR", "tempVars": "VAR_TEMP", "inputVars": "VAR_INPUT",
                 "outputVars": "VAR_OUTPUT", "inOutVars": "VAR_IN_OUT", "externalVars": "VAR_EXTERNAL",
                 "globalVars": "VAR_GLOBAL", "accessVars": "VAR_ACCESS"}
@@ -964,6 +968,8 @@ class PouProgramGenerator(object):
         body_type = body_content.getLocalTag()
         if body_type in ["IL", "ST"]:
             text = body_content.getanyText()
+            if not text:
+                raise PLCGenException(_("IL or ST body can't empty"))
             self.ParentGenerator.GeneratePouProgramInText(text.upper())
             self.Program = [(ReIndentText(text, len(self.CurrentIndent)),
                              (self.TagName, "body", len(self.CurrentIndent)))]
@@ -1379,7 +1385,7 @@ class PouProgramGenerator(object):
                 try:
                     paths.append(str(self.GenerateBlock(next, block_infos, body, connection, order, to_inout)))
                 except ValueError as e:
-                    logger.debug(traceback.print_exc())
+                    logger.debug(traceback.format_exc())
                     raise PLCGenException(str(e))
             elif isinstance(next, ContinuationClass):
                 name = next.getname()
