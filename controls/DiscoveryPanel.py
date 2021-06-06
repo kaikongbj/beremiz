@@ -30,6 +30,7 @@ import wx
 import wx.lib.mixins.listctrl as listmix
 from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses, ServiceInfo
 
+_ = wx.GetTranslation
 service_type = '_Beremiz._tcp.local.'
 
 
@@ -351,7 +352,7 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         """
         pass
 
-    def update_service(self, info: ServiceInfo, a1, a2) -> None:
+    def update_service(self, info: ServiceInfo, _type, name) -> None:
         """Registers service information to the network with a default TTL.
         Zeroconf will then respond to requests for information for that service.
 
