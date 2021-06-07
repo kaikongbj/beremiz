@@ -198,7 +198,7 @@ def GetTCPClientNodePrinted(self, child):
         child:
     """
     node_init_template = '''/*node %(locnodestr)s*/
-{"%(locnodestr)s", {naf_tcp, {.tcp = {"%(host)s", "%(port)s", DEF_CLOSE_ON_SILENCE}}}, -1 /* mb_nd */, 0 /* init_state */, %(coms_period)s /* communication period */, 0 /* prev_error */}'''
+{"%(locnodestr)s", {naf_tcp, {.tcp = {"%(host)s", "%(port)s", DEF_CLOSE_ON_SILENCE}}},NUMBER_OF_CLIENT_REQTS, -1 /* mb_nd */, 0 /* init_state */, %(coms_period)s /* communication period */, client_requests}'''
 
     location = ".".join(map(str, child.GetCurrentLocation()))
     host, port, coms_period = GetCTVals(child, range(3))

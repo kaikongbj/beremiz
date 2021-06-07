@@ -25,6 +25,8 @@
 
 import os
 
+from loguru import logger
+
 from .mb_utils import *
 from ..ConfigTreeNode import ConfigTreeNode
 from ..plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY, LOCATION_VAR_OUTPUT, LOCATION_VAR_INPUT
@@ -266,9 +268,17 @@ class _RequestPlug(object):
     def GetVariableLocationTree(self):
         current_location = self.GetCurrentLocation()
         name = self.BaseParams.getName()
-        address = self.GetParamsAttributes()[0]["children"][7]["value"]
-        count = self.GetParamsAttributes()[0]["children"][6]["value"]
-        function = self.GetParamsAttributes()[0]["children"][0]["value"]
+        logger.debug(current_location)
+        logger.debug(name)
+        node = self.GetParamsAttributes()[0]["children"]
+        if len(node) == 7:
+            address = node[3]["value"]
+            count = node[2]["value"]
+            function = node[0]["value"]
+        else:
+            address = node[7]["value"]
+            count = node[6]["value"]
+            function = node[0]["value"]
         # 'BOOL' or 'WORD'
         datatype = modbus_function_dict[function][3]
         # 1 or 16
@@ -1182,26 +1192,67 @@ class RootClass(object):
                 tcpclient_reqs_count += len(child.IECSortedChildren())
                 new_node = GetTCPClientNodePrinted(self, child)
                 if new_node is None:
-                    return [], "", False
+                    return [], "", False, []
                 client_node_list.append(new_node)
+                IEC_Channel = child.BaseParams.getIEC_Channel()
                 for subchild in child.IECSortedChildren():
                     new_req, buf = GetTcpClientRequestPrinted(self, subchild, client_nodeid)
-                    # endian = GetCTVal(child, 9)
                     if new_req is None:
                         return [], "", False, []
                     client_request_list.append(new_req)
                     client_request_buffer.append(buf)
+                    endian = GetCTVal(subchild, 6)
+                    start_address = int(GetCTVal(subchild, 3))
+                    params = {
+                        1: {'type': 'uint8_t', 'name': 'client_requests[%d].slave_id' % client_requestid},
+                        2: {'type': 'uint32_t', 'name': 'client_requests[%d].period' % client_requestid},
+                        3: {'type': 'int16_t', 'name': 'client_requests[%d].prev_error' % client_requestid},
+                        4: {'type': 'uint32_t', 'name': 'client_requests[%d].okcount' % client_requestid},
+                        5: {'type': 'uint32_t', 'name': 'client_requests[%d].errcount' % client_requestid},
+                        6: {'type': 'uint8_t', 'name': 'client_requests[%d].enable' % client_requestid},
+                    }
                     for iecvar in subchild.GetLocations():
-                        # absloute address - start address
-                        relative_addr = iecvar["LOC"][3] - int(GetCTVal(subchild, 3))
+                        # print repr(iecvar)
+                        absloute_address = iecvar["LOC"][3]
+                        relative_addr = absloute_address - start_address
                         # test if relative address in request specified range
-                        if relative_addr in range(int(GetCTVal(subchild, 2))):
+                        if relative_addr in range(int(GetCTVal(subchild, 1))) and len(iecvar['LOC']) == 4:
                             if str(iecvar["NAME"]) not in loc_vars_list:
-                                # loc_vars.append("extern %s *%s;" % (IEC_C[iecvar['IEC_TYPE']], str(iecvar["NAME"])))
-                                # loc_vars.append(
-                                #     "u16 *" + str(iecvar["NAME"]) + " = &client_requests[%d].plcv_buffer[%d];" % (
-                                #         client_requestid, relative_addr))
+                                method = {'lit-4321': "s4321", 'lar-2143': "s2143", 'lit-3412': "s3412",
+                                          "default-1234": "s1234"}
+                                if iecvar["DIR"] in ["I", "M"]:
+                                    retrieve.append(
+                                        "%s_%s((const char *)&%s[%d],(char *)%s);" % (
+                                            method[endian], iecvar['SIZE'], 'plcv_buffer%d_%d_%d' % (
+                                                iecvar["LOC"][0], iecvar["LOC"][1], iecvar["LOC"][2]), relative_addr,
+                                            iecvar["NAME"]))
+                                    init.append("%s_%s((const char *)%s,(char *)&%s[%d]);" % (
+                                        method[endian], iecvar['SIZE'], iecvar["NAME"],
+                                        'plcv_buffer%d_%d_%d' % (iecvar["LOC"][0], iecvar["LOC"][1], iecvar["LOC"][2]),
+                                        relative_addr))
+
+                                if iecvar["DIR"] in ["Q", "M"]:
+                                    publish.append("%s_%s((const char *)%s,(char *)&%s[%d]);" % (
+                                        method[endian], iecvar['SIZE'], iecvar["NAME"],
+                                        'plcv_buffer%d_%d_%d' % (iecvar["LOC"][0], iecvar["LOC"][1], iecvar["LOC"][2]),
+                                        relative_addr))
                                 loc_vars_list.append(str(iecvar["NAME"]))
+                            else:
+                                self.GetCTRoot().logger.write_warning(
+                                    _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
+                                                                                      name=str(iecvar["NAME"])))
+                        if iecvar['LOC'][1] == IEC_Channel and len(iecvar['LOC']) == 5 and params.get(iecvar['LOC'][4]):
+                            # loc_vars.append("extern %s *%s;" % (IEC_C[iecvar['IEC_TYPE']], str(iecvar["NAME"])))
+                            # loc_vars.append(
+                            #     "%s *" % params[iecvar['LOC'][4]]['type'] + str(iecvar["NAME"]) + " = &%s;" % (
+                            #         params[iecvar['LOC'][4]]['name']))
+                            loc_vars_list.append(str(iecvar["NAME"]))
+                            if iecvar["DIR"] in ["I", "M"]:
+                                retrieve.append("*%s = %s;" % (iecvar["NAME"], params[iecvar['LOC'][4]]['name']))
+                                init.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
+
+                            if iecvar["DIR"] in ["Q", "M"]:
+                                publish.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
                     client_requestid += 1
                 tcpclient_node_count += 1
                 client_nodeid += 1
