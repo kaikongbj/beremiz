@@ -1039,25 +1039,18 @@ class RootClass(object):
                             if str(iecvar["NAME"]) not in loc_vars_list:
                                 method = {'lit-4321': "s4321", 'lar-2143': "s2143", 'lit-3412': "s3412",
                                           "default-1234": "s1234"}
-                                if endian == "default-1234" or iecvar['SIZE'] in ['X', 'B']:
-                                    # loc_vars.append(
-                                    #     str(iecvar["IEC_TYPE"]) + " *" + str(iecvar["NAME"]) + " =(%s *) &%s[%d];" % (
-                                    #         str(iecvar["IEC_TYPE"]), memarea, relative_addr))
-                                    loc_vars_list.append(str(iecvar["NAME"]))
-                                    modbus_memtype_dict[function][2] = modbus_memtype_dict[function][2] + 1
-                                else:
-                                    if iecvar["DIR"] in ["I", "M"]:
-                                        _retrieve.append(
-                                            "%s_%s((const char *)&%s[%d],(char *)%s);" % (
-                                                method[endian], iecvar['SIZE'], memarea, relative_addr, iecvar["NAME"]))
-                                        init.append("%s_%s((const char *)%s,(char *)&%s[%d]);" % (
-                                            method[endian], iecvar['SIZE'], iecvar["NAME"], memarea, relative_addr))
+                                if iecvar["DIR"] in ["I", "M"]:
+                                    _retrieve.append(
+                                        "%s_%s((const char *)&%s[%d],(char *)%s);" % (
+                                            method[endian], iecvar['SIZE'], memarea, relative_addr, iecvar["NAME"]))
+                                    init.append("%s_%s((const char *)%s,(char *)&%s[%d]);" % (
+                                        method[endian], iecvar['SIZE'], iecvar["NAME"], memarea, relative_addr))
 
-                                    if iecvar["DIR"] in ["Q", "M"]:
-                                        _publish.append("%s_%s((const char *)%s,(char *)&%s[%d]);" % (
-                                            method[endian], iecvar['SIZE'], iecvar["NAME"], memarea, relative_addr))
-                                    loc_vars_list.append(str(iecvar["NAME"]))
-                                    modbus_memtype_dict[function][2] = modbus_memtype_dict[function][2] + 1
+                                if iecvar["DIR"] in ["Q", "M"]:
+                                    _publish.append("%s_%s((const char *)%s,(char *)&%s[%d]);" % (
+                                        method[endian], iecvar['SIZE'], iecvar["NAME"], memarea, relative_addr))
+                                loc_vars_list.append(str(iecvar["NAME"]))
+                                modbus_memtype_dict[function][2] = modbus_memtype_dict[function][2] + 1
                             else:
                                 self.GetCTRoot().logger.write_warning(
                                     _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
