@@ -1209,7 +1209,7 @@ class RootClass(object):
                         absloute_address = iecvar["LOC"][3]
                         relative_addr = absloute_address - start_address
                         # test if relative address in request specified range
-                        if relative_addr in range(int(GetCTVal(subchild, 1))) and len(iecvar['LOC']) == 4:
+                        if relative_addr in range(int(GetCTVal(subchild, 2))) and len(iecvar['LOC']) == 4:
                             if str(iecvar["NAME"]) not in loc_vars_list:
                                 method = {'lit-4321': "s4321", 'lar-2143': "s2143", 'lit-3412': "s3412",
                                           "default-1234": "s1234"}

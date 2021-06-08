@@ -46,6 +46,7 @@ int mb_slave_and_master_done_rte(void);
 int mb_request_init_rte(client_request_t *);
 
 int mb_request_lock_rte(client_request_t *);
+int mb_request_trylock_rte(client_request_t *);
 
 int mb_request_unlock_rte(client_request_t *);
 
@@ -129,6 +130,7 @@ int __init_%(locstr)s()
 		{
 			if (mb_request_init_rte(&(client_requests[index])))
 			{
+			fprintf(stderr, "Modbus plugin: Error initializing request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
 				goto error_exit;
 			}
 		}
@@ -187,7 +189,7 @@ void __publish_%(locstr)s()
 		/*just do the output requests */
 		if (client_requests[index].req_type == req_output)
 		{
-				if (mb_request_lock_rte(&(client_requests[index])) == 1)
+				if (mb_request_trylock_rte(&(client_requests[index])) == 0)
 				{
 					// copy from plcv_buffer to coms_buffer
 					memcpy((void *)client_requests[index].coms_buffer /* destination */,
@@ -207,7 +209,7 @@ void __retrieve_%(locstr)s()
 		/*just do the input requests */
 		if (client_requests[index].req_type == req_input)
 		{
-				if (mb_request_lock_rte(&(client_requests[index])) == 1)
+				if (mb_request_trylock_rte(&(client_requests[index])) == 0)
 				{
 					// copy from coms_buffer to plcv_buffer
 					memcpy((void *)client_requests[index].plcv_buffer /* destination */,

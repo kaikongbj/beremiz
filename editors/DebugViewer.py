@@ -85,7 +85,6 @@ class DebugViewer(object):
     def __del__(self):
         """Destructor"""
         # Unsubscribe all data consumers
-        ## @TODO:鍏抽棴绐楀彛娉ㄩ攢鐩戞帶鍙橀噺
         self.UnsubscribeAllDataConsumers()
 
         # Delete reference to DataProducer
@@ -111,7 +110,7 @@ class DebugViewer(object):
 
             # Subscribe tick to new data producer
             if producer is not None:
-                asyncio.get_event_loop().run_until_complete(producer.SubscribeDebugIECVariable("__tick__", self, True))
+                asyncio.run(producer.SubscribeDebugIECVariable("__tick__", self, True))
 
             # Unsubscribe tick from old data producer
             if getattr(self, "DataProducer", None) is not None:
@@ -155,7 +154,7 @@ class DebugViewer(object):
             return None
 
         # Subscribe data consumer to DataProducer
-        result = asyncio.get_event_loop().run_until_complete(self.DataProducer.SubscribeDebugIECVariable(
+        result = asyncio.run(self.DataProducer.SubscribeDebugIECVariable(
             iec_path, consumer, buffer_list))
         if result is not None and consumer != self:
             # Store data consumer if successfully subscribed and inform
@@ -185,7 +184,7 @@ class DebugViewer(object):
         """
         # Subscribe tick if needed
         if self.SubscribeTick and self.Debug and self.DataProducer is not None:
-            asyncio.get_event_loop().run_until_complete(
+            asyncio.run(
                 self.DataProducer.SubscribeDebugIECVariable("__tick__", self, True))
 
     def UnsubscribeAllDataConsumers(self, tick=True):
@@ -198,7 +197,7 @@ class DebugViewer(object):
 
             # Unscribe tick if needed
             if self.SubscribeTick and tick and self.Debug:
-                asyncio.get_event_loop().run_until_complete(
+                asyncio.run(
                     self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self))
 
             # Unsubscribe all data consumers in list

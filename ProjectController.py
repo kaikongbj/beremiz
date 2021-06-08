@@ -264,8 +264,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
         PLCControler.__init__(self)
         ConfigTreeNode.__init__(self)
 
-        if ProjectController.iec2c_cfg is None:
-            ProjectController.iec2c_cfg = Iec2CSettings(self)
+        if self.iec2c_cfg is None:
+            self.iec2c_cfg = Iec2CSettings(self)
 
         self.MandatoryParams = None
         self._builder = None
@@ -1612,54 +1612,57 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return debug_status, ticks, buffers
 
     async def RegisterDebugVarToConnector(self):
-        '''添加监控变量'''
-        Idxs = []
-        self.TracedIECPath = []
-        self.TracedIECTypes = []
-        # 进入监控状态
-        # if not self._connector:
-        #     await self._coConnect()
-        if self._connector is not None:  # and self.debug_status != "Broken":
-            await self.IECdebug_lock.acquire()
-            # logger.debug('IECdebug_lock get')
-            IECPathsToPop = []
-            for IECPath, data_tuple in self.IECdebug_datas.items():
-                WeakCallableDict, _data_log, _status, fvalue, _buffer_list = data_tuple
-                if len(WeakCallableDict) == 0:
-                    # Callable Dict is empty.
-                    # This variable is not needed anymore!
-                    IECPathsToPop.append(IECPath)
-                elif IECPath != "__tick__":
-                    # Convert
-                    Idx, IEC_Type = self._IECPathToIdx.get(
-                        IECPath, (None, None))
-                    if Idx is not None:
-                        if IEC_Type in DebugTypesSize:
-                            Idxs.append((Idx, IEC_Type, IECPath))
+        try:
+            '''添加监控变量'''
+            Idxs = []
+            self.TracedIECPath = []
+            self.TracedIECTypes = []
+            # 进入监控状态
+            # if not self._connector:
+            #     await self._coConnect()
+            if self._connector is not None:  # and self.debug_status != "Broken":
+                await self.IECdebug_lock.acquire()
+                # logger.debug('IECdebug_lock get')
+                IECPathsToPop = []
+                for IECPath, data_tuple in self.IECdebug_datas.items():
+                    WeakCallableDict, _data_log, _status, fvalue, _buffer_list = data_tuple
+                    if len(WeakCallableDict) == 0:
+                        # Callable Dict is empty.
+                        # This variable is not needed anymore!
+                        IECPathsToPop.append(IECPath)
+                    elif IECPath != "__tick__":
+                        # Convert
+                        Idx, IEC_Type = self._IECPathToIdx.get(
+                            IECPath, (None, None))
+                        if Idx is not None:
+                            if IEC_Type in DebugTypesSize:
+                                Idxs.append((Idx, IEC_Type, IECPath))
+                            else:
+                                self.logger.write_warning(
+                                    _("Debug: Unsupported type to debug '%s'\n") % IEC_Type)
                         else:
                             self.logger.write_warning(
-                                _("Debug: Unsupported type to debug '%s'\n") % IEC_Type)
-                    else:
-                        self.logger.write_warning(
-                            _("Debug: Unknown variable '%s'\n") % IECPath)
-            for IECPathToPop in IECPathsToPop:
-                self.IECdebug_datas.pop(IECPathToPop)
+                                _("Debug: Unknown variable '%s'\n") % IECPath)
+                for IECPathToPop in IECPathsToPop:
+                    self.IECdebug_datas.pop(IECPathToPop)
 
-            if Idxs:
-                Idxs.sort()
-                IdxsT = list(zip(*Idxs))
-                self.TracedIECPath = IdxsT[2]
-                self.TracedIECTypes = IdxsT[1]
-                self.DebugToken = await self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2])))
-            else:
-                self.TracedIECPath = []
-                await self._connector.SetTraceVariablesList([])
-                self.DebugToken = None
-                # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
-            await self.SnapshotAndResetDebugValuesBuffers()
-            self.IECdebug_lock.release()
-            # logger.debug('IECdebug_lock.release')
-        self.DebugUpdatePending = False
+                if Idxs:
+                    Idxs.sort()
+                    IdxsT = list(zip(*Idxs))
+                    self.TracedIECPath = IdxsT[2]
+                    self.TracedIECTypes = IdxsT[1]
+                    self.DebugToken = await self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2])))
+                else:
+                    self.TracedIECPath = []
+                    await self._connector.SetTraceVariablesList([])
+                    self.DebugToken = None
+                    # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
+                await self.SnapshotAndResetDebugValuesBuffers()
+                self.IECdebug_lock.release()
+                # logger.debug('IECdebug_lock.release')
+            self.DebugUpdatePending = False
+        except Exception as ex:
+            logger.error(traceback.format_exc())
 
     async def coRegisterForceVarToConnector(self):
         '''添加强制变量'''
@@ -1996,9 +1999,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # 创建连接
         # self.BeremizRoot.setURI_location(self.uri)
-        self.logger.write(_('Try to connect %s ...\n')%self.uri)
-        if self._View is not None:
-            await self._View.RefreshView()
+        self.logger.write(_('Try to connect %s ...\n') % self.uri)
+        # if self._View is not None:
+        #     await self._View.RefreshView()
         if self.AppFrame is not None:
             self.AppFrame.RefreshTitle()
             self.AppFrame.RefreshFileMenu()
