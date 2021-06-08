@@ -1611,7 +1611,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         ticks, self.DebugTicks = self.DebugTicks, []
         return debug_status, ticks, buffers
 
-    async def RegisterDebugVarToConnector(self):
+    def RegisterDebugVarToConnector(self):
         try:
             '''添加监控变量'''
             Idxs = []
@@ -1621,7 +1621,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # if not self._connector:
             #     await self._coConnect()
             if self._connector is not None:  # and self.debug_status != "Broken":
-                await self.IECdebug_lock.acquire()
+                asyncio.run(self.IECdebug_lock.acquire())
                 # logger.debug('IECdebug_lock get')
                 IECPathsToPop = []
                 for IECPath, data_tuple in self.IECdebug_datas.items():
@@ -1651,13 +1651,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     IdxsT = list(zip(*Idxs))
                     self.TracedIECPath = IdxsT[2]
                     self.TracedIECTypes = IdxsT[1]
-                    self.DebugToken = await self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2])))
+                    self.DebugToken = asyncio.run(self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2]))))
                 else:
                     self.TracedIECPath = []
-                    await self._connector.SetTraceVariablesList([])
+                    asyncio.run(self._connector.SetTraceVariablesList([]))
                     self.DebugToken = None
                     # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
-                await self.SnapshotAndResetDebugValuesBuffers()
+                asyncio.run(self.SnapshotAndResetDebugValuesBuffers())
                 self.IECdebug_lock.release()
                 # logger.debug('IECdebug_lock.release')
             self.DebugUpdatePending = False
@@ -1702,8 +1702,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     def AppendDebugUpdate(self):
         if not self.DebugUpdatePending:
-            if self.AppFrame:
-                StartCoroutine(self.RegisterDebugVarToConnector, self.AppFrame)
+            wx.CallAfter(self.RegisterDebugVarToConnector)
             self.DebugUpdatePending = True
 
     def GetDebugIECVariableType(self, IECPath):
@@ -1884,7 +1883,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.AppFrame:
             self.AppFrame.ResetGraphicViewers()
         self.debug_status = PlcStatus.Started
-        await self.RegisterDebugVarToConnector()
+        self.RegisterDebugVarToConnector()
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Start(
                 int(REFRESH_PERIOD * 1000), oneShot=True)
