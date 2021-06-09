@@ -197,10 +197,10 @@ class TextViewer(EditorPanel):
         return self.InstancePath
 
     def IsViewing(self, tagname):
-        if self.Debug or self.TagName == "":
-            return self.InstancePath == tagname
-        else:
-            return self.TagName == tagname
+        # if self.Debug or self.TagName == "":
+        #     return self.InstancePath == tagname
+        # else:
+        return self.TagName == tagname
 
     def GetText(self):
         return self.Editor.GetText()

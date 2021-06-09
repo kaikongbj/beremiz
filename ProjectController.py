@@ -35,7 +35,6 @@ import socket
 import tempfile
 import time
 import traceback
-from asyncio import Lock
 from datetime import datetime
 from distutils.dir_util import copy_tree
 from functools import reduce
@@ -278,7 +277,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # Setup debug information
         self.IECdebug_datas = {}
         self.IECdebug_force = {}
-        self.IECdebug_lock = Lock()
+        # self.IECdebug_lock = Lock()
         self.DebugUpdatePending = False
 
         self.ResetIECProgramsAndVariables()
@@ -1658,7 +1657,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.DebugToken = None
                     # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
                 asyncio.run(self.SnapshotAndResetDebugValuesBuffers())
-                self.IECdebug_lock.release()
+                # self.IECdebug_lock.release()
                 # logger.debug('IECdebug_lock.release')
             self.DebugUpdatePending = False
         except Exception as ex:
@@ -1668,7 +1667,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         '''添加强制变量'''
         Idxs = []
         if self._connector is not None:  # and self.debug_status != "Broken":
-            await self.IECdebug_lock.acquire()
+            # await self.IECdebug_lock.acquire()
             # logger.debug('IECdebug_lock get')
             IECPathsToPop = []
             for IECPath, data_tuple in self.IECdebug_force.items():
@@ -1694,7 +1693,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 await self._connector.SetForceVariablesList(list(zip(*IdxsT[0:3])))
             for IECPathToPop in IECPathsToPop:
                 self.IECdebug_force.pop(IECPathToPop)
-            self.IECdebug_lock.release()
+            # self.IECdebug_lock.release()
             # logger.debug('IECdebug_lock.release')
 
     def IsPLCStarted(self):
@@ -1729,7 +1728,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.prompt = True
             return None
 
-        await self.IECdebug_lock.acquire()
+        # logger.debug('IECdebug_lock to')
+        # await self.IECdebug_lock.acquire()
         # logger.debug('IECdebug_lock get')
         # If no entry exist, create a new one with a fresh WeakKeyDictionary
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
@@ -1746,14 +1746,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         IECdebug_data[0][callableobj] = buffer_list
 
-        self.IECdebug_lock.release()
+        # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
         self.AppendDebugUpdate()
 
         return IECdebug_data[1]
 
     async def UnsubscribeDebugIECVariable(self, IECPath, callableobj):
-        await self.IECdebug_lock.acquire()
+        # await self.IECdebug_lock.acquire()
         # logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         if IECdebug_data is not None:
@@ -1765,16 +1765,16 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     lambda x, y: x | y,
                     list(IECdebug_data[0].values()),
                     False)
-        self.IECdebug_lock.release()
+        # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
 
     async def UnsubscribeAllDebugIECVariable(self):
-        await self.IECdebug_lock.acquire()
+        # await self.IECdebug_lock.acquire()
         # logger.debug('IECdebug_lock get')
         self.IECdebug_datas = {}
-        self.IECdebug_lock.release()
+        # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
@@ -1783,7 +1783,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if IECPath not in self.IECdebug_datas:
             return
 
-        await self.IECdebug_lock.acquire()
+        # await self.IECdebug_lock.acquire()
         # logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Forced"
@@ -1796,7 +1796,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[0] = "Forced"
         IECdebug_data[1] = fvalue
 
-        self.IECdebug_lock.release()
+        # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
 
         StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
@@ -1805,7 +1805,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if IECPath not in self.IECdebug_datas:
             return
 
-        await self.IECdebug_lock.acquire()
+        # await self.IECdebug_lock.acquire()
         # logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
         IECdebug_data[2] = "Registered"
@@ -1818,7 +1818,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         IECdebug_data[0] = "Registered"
         IECdebug_data[1] = None
 
-        self.IECdebug_lock.release()
+        # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
 
         self.AppendDebugUpdate()
@@ -1855,10 +1855,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if not self._connector:
             return
         start_time = time.time()
-        await self.IECdebug_lock.acquire()
+        # await self.IECdebug_lock.acquire()
         # logger.debug('IECdebug_lock get')
         debug_status, debug_ticks, buffers = await self.SnapshotAndResetDebugValuesBuffers()
-        self.IECdebug_lock.release()
+        # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
 
         if len(self.TracedIECPath) == len(buffers):

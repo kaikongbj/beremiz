@@ -74,3 +74,13 @@ def InstallLocalRessources(CWD):
     #     # locale.setlocale(locale.LC_ALL,u'')
     #     import wx
     #     wx.Locale(wx.LANGUAGE_CHINESE_SIMPLIFIED)
+
+
+def asyncio_run(core):
+    try:
+        return asyncio.run(core)
+    except Exception as ex:
+        logger.error(traceback.format_exc())
+    finally:
+        pass
+    return None

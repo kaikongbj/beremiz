@@ -36,7 +36,6 @@
 #define LOG_INFO 2
 #define LOG_DEBUG 3
 void delay_app(u32);
-extern "C" void LogMessage(u8 level, const char *format, ...);
 int mb_master_connect_rte(client_node_t *);
 
 int mb_master_close_rte(client_node_t *);
@@ -118,7 +117,7 @@ int __init_%(locstr)s()
 	 */
 		if (mb_slave_and_master_init_rte(TOTAL_TCPNODE_COUNT, TOTAL_RTUNODE_COUNT, TOTAL_ASCNODE_COUNT) < 0)
 		{
-			LogMessage(LOG_CRITICAL, "Modbus plugin: Error starting modbus library\n");
+			rte_log_error( "Modbus plugin: Error starting modbus library\n");
 			// return imediately. Do NOT goto error_exit, as we did not get to
 			//  start the modbus library!
 			return -1;
@@ -130,7 +129,7 @@ int __init_%(locstr)s()
 		{
 			if (mb_request_init_rte(&(client_requests[index])))
 			{
-			fprintf(stderr, "Modbus plugin: Error initializing request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
+			rte_log_error( "Modbus plugin: Error initializing request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
 				goto error_exit;
 			}
 		}
@@ -145,7 +144,7 @@ int __init_%(locstr)s()
 			client_nodes[index].mb_nd = mb_master_connect_rte(&client_nodes[index]);
 			if (client_nodes[index].mb_nd < 0)
 			{
-				LogMessage(LOG_CRITICAL, "Modbus plugin: Error creating modbus client node %%s\n", client_nodes[index].location);
+				rte_log_error( "Modbus plugin: Error creating modbus client node %%s\n", client_nodes[index].location);
 				goto error_exit;
 			}
 			client_nodes[index].init_state = 1; // we have created the node
@@ -164,7 +163,7 @@ int __init_%(locstr)s()
 			server_nodes[index].mb_nd = mb_slave_init_rte(&server_nodes[index]);
 			if (server_nodes[index].mb_nd < 0)
 			{
-				LogMessage(LOG_CRITICAL, "Modbus plugin: Error creating modbus server node %%s\n", server_nodes[index].location);
+				rte_log_error( "Modbus plugin: Error creating modbus server node %%s\n", server_nodes[index].location);
 				goto error_exit;
 			}
 			server_nodes[index].init_state = 1; // we have created the node
@@ -238,7 +237,7 @@ int __cleanup_%(locstr)s()
 				delay_app(1100);
 				close = 0;
 				 if (close < 0)
-				LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus client %%s\n", client_nodes[index].location);
+				rte_log_error( "Modbus plugin: Error closing thread for modbus client %%s\n", client_nodes[index].location);
 			}
 			res |= close;
 
@@ -249,7 +248,7 @@ int __cleanup_%(locstr)s()
 				close = mb_master_close_rte(&client_nodes[index]);
 				if (close < 0)
 				{
-					LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing modbus client node %%s\n", client_nodes[index].location);
+					rte_log_error( "Modbus plugin: Error closing modbus client node %%s\n", client_nodes[index].location);
 					// We try to shut down as much as possible, so we do not return noW!
 				}
 				client_nodes[index].mb_nd = -1;
@@ -269,7 +268,7 @@ int __cleanup_%(locstr)s()
 				close = 0;
 				close = mb_slave_close_rte(&server_nodes[index]);
 				if (close < 0)
-				LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing thread for modbus server %%s\n", server_nodes[index].location);
+				rte_log_error( "Modbus plugin: Error closing thread for modbus server %%s\n", server_nodes[index].location);
 		}
 		res |= close;
 
@@ -280,7 +279,7 @@ int __cleanup_%(locstr)s()
 				close = mb_slave_close_rte(&server_nodes[index]);
 				if (close < 0)
 				{
-					LogMessage(LOG_CRITICAL, "Modbus plugin: Error closing node for modbus server %%s (%%d)\n", server_nodes[index].location, server_nodes[index].mb_nd);
+					rte_log_error( "Modbus plugin: Error closing node for modbus server %%s (%%d)\n", server_nodes[index].location, server_nodes[index].mb_nd);
 					// We try to shut down as much as possible, so we do not return noW!
 				}
 				server_nodes[index].mb_nd = -1;
@@ -294,17 +293,17 @@ int __cleanup_%(locstr)s()
 		{
 			if (mb_request_close_rte(&(client_requests[index])))
 			{
-				LogMessage(LOG_CRITICAL, "Modbus plugin: Error destroying request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
+				rte_log_error( "Modbus plugin: Error destroying request for modbus client node %%s\n", client_nodes[client_requests[index].client_node_id].location);
 				// We try to shut down as much as possible, so we do not return noW!
 				res |= -1;
 			}
 		}
 
 		/* modbus library close */
-		LogMessage(LOG_INFO, "Shutting down modbus library...\n");
+		rte_log_info( "Shutting down modbus library...\n");
 		if (mb_slave_and_master_done_rte() < 0)
 		{
-			LogMessage(LOG_CRITICAL, "Modbus plugin: Error shutting down modbus library\n");
+			rte_log_error( "Modbus plugin: Error shutting down modbus library\n");
 			res |= -1;
 		}
 
