@@ -1887,6 +1887,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Start(
                 int(REFRESH_PERIOD * 1000), oneShot=True)
+            self.logger.write(_("debugger started."))
 
     def _Run(self):
         StartCoroutine(self._coRun, self.AppFrame)
