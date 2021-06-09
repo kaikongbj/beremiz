@@ -1620,7 +1620,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # if not self._connector:
             #     await self._coConnect()
             if self._connector is not None:  # and self.debug_status != "Broken":
-                asyncio.run(self.IECdebug_lock.acquire())
+                # asyncio.run(self.IECdebug_lock.acquire())
                 # logger.debug('IECdebug_lock get')
                 IECPathsToPop = []
                 for IECPath, data_tuple in self.IECdebug_datas.items():
