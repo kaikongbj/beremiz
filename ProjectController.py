@@ -1924,11 +1924,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return res
 
     async def OpenConnector(self, connector, update_status=True):
-        await connector.init()
-        self._connector = connector
-        if self.AppFrame is not None:
-            self.AppFrame.LogViewer.SetLogSource(connector)
-        StartCoroutine(self.PullPLCStatusProc, self.AppFrame)
+        if await connector.init():
+            self._connector = connector
+            if self.AppFrame is not None:
+                self.AppFrame.LogViewer.SetLogSource(connector)
+            StartCoroutine(self.PullPLCStatusProc, self.AppFrame)
 
     async def CloseConnector(self, update_status=True):
         self._connector = None
@@ -1936,6 +1936,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
 
     def _Connect(self):
+        assert self.AppFrame
         StartCoroutine(self._coConnect, self.AppFrame)
 
     async def _coConnect(self):
@@ -2012,7 +2013,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
             scheme, location = self.uri.split("://")
             if scheme in ['HTTP']:
                 self.ip, port = location.split(':')
-            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self))
+            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self, dtr=True if self.dtr == 1 else False,
+                                                                 rts=True if self.rts == 1 else False))
         except Exception as e:
             self.logger.write_error(
                 _("Exception while connecting to '{uri}': {ex}\n").format(
@@ -2152,6 +2154,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 p1 = await self._connector.PostFile(pbin, boardNode.board.dest_prog)
             elif boardNode.board.upload_protocol == 'ftp':
                 p1 = await self._connector.ftp_upload(pbin, boardNode.board.dest_prog)
+            elif boardNode.board.upload_protocol == 'xymodem':
+                p1 = await self._connector.xymodem(pbin, boardNode.board.dest_prog)
             else:
                 raise Exception(_("unknown method_download %s") % boardNode.board.upload_protocol)
             if p1:

@@ -70,7 +70,7 @@ def _Import_Dialogs():
                 schemes += [scheme]
 
 
-def ConnectorFactory(uri, confnodesroot):
+def ConnectorFactory(uri, confnodesroot, **kwargs):
     """Return a connector corresponding to the URI or None if cannot connect to
     URI
 
@@ -132,7 +132,7 @@ def ConnectorFactory(uri, confnodesroot):
         return None
 
     # new class inheriting from generic and specific connector base classes
-    return connector_specific_class(uri, confnodesroot)
+    return connector_specific_class(uri, confnodesroot, **kwargs)
 
 
 def EditorClassFromScheme(scheme):

@@ -28,6 +28,7 @@ import socket
 
 import wx
 import wx.lib.mixins.listctrl as listmix
+from serial.tools import list_ports
 from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses, ServiceInfo
 
 _ = wx.GetTranslation
@@ -165,7 +166,17 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.IfacesMonitorTimer = wx.Timer(self)
         self.IfacesMonitorTimer.Start(2000)
         self.Bind(wx.EVT_TIMER, self.IfacesMonitor, self.IfacesMonitorTimer)
+        for d in list_ports.comports():
+            num_items = self.ServicesList.GetItemCount()
+            new_item = self.ServicesList.InsertItem(num_items, 'Serial')
+            self.ServicesList.SetItem(new_item, 1, "%s" % 'FIRMATA')
+            self.ServicesList.SetItem(new_item, 2, "%s" % d.device)
+            self.ServicesList.SetItem(new_item, 3, "0")
 
+            # record the new data for the ColumnSorterMixin
+            # we assign every list item a unique id (that won't change when items
+            # are added or removed)
+            self.ServicesList.SetItemData(new_item, self.nextItemId)
     # def __del__(self):
     #     self.close()
 

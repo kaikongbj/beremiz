@@ -1162,8 +1162,8 @@ class RootClass(object):
                         #     self.GetCTRoot().logger.write_error(
                         #         _("Error: Variable Illigl %s ,%s \n") % (iecvar["LOC"], str(iecvar["NAME"])))
                 for iecvar in self.GetLocations():
-                    absloute_address = iecvar["LOC"][3]
-                    relative_addr = absloute_address - start_address
+                    # absloute_address = iecvar["LOC"][3]
+                    # relative_addr = absloute_address - start_address
                     # test if relative address in request specified range
                     if iecvar['LOC'][1] == IEC_Channel and len(iecvar['LOC']) == 5 and params.get(iecvar['LOC'][4]):
                         # loc_vars.append("extern %s *%s;" % (IEC_C[iecvar['IEC_TYPE']], str(iecvar["NAME"])))

@@ -698,6 +698,7 @@ class ConfigTreeNode(object):
                     CTNDir.count(NameTypeSeparator) == 1:
                 pname, ptype = CTNDir.split(NameTypeSeparator)
                 try:
+                    logger.debug("add child \"{a1}\", type {a2}".format(a1=pname, a2=ptype))
                     self.CTNAddChild(pname, ptype)
                 except Exception as exc:
                     msg = _("Could not add child \"{a1}\", type {a2} :\n{a3}\n").format(a1=pname, a2=ptype,

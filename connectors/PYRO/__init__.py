@@ -31,8 +31,8 @@ import Pyro4
 import Pyro4.core
 import Pyro4.util
 from Pyro4.errors import PyroError
-
 # from connectors.PYRO.PSK_Adapter import setupPSKAdapter
+from loguru import logger
 
 service_type = '_PYRO._tcp.local.'
 
@@ -44,7 +44,7 @@ service_type = '_PYRO._tcp.local.'
 #     setupPSKAdapter()
 
 
-def PYRO_connector_factory(uri, confnodesroot):
+def PYRO_connector_factory(uri, confnodesroot, **kwargs):
     """This returns the connector to Pyro style PLCobject
 
     Args:

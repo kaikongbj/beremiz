@@ -21,8 +21,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-
 import os
 
 import wx
@@ -31,6 +29,8 @@ import wx
 # -------------------------------------------------------------------------------
 from loguru import logger
 
+import resources
+
 BitmapLibrary = {}
 BitmapFolders = []
 
@@ -38,6 +38,7 @@ BitmapFolders = []
 # -------------------------------------------------------------------------------
 #                             Library Helpers
 # -------------------------------------------------------------------------------
+
 
 
 def AddBitmapFolder(path):
@@ -69,6 +70,9 @@ def GetBitmap(bmp_name1, bmp_name2=None, size=None):
         bmp_name2:
         size:
     """
+    bmp = resources.GetBitmap(bmp_name1, bmp_name2, size)
+    if bmp:
+        return bmp
     bmp = BitmapLibrary.get((bmp_name1, bmp_name2, size))
     if bmp is not None:
         return bmp

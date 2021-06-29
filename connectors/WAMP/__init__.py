@@ -77,7 +77,7 @@ PLCObjDefaults = {
 }
 
 
-def _WAMP_connector_factory(cls, uri, confnodesroot):
+def _WAMP_connector_factory(cls, uri, confnodesroot, **kwargs):
     """WAMP://127.0.0.1:12345/path#realm#ID
     WAMPS://127.0.0.1:12345/path#realm#ID
 
