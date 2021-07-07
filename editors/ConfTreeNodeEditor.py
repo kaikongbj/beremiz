@@ -31,7 +31,7 @@ from .EditorPanel import EditorPanel
 from ..IDEFrame import TITLE, FILEMENU, PROJECTTREE, PAGETITLES
 from ..controls.TextCtrlAutoComplete import TextCtrlAutoComplete
 from ..dialogs.BrowseValuesLibraryDialog import BrowseValuesLibraryDialog
-from ..dialogs.UriEditor import UriEditor
+
 from ..util.BitmapLibrary import GetBitmap
 
 _ = wx.GetTranslation
@@ -380,6 +380,7 @@ class ConfTreeNodeEditor(EditorPanel):
         Args:
             event:
         """
+        from ..dialogs.UriEditor import UriEditor
         CTR = self.ParentWindow.CTR
         CTR_BeremizRoot = CTR.BeremizRoot
         CTR_AppFrame = CTR.AppFrame
