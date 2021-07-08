@@ -1122,7 +1122,7 @@ class Beremiz(IDEFrame):
         return DeleteMenuFunction
 
     def AddConfNode(self, ConfNodeType, confnode=None):
-        if self.CTR.CheckProjectPathPerm():
+        if asyncio.run(self.CTR.CheckProjectPathPerm()):
             ConfNodeName = "%s_0" % ConfNodeType
             if confnode is not None:
                 confnode.CTNAddChild(ConfNodeName, ConfNodeType)
@@ -1131,7 +1131,7 @@ class Beremiz(IDEFrame):
             self._Refresh(TITLE, FILEMENU, PROJECTTREE)
 
     def DeleteConfNode(self, confnode):
-        if self.CTR.CheckProjectPathPerm():
+        if asyncio.run(self.CTR.CheckProjectPathPerm()):
             dialog = wx.MessageDialog(
                 self,
                 _("Really delete node '%s'?") % confnode.CTNName(),

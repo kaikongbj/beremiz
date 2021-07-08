@@ -371,8 +371,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def GetProjectPath(self):
         return self.ProjectPath
 
-    def GetProjectName(self):
-        return os.path.split(self.ProjectPath)[1]
+    def GetProjectName(self) -> str:
+        if self.ProjectPath:
+            return os.path.split(self.ProjectPath)[1]
+        return 'Empty'
 
     def GetIconName(self):
         return "PROJECT"

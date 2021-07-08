@@ -22,8 +22,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-
+import asyncio
 import os
 import shutil
 import sys
@@ -196,7 +195,7 @@ def CleanupHMI():
     def _editWXGLADE(self):
         wxg_filename = self._getWXGLADEpath()
         open_wxglade = True
-        if not self.GetCTRoot().CheckProjectPathPerm():
+        if not asyncio.run(self.GetCTRoot().CheckProjectPathPerm()):
             dialog = wx.MessageDialog(self.GetCTRoot().AppFrame,
                                       _("You don't have write permissions.\nOpen wxGlade anyway ?"),
                                       _("Open wxGlade"),
