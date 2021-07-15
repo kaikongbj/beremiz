@@ -872,7 +872,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         C_files = [fname for fname in result.splitlines() if fname[
                                                              -4:] == ".cpp" or fname[-4:] == ".CPP"]
         # remove those that are not to be compiled because included by others
-        C_files.remove("POUS.cpp")
+        # C_files.remove("POUS.cpp")
         if not C_files:
             self.logger.write_error(
                 _("Error : At least one configuration and one resource must be declared in PLC !\n"))

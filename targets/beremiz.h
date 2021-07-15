@@ -9,7 +9,7 @@
 #include "POUS.h"
 #include "accessor.h"
 #endif
-
+#include "plc_rte_abi.h"
 #define LOG_LEVELS 4
 #define LOG_CRITICAL 0
 #define LOG_WARNING 1
