@@ -5,7 +5,7 @@ function updateAttr(id, param, value) {
   Nevow.Athena.Widget.fromAthenaID(1).callRemote('HMIexec', 'setattr', id, param, value);
 }
 
-var svguiWidgets = new Array();
+var svguiWidgets = [];
 
 var currentObject = null;
 function setCurrentObject(obj) {

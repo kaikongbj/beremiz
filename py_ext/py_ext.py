@@ -57,7 +57,7 @@ class PythonLibrary(POULibrary):
         plc_python_code = plc_python_code % {
             "python_eval_fb_count": python_eval_fb_count}
 
-        Gen_Pythonfile_path = os.path.join(buildpath, "py_ext.cpp")
+        Gen_Pythonfile_path = os.path.join(buildpath, "py_ext.c")
         pythonfile = open(Gen_Pythonfile_path, 'w', encoding='utf-8')
         pythonfile.write(plc_python_code)
         pythonfile.close()

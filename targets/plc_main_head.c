@@ -24,7 +24,6 @@ void config_init__(void);
 IEC_TIME __CURRENT_TIME;
 IEC_BOOL __DEBUG = 0;
 extern unsigned long long common_ticktime__;
-extern "C"{
 unsigned long __tick = 0;
 char *PLC_ID = SWNAME;
 
@@ -112,6 +111,6 @@ void __cleanup(void)
 }
 void PLC_GetTime(IEC_TIME *CURRENT_TIME);
 void PLC_SetTimer(unsigned long long next, unsigned long long period);
-}
+
 
 

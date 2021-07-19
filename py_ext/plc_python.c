@@ -37,8 +37,6 @@ static int PythonState;
 #define PYTHON_FB_PROCESSING 2
 #define PYTHON_FB_ANSWERED 3
 
-extern "C"
-{
 	int WaitPythonCommands(void);
 	void UnBlockPythonCommands(void);
 	int TryLockPython(void);
@@ -151,7 +149,6 @@ char* PythonIterator(char* result, void** id)
 	return next_command;
 }
 
-}
 
 /**
  * Called by the PLC, each time a python_eval

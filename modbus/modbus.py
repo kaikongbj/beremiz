@@ -941,7 +941,7 @@ class RootClass(object):
 
         # define a unique name for the generated C and h files
         prefix = "_".join(map(str, current_location))
-        Gen_MB_c_path = os.path.join(buildpath, "MB_%s.cpp" % prefix)
+        Gen_MB_c_path = os.path.join(buildpath, "MB_%s.c" % prefix)
         Gen_MB_h_path = os.path.join(buildpath, "MB_%s.h" % prefix)
         c_filename = os.path.join(os.path.split(__file__)[0], "mb_runtime.c")
         h_filename = os.path.join(os.path.split(__file__)[0], "mb_runtime.h")

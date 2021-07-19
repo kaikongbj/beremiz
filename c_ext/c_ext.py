@@ -124,7 +124,7 @@ class CFile(CodeFile):
         text += "\n}\n\n"
         text += "\n}\n\n"
 
-        Gen_Cfile_path = os.path.join(buildpath, "CFile_%s.cpp" % location_str)
+        Gen_Cfile_path = os.path.join(buildpath, "CFile_%s.c" % location_str)
         cfile = open(Gen_Cfile_path, 'w', encoding='utf-8')
         cfile.write(text)
         cfile.close()

@@ -50,3 +50,32 @@ const dbgvardsc_t dbgvardsc[] = {
 };
 const unsigned int sizeof_dbgvardsc=sizeof(dbgvardsc)/ sizeof(dbgvardsc_t);
 
+
+/* from plc_python.c */
+int WaitPythonCommands(void)
+{
+    /* Wait signal from PLC thread */
+//    return pthread_mutex_lock(&python_wait_mutex);
+}
+
+/* Called by PLC thread on each new python command*/
+void UnBlockPythonCommands(void)
+{
+    /* signal debugger thread it can read data */
+//    pthread_mutex_unlock(&python_wait_mutex);
+}
+
+int TryLockPython(void)
+{
+//    return pthread_mutex_trylock(&python_mutex) == 0;
+}
+
+void UnLockPython(void)
+{
+//    pthread_mutex_unlock(&python_mutex);
+}
+
+void LockPython(void)
+{
+//    pthread_mutex_lock(&python_mutex);
+}

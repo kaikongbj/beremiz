@@ -90,8 +90,6 @@ void s3412_W(const char *s, char *d);
 void s3412_X(const char *s, char *d);
 void s3412_B(const char *s, char *d);
 
-extern "C"
-{
 int __cleanup_%(locstr)s();
 int __init_%(locstr)s()
 	{
@@ -309,4 +307,3 @@ int __cleanup_%(locstr)s()
 
 		return res;
 	}
-}

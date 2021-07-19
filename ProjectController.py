@@ -870,9 +870,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # Now extract C files of stdout
         C_files = [fname for fname in result.splitlines() if fname[
-                                                             -4:] == ".cpp" or fname[-4:] == ".CPP"]
+                                                             -2:] == ".c" or fname[-2:] == ".c"]
         # remove those that are not to be compiled because included by others
-        # C_files.remove("POUS.cpp")
+        # C_files.remove("POUS.c")
         if not C_files:
             self.logger.write_error(
                 _("Error : At least one configuration and one resource must be declared in PLC !\n"))
@@ -892,7 +892,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 data = original.read()
             with open(H_file, 'w', encoding='utf-8') as modified:
                 modified.write('#include "beremiz.h"\n' + data)
-
+        with open(os.path.join(buildpath, 'r', "POUS.c"), encoding='utf-8') as fc:
+            data = fc.read()
+        with open(os.path.join(buildpath, "POUS.c"), 'w', encoding='utf-8') as fc:
+            fc.write('#include "POUS.h"\n' + data)
         self.logger.write(_("Extracting Located Variables...\n"))
         # Keep track of generated located variables for later use by
         # self._Generate_C
@@ -1206,10 +1209,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # except UserAddressedException as e:
         #     self.logger.write_error(e.message)
         #     return False
-        except Exception as e:
+        except Exception as ex:
             self.logger.write_error(
                 _("Runtime library extensions C code generation failed !\n"))
-            logger.debug(traceback.format_exc())
+            self.logger.write_error(str(ex))
+            self.logger.debug(traceback.format_exc())
             return False
 
         # Generate C code and compilation params from liraries
@@ -1221,10 +1225,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         #     self.logger.write_error(e.message)
         #     return False
         except Exception as ex:
-            logger.error(traceback.format_exc())
             self.logger.write_error(
                 _("Runtime IO extensions C code generation failed !\n"))
             self.logger.write_error(str(ex))
+            self.logger.error(traceback.format_exc())
             return False
 
         self.LocationCFilesAndCFLAGS = LibCFilesAndCFLAGS + CTNLocationCFilesAndCFLAGS
@@ -1254,9 +1258,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # files are stacked at the beginning, as files of confnode tree root
         c_source = [
             #  debugger code
-            (self.Generate_plc_debugger, "plc_debugger.cpp", "Debugger"),
+            (self.Generate_plc_debugger, "plc_debugger.c", "Debugger"),
             # init/cleanup/retrieve/publish, run and align code
-            (self.Generate_plc_main, "plc_main.cpp", "Common runtime")
+            (self.Generate_plc_main, "plc_main.c", "Common runtime")
         ]
 
         for generator, filename, name in c_source:
