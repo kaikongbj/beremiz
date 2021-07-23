@@ -154,11 +154,9 @@ def NotSupportedYet(type):
 
 
 def getIndent(indent, balise):
-    """This function calculates the number of whitespace for indentation
+    """
+    This function calculates the number of whitespace for indentation
 
-    Args:
-        indent:
-        balise:
     """
     first = indent * 2
     second = first + len(balise) + 1
@@ -166,8 +164,10 @@ def getIndent(indent, balise):
 
 
 def GetAttributeValue(attr, extract=True):
-    """Function that extracts data from a tree node @param attr: tree node
-    containing data to extract @param extract: attr is a tree node or not
+    """
+    Function that extracts data from a tree node
+    @param attr: tree node containing data to extract
+    @param extract: attr is a tree node or not
     @return: data extracted as string
 
     Args:
@@ -188,14 +188,12 @@ def GetAttributeValue(attr, extract=True):
 
 
 def GetNormalizedString(attr, extract=True):
-    """Function that normalizes a string according to XML 1.0. Replace
-    tabulations, line feed and carriage return by white space @param attr: tree
-    node containing data to extract or data to normalize @param extract: attr is
-    a tree node or not @return: data normalized as string
-
-    Args:
-        attr:
-        extract:
+    """
+    Function that normalizes a string according to XML 1.0. Replace
+    tabulations, line feed and carriage return by white space
+    @param attr: tree node containing data to extract or data to normalize
+    @param extract: attr is a tree node or not
+    @return: data normalized as string
     """
     if extract:
         value = GetAttributeValue(attr)

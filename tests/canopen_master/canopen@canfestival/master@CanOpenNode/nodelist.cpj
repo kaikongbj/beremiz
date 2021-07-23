@@ -1,5 +1,5 @@
 [TOPOLOGY]
-NetName=None
+NetName=master
 Nodes=0x01
 Node2Present=0x01
 Node2Name=SlaveNode

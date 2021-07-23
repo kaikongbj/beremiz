@@ -57,7 +57,7 @@ from .NetworkEditor import NetworkEditor
 
 AddCatalog(os.path.join(CanFestivalPath, "objdictgen", "locale"))
 
-
+_ = wx.GetTranslation
 # setParanoia(0)
 
 

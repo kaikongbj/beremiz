@@ -27,7 +27,6 @@ import wx
 import wx.grid
 import wx.lib.buttons
 
-from ..controls.CellTextEditor import TextCellEditor
 from ..controls.CustomGrid import CustomGrid
 from ..controls.CustomTable import CustomTable
 from ..plcopen.BlockInstanceCollector import _ActionInfos
@@ -105,7 +104,7 @@ class ActionTable(CustomTable):
                     editor = wx.grid.GridCellChoiceEditor(self.Parent.QualifierList.split(','))
                     editor.SetParameters(self.Parent.QualifierList)
                 if colname == "Duration":
-                    editor = TextCellEditor(self)
+                    # editor = TextCellEditor(self)
                     renderer = wx.grid.GridCellStringRenderer()
                     readonly = not self.Parent.DurationList[self.data[row].qualifier]
                 elif colname == "Type":
@@ -120,7 +119,7 @@ class ActionTable(CustomTable):
                         editor = wx.grid.GridCellChoiceEditor(self.Parent.VariableList.split('1'))
                         editor.SetParameters(self.Parent.VariableList)
                     elif value_type == "Inline":
-                        editor = TextCellEditor(self)
+                        # editor = TextCellEditor(self)
                         renderer = wx.grid.GridCellStringRenderer()
                 elif colname == "Indicator":
                     editor = wx.grid.GridCellChoiceEditor(self.Parent.VariableList.split(','))

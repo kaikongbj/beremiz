@@ -31,7 +31,6 @@ import wx.grid
 import wx.lib.buttons
 
 from .EditorPanel import EditorPanel
-from ..controls.CellTextEditor import TextCellEditor
 from ..controls.CustomEditableListBox import CustomEditableListBox
 from ..controls.CustomGrid import CustomGrid
 from ..controls.CustomIntCtrl import CustomIntCtrl
@@ -144,16 +143,16 @@ class ElementsTable(CustomTable):
                 if col != 0:
                     grid.SetReadOnly(row, col, False)
                     if colname == "Name":
-                        editor = TextCellEditor(self)
+                        # editor = TextCellEditor(self)
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "Initial Value":
-                        editor = TextCellEditor(self)
+                        # editor = TextCellEditor(self)
                         renderer = wx.grid.GridCellStringRenderer()
                     elif colname == "documentation":
-                        editor = TextCellEditor(self)
+                        # editor = TextCellEditor(self)
                         renderer = wx.grid.GridCellStringRenderer()
-                    elif colname == "Type":
-                        editor = TextCellEditor(self)
+                    # elif colname == "Type":
+                    #     editor = TextCellEditor(self)
                 else:
                     grid.SetReadOnly(row, col, True)
 

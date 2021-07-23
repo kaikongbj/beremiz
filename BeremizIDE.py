@@ -63,9 +63,6 @@ from .editors.EditorPanel import EditorPanel
 from .editors.ResourceEditor import ConfigurationEditor, ResourceEditor
 from .editors.TextViewer import TextViewer
 from .editors.Viewer import Viewer
-
-if sys.platform == 'win32':
-    pass
 from .plcopen.types_enums import LOCATION_CONFNODE, LOCATION_MODULE, LOCATION_GROUP, LOCATION_VAR_INPUT, \
     LOCATION_VAR_OUTPUT, LOCATION_VAR_MEMORY, ITEM_RESOURCE, ITEM_PROJECT, ComputeConfigurationName
 from .util.BitmapLibrary import GetBitmap
@@ -179,11 +176,11 @@ class Beremiz(IDEFrame):
         self._RecursiveAddMenuItems(parent, GetAddMenuItems())
 
     def _init_coll_HelpMenu_Items(self, parent):
-        def handler(event):
-            return wx.MessageBox(
-                Beremiz_version.GetCommunityHelpMsg(),
-                _(u'Community support'),
-                wx.OK | wx.ICON_INFORMATION)
+        # def handler(event):
+        #     return wx.MessageBox(
+        #         Beremiz_version.GetCommunityHelpMsg(),
+        #         _(u'Community support'),
+        #         wx.OK | wx.ICON_INFORMATION)
 
         # item = parent.Append(wx.ID_ANY, _(u'Community support'), '')
         # self.Bind(wx.EVT_MENU, handler, item)
@@ -679,17 +676,17 @@ class Beremiz(IDEFrame):
     def GenerateMenuRecursive(self, items, menu):
         for kind, infos in items:
             if isinstance(kind, list):
-                text, id = infos
+                text, iid = infos
                 submenu = wx.Menu('')
                 self.GenerateMenuRecursive(kind, submenu)
-                menu.Append(id, text, submenu)
+                menu.Append(iid, text, submenu)
             elif kind == wx.ITEM_SEPARATOR:
                 menu.AppendSeparator()
             else:
-                text, id, _help, callback = infos
-                AppendMenu(menu, help='', id=id, kind=kind, text=text)
+                text, iid, _help, callback = infos
+                AppendMenu(menu, help='', id=iid, kind=kind, text=text)
                 if callback is not None:
-                    self.Bind(wx.EVT_MENU, callback, id=id)
+                    self.Bind(wx.EVT_MENU, callback, id=iid)
 
     def RefreshEditorToolBar(self):
         IDEFrame.RefreshEditorToolBar(self)
@@ -1076,7 +1073,7 @@ class Beremiz(IDEFrame):
         if select_item is not None and select_item.IsOk():
             item_infos = self.ProjectTree.GetItemData(select_item)
             if item_infos["type"] == ITEM_CONFNODE:
-                item_infos["confnode"]._OpenView(onlyopened=True)
+                item_infos["confnode"]._OpenView(onlyopened=False)
             elif item_infos["type"] == ITEM_PROJECT:
                 self.CTR._OpenView(onlyopened=True)
             else:
