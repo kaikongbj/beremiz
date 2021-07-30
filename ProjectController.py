@@ -117,7 +117,7 @@ class Iec2CSettings(object):
 
     def __init__(self, controler):
         self.iec2c = None
-        self.iec2c_buildopts = None
+        self.iec2c_buildopts = ' -f -l -p'
         self.ieclib_path = self.findLibPath()
         self.ieclib_c_path = self.findLibCPath()
         self.controler = controler
@@ -180,7 +180,7 @@ class Iec2CSettings(object):
                                                          no_stdout=True,
                                                          no_stderr=True, output_encoding='utf-8').spin()
         except Exception:
-            self.controler.logger.write_error(_("Couldn't launch IEC compiler to determine compatible options.\n"))
+            self.controler.logger.error(_("Couldn't launch IEC compiler to determine compatible options.\n"))
             return buildopt
 
         for opt in options:
@@ -507,7 +507,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if error is not None:
             if self.Project is not None:
                 (fname_err, lnum, src) = (("PLC",) + error)
-                self.logger.write_warning(
+                self.logger.warning(
                     XSDSchemaErrorMessage.format(a1=fname_err, a2=lnum, a3=src))
             else:
                 return error, False
@@ -528,7 +528,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # Load and init all the children
         self.LoadChildren()
         asyncio.run(self.RefreshConfNodesBlockLists())
-        self.UpdateButtons()
+        if self.AppFrame is not None:
+            self.UpdateButtons()
         return None, False
 
     def RecursiveConfNodeInfos(self, confnode):
@@ -600,7 +601,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.SaveXMLFile(os.path.join(self.ProjectPath, 'plc.xml'))
             result = self.CTNRequestSave(from_project_path)
             if result:
-                self.logger.write_error(result)
+                self.logger.error(result)
 
     def SaveProjectAs(self):
         # Ask user to choose a path with write permissions
@@ -773,19 +774,19 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # Update PLCOpenEditor ConfNode Block types before generate ST code
         await self.RefreshConfNodesBlockLists()
 
-        self.logger.write(
+        self.logger.info(
             _("Generating SoftPLC IEC-61131 ST/IL/SFC code...\n"))
         # ask PLCOpenEditor controller to write ST/IL/SFC code file
         _program, errors, warnings = self.GenerateProgram(
             self._getIECgeneratedcodepath())
         if len(warnings) > 0:
-            self.logger.write_warning(
+            self.logger.warning(
                 _("Warnings in ST/IL/SFC code generator :\n"))
             for warning in warnings:
-                self.logger.write_warning("%s\n" % warning)
+                self.logger.warning("%s\n" % warning)
         if len(errors) > 0:
             # Failed !
-            self.logger.write_error(
+            self.logger.error(
                 _("Error in ST/IL/SFC code generator :\n%s\n") % errors[0])
             return False
         plc_file = open(self._getIECcodepath(), "w", encoding='utf-8')
@@ -809,10 +810,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
     async def _Compile_ST_to_SoftPLC(self):
         iec2c_libpath = self.iec2c_cfg.getLibPath()
         if iec2c_libpath is None:
-            self.logger.write_error(_("matiec installation is not found\n"))
+            self.logger.error(_("matiec installation is not found\n"))
             return False
 
-        self.logger.write(_("Compiling IEC Program into C code...\n"))
+        self.logger.info(_("Compiling IEC Program into C code...\n"))
         buildpath = self._getBuildPath()
         buildcmd = "\"%s\" %s -I \"%s\" -T \"%s\" \"%s\"" % (
             self.iec2c_cfg.getCmd(),
@@ -830,8 +831,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                                                        no_stderr=True, output_encoding='utf-8').spin()
         except Exception as e:
             logger.debug(traceback.format_exc())
-            self.logger.write_error(buildcmd + "\n")
-            self.logger.write_error(repr(e) + "\n")
+            self.logger.error(buildcmd + "\n")
+            self.logger.error(repr(e) + "\n")
             return False
 
         if status:
@@ -840,7 +841,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # parse iec2c's error message. if it contains a line number,
             # then print those lines from the generated IEC file.
             for err_line in err_result.split('\n'):
-                self.logger.write_warning(err_line + "\n")
+                self.logger.warning(err_line + "\n")
 
                 m_result = MATIEC_ERROR_MODEL.match(err_line)
                 if m_result is not None:
@@ -857,14 +858,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
                         if first_line <= i <= last_line:
                             if last_section is not None:
-                                self.logger.write_warning(
+                                self.logger.warning(
                                     "In section: " + last_section)
                                 last_section = None  # only write section once
-                            self.logger.write_warning("%04d: %s" % (i, line))
+                            self.logger.warning("%04d: %s" % (i, line))
 
                     f.close()
 
-            self.logger.write_error(
+            self.logger.error(
                 _("Error : IEC to C compiler returned %d\n") % status)
             return False
 
@@ -874,7 +875,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # remove those that are not to be compiled because included by others
         # C_files.remove("POUS.c")
         if not C_files:
-            self.logger.write_error(
+            self.logger.error(
                 _("Error : At least one configuration and one resource must be declared in PLC !\n"))
             return False
         # transform those base names to full names with path
@@ -896,7 +897,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             data = fc.read()
         with open(os.path.join(buildpath, "POUS.c"), 'w', encoding='utf-8') as fc:
             fc.write('#include "POUS.h"\n' + data)
-        self.logger.write(_("Extracting Located Variables...\n"))
+        self.logger.info(_("Extracting Located Variables...\n"))
         # Keep track of generated located variables for later use by
         # self._Generate_C
         self.PLCGeneratedLocatedVars = self.GetLocations()
@@ -1129,14 +1130,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.AppFrame.Save()
         StartCoroutine(self._coBuild, self.AppFrame)
 
-    async def _coBuild(self):
+    async def _coBuild(self, model=None):
         try:
             """
             Method called by user to (re)build SoftPLC and confnode tree
             """
             if self.AppFrame is not None:
                 self.AppFrame.ClearErrors()
-            self._CloseView(self._IECCodeView)
+                self._CloseView(self._IECCodeView)
 
             buildpath = self._getBuildPath()
 
@@ -1148,17 +1149,18 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # Eventually create build dir
             if not os.path.exists(buildpath):
                 os.mkdir(buildpath)
-
-            self.logger.flush()
-            self.logger.write(_("Start build in %s\n") % buildpath)
+            if self.AppFrame is not None:
+                self.logger.flush()
+            self.logger.info(_("Start build in %s\n") % buildpath)
 
             # Generate SoftPLC IEC code
             IECGenRes = await self._Generate_SoftPLC()
-            self.UpdateButtons()
+            if self.AppFrame is not None:
+                self.UpdateButtons()
 
             # If IEC code gen fail, bail out.
             if not IECGenRes:
-                self.logger.write_error(_("PLC code generation failed !\n"))
+                self.logger.error(_("PLC code generation failed !\n"))
                 return False
 
             # Reset variable and program list that are parsed from
@@ -1173,22 +1175,22 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # Get current or fresh builder
             builder = self.GetBuilder()
             if builder is None:
-                self.logger.write_error(_("Fatal : cannot get builder.\n"))
+                self.logger.error(_("Fatal : cannot get builder.\n"))
                 return False
 
             # Build
-            if not await builder.build():
-                self.logger.write_error(_("C Build failed.\n"))
+            if not await builder.build(model):
+                self.logger.error(_("C Build failed.\n"))
                 self._builder = None
                 return False
         except Exception as ex:
             # builder.ResetBinaryMD5()
-            self.logger.write_error(str(ex))
+            self.logger.error(str(ex))
             logger.debug(traceback.format_exc())
             self._builder = None
             return False
 
-        self.logger.write(_("Successfully built.\n"))
+        self.logger.info(_("Successfully built.\n"))
         # Update GUI status about need for transfer
         target = self.GetTarget().getcontent().getLocalTag()
         if self._connector:
@@ -1207,12 +1209,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
             LibCFilesAndCFLAGS, LibLDFLAGS, LibExtraFiles = self.GetLibrariesCCode(
                 buildpath)
         # except UserAddressedException as e:
-        #     self.logger.write_error(e.message)
+        #     self.logger.error(e.message)
         #     return False
         except Exception as ex:
-            self.logger.write_error(
+            self.logger.error(
                 _("Runtime library extensions C code generation failed !\n"))
-            self.logger.write_error(str(ex))
+            self.logger.error(str(ex))
             self.logger.debug(traceback.format_exc())
             return False
 
@@ -1222,13 +1224,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 buildpath,
                 self.PLCGeneratedLocatedVars)
         # except UserAddressedException as e:
-        #     self.logger.write_error(e.message)
+        #     self.logger.error(e.message)
         #     return False
         except Exception as ex:
-            self.logger.write_error(
+            self.logger.error(
                 _("Runtime IO extensions C code generation failed !\n"))
-            self.logger.write_error(str(ex))
-            self.logger.error(traceback.format_exc())
+            self.logger.error(str(ex))
+            logger.error(traceback.format_exc())
             return False
 
         self.LocationCFilesAndCFLAGS = LibCFilesAndCFLAGS + CTNLocationCFilesAndCFLAGS
@@ -1276,10 +1278,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.LocationCFilesAndCFLAGS[0][1].insert(
                     0, (code_path, self.plcCFLAGS))
             except Exception:
-                self.logger.write_error(name + _(" generation failed !\n"))
+                self.logger.error(name + _(" generation failed !\n"))
                 logger.error(traceback.format_exc())
                 return False
-        self.logger.write(_("C code generated successfully.\n"))
+        self.logger.info(_("C code generated successfully.\n"))
         return True
 
     def ShowError(self, logger, from_location, to_location):
@@ -1453,10 +1455,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self._CloseView(self._IECCodeView)
         try:
             if os.path.isdir(os.path.join(self._getBuildPath())):
-                self.logger.write(_("Cleaning the build directory\n"))
+                self.logger.info(_("Cleaning the build directory\n"))
                 shutil.rmtree(os.path.join(self._getBuildPath()))
             else:
-                self.logger.write_error(_("Build directory already clean\n"))
+                self.logger.error(_("Build directory already clean\n"))
         except Exception as e:
             dialog = wx.MessageDialog(
                 self.AppFrame,
@@ -1465,12 +1467,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
             dialog.ShowModal()
         try:
             if os.path.isdir(os.path.join(self.ProjectPath, ".pio")):
-                self.logger.write(_("Cleaning the Lib directory\n"))
+                self.logger.info(_("Cleaning the Lib directory\n"))
                 # shutil.rmtree(os.path.join(self.ProjectPath, ".pio"))
                 cmd = "rd /s /q %s" % os.path.join(self.ProjectPath, ".pio")
                 os.system(cmd)
             else:
-                self.logger.write_error(_("Lib directory already clean\n"))
+                self.logger.error(_("Lib directory already clean\n"))
         except Exception as e:
             dialog = wx.MessageDialog(
                 self.AppFrame,
@@ -1643,10 +1645,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                             if IEC_Type in DebugTypesSize:
                                 Idxs.append((Idx, IEC_Type, IECPath))
                             else:
-                                self.logger.write_warning(
+                                self.logger.warning(
                                     _("Debug: Unsupported type to debug '%s'\n") % IEC_Type)
                         else:
-                            self.logger.write_warning(
+                            self.logger.warning(
                                 _("Debug: Unknown variable '%s'\n") % IECPath)
                 for IECPathToPop in IECPathsToPop:
                     self.IECdebug_datas.pop(IECPathToPop)
@@ -1687,10 +1689,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     if IEC_Type in DebugTypesSize:
                         Idxs.append((Idx, IEC_Type, value))
                     else:
-                        self.logger.write_warning(
+                        self.logger.warning(
                             _("Debug: Unsupported type to debug '%s'\n") % IEC_Type)
                 else:
-                    self.logger.write_warning(
+                    self.logger.warning(
                         _("Debug: Unknown variable '%s'\n") % IECPath)
 
             if Idxs:
@@ -1880,7 +1882,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.DispatchDebugValuesTimer.Start(int(next_refresh * 1000), oneShot=True)
 
     def KillDebugThread(self):
-        self.logger.write(_("Stopping debugger...\n"))
+        self.logger.info(_("Stopping debugger...\n"))
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Stop()
 
@@ -1893,7 +1895,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Start(
                 int(REFRESH_PERIOD * 1000), oneShot=True)
-            self.logger.write(_("debugger started."))
+            self.logger.info(_("debugger started."))
 
     def _Run(self):
         StartCoroutine(self._coRun, self.AppFrame)
@@ -1904,10 +1906,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         """
         if self._connector and self.GetIECProgramsAndVariables():
             await self._connector.StartPLC()
-            self.logger.write(_("Starting PLC\n"))
+            self.logger.info(_("Starting PLC\n"))
             await self._connect_debug()
         else:
-            self.logger.write_error(_("Couldn't start PLC !\n"))
+            self.logger.error(_("Couldn't start PLC !\n"))
         StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
 
     def _Stop(self):
@@ -1918,9 +1920,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self._connector is not None:
             sta = await self._connector.StopPLC()
             if not sta:
-                self.logger.write_error(_("Couldn't stop PLC !\n"))
+                self.logger.error(_("Couldn't stop PLC !\n"))
             else:
-                self.logger.write(_("PLC stopped.\n"))
+                self.logger.info(_("PLC stopped.\n"))
                 res = True
 
         # debugthread should die on his own
@@ -1964,22 +1966,22 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if target == 'pio':
                 board = self.GetChildByName('board_0')
                 if not board:
-                    self.logger.write_error(_('Can not Found "board_0",Please attach one board.'))
+                    self.logger.error(_('Can not Found "board_0",Please attach one board.'))
                     raise Exception
                 node = board.GetBoardFile()
                 model = node['class']
                 mdns = node.get('MDNS') or 'PAC'
                 if not model:
-                    self.logger.write_error(_("PLC Board Unknown"))
+                    self.logger.error(_("PLC Board Unknown"))
                 self.rts = model.prog_boot
                 self.dtr = model.prog_reset
                 rte_latest = board.get_latest_rte_version()
             if self._connector is not None:
-                self.logger.write_error(_("Already connected. Please disconnect\n"))
+                self.logger.error(_("Already connected. Please disconnect\n"))
                 return
         except Exception as ex:
             logger.debug(traceback.format_exc())
-            self.logger.write_error(str(ex))
+            self.logger.error(str(ex))
             return
 
         # Get connector uri
@@ -1996,17 +1998,17 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # dialog.Destroy()
             # Nothing choosed or cancel button
             if self.uri is None or answer == wx.ID_CANCEL:
-                self.logger.write_error(_("Connection canceled!\n"))
+                self.logger.error(_("Connection canceled!\n"))
                 return
         except Exception as ex:
-            self.logger.write_error(_("Local service discovery failed!\n"))
+            self.logger.error(_("Local service discovery failed!\n"))
             logger.error(traceback.format_exc())
             self.uri = None
             return
 
         # 创建连接
         # self.BeremizRoot.setURI_location(self.uri)
-        self.logger.write(_('Try to connect %s ...\n') % self.uri)
+        self.logger.info(_('Try to connect %s ...\n') % self.uri)
         # if self._View is not None:
         #     await self._View.RefreshView()
         if self.AppFrame is not None:
@@ -2022,7 +2024,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             await self.OpenConnector(connectors.ConnectorFactory(self.uri, self, dtr=True if self.dtr == 1 else False,
                                                                  rts=True if self.rts == 1 else False))
         except Exception as e:
-            self.logger.write_error(
+            self.logger.error(
                 _("Exception while connecting to '{uri}': {ex}\n").format(
                     uri=self.uri, ex=e))
             logger.debug(traceback.format_exc())
@@ -2031,7 +2033,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # Did connection success ?
         if self._connector is None:
             # Oups.
-            self.logger.write_error(_("Connection failed to %s!\n") % self.uri)
+            self.logger.error(_("Connection failed to %s!\n") % self.uri)
         else:
             await self.CompareLocalAndRemotePLC()
             # Init with actual PLC status and print it
@@ -2041,46 +2043,46 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     ## 固件信息显示
                     ver = await self._connector.GetRteVer()
                     rte = "%d.%d.%d" % (ver[1], ver[2], ver[3])
-                    self.logger.write(_('Firmware sn:%X , Version:%s') % (ver[0], rte))
+                    self.logger.info(_('Firmware sn:%X , Version:%s') % (ver[0], rte))
                     if rte_latest and rte_latest > rte:
-                        self.logger.write("固件最新版本是%s,请更新固件" % rte_latest)
+                        self.logger.info("固件最新版本是%s,请更新固件" % rte_latest)
 
                     ##进入调试状态
                     if self.DebugAvailable() and self.GetIECProgramsAndVariables():
                         await self._connect_debug()
                     else:
-                        self.logger.write_warning(
+                        self.logger.warning(
                             _("Debug does not match PLC - stop/transfert/start to re-enable\n"))
                 except Exception as ex:
                     self._connector = None
-                    self.logger.write_error(
+                    self.logger.error(
                         _("Connection failed to {uri}! state={state} .\n").format(uri=self.uri, state=str(ex)))
                     logger.debug(traceback.format_exc())
             else:
                 self._connector = None
-                self.logger.write_error(_("Connection failed to {uri}! state={state} .\n").format(uri=self.uri,
-                                                                                                  state=self.previous_plcstate))
+                self.logger.error(_("Connection failed to {uri}! state={state} .\n").format(uri=self.uri,
+                                                                                            state=self.previous_plcstate))
 
     async def CompareLocalAndRemotePLC(self):
         '''通过MD5比较应用是否匹配'''
         if self._connector is None:
-            self.logger.write_error(_("Not connecte PLC.\n"))
+            self.logger.error(_("Not connecte PLC.\n"))
             return False
         builder = self.GetBuilder()
         if builder is None:
-            self.logger.write_error(_("Not get builder.\n"))
+            self.logger.error(_("Not get builder.\n"))
             return
         MD5 = builder.GetBinaryMD5()
         # Check remote PLC PLC correspondance to that md5
         if MD5 is not None:
             rmd5 = await self._connector.MatchMD5(MD5)
             if rmd5:
-                self.logger.write(
+                self.logger.info(
                     _("Latest build matches with connected PLC.\n"))
                 self.ProgramTransferred()
                 return True
         else:
-            self.logger.write_error(_("Latest build does not match with connected PLC.\n"))
+            self.logger.error(_("Latest build does not match with connected PLC.\n"))
             self.EnableMethod("_Transfer", False)
         return False
 
@@ -2093,7 +2095,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         await self.CloseConnector()
 
     def _Transfer(self):
-        self.logger.write("Transfer PLC...\n")
+        self.logger.info("Transfer PLC...\n")
         StartCoroutine(self._coTransfer, self.AppFrame)
 
     async def _coTransfer(self):
@@ -2109,7 +2111,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     return
         builder = self.GetBuilder()
         if builder is None:
-            self.logger.write_error(_("Fatal : cannot get builder.\n"))
+            self.logger.error(_("Fatal : cannot get builder.\n"))
             return False
 
         # recover md5 from last build
@@ -2117,14 +2119,14 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # Check if md5 file is empty : ask user to build PLC
         if MD5 is None:
-            self.logger.write_error(
+            self.logger.error(
                 _("Failed : Must build before transfer.\n"))
             return False
 
         # Compare PLC project with PLC on target
         rMD5 = await self._connector.MatchMD5(MD5)
         if rMD5:
-            self.logger.write(
+            self.logger.info(
                 _("Latest build already matches current PLC. Transfering anyway...\n"))
 
         # purge any non-finished transfer
@@ -2141,7 +2143,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
             boardNode = self.GetChildByName('board_0')
             if not boardNode:
-                self.logger.write_error(_('Can not Found "board_0",Please attach one board.'))
+                self.logger.error(_('Can not Found "board_0",Please attach one board.'))
                 raise Exception
             Board = boardNode.BoardRoot.getBoard()[0]
             if getattr(Board, 'getIP', None):
@@ -2153,9 +2155,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
                          int(ips[1]),
                          int(ips[2]), 1])
                     await self._connector.SetIP(data)
-                    self.logger.write(_("PLC ip set:%s\n") % (IP))
+                    self.logger.info(_("PLC ip set:%s\n") % (IP))
 
-            self.logger.write(_("PLC program transfered start...\n"))
+            self.logger.info(_("PLC program transfered start...\n"))
             if boardNode.board.upload_protocol == 'tftp':
                 p1 = await self._connector.PostFile(pbin, boardNode.board.dest_prog)
             elif boardNode.board.upload_protocol == 'ftp':
@@ -2165,20 +2167,20 @@ class ProjectController(ConfigTreeNode, PLCControler):
             else:
                 raise Exception(_("unknown method_download %s") % boardNode.board.upload_protocol)
             if p1:
-                self.logger.write(_("PLC program transfered successfully.\n"))
+                self.logger.info(_("PLC program transfered successfully.\n"))
             else:
-                self.logger.write_error(_("PLC program transfered Failed!\n"))
+                self.logger.error(_("PLC program transfered Failed!\n"))
             p2 = p3 = True
             # p2 = await self._connector.PostFile(builder._GetMD5FileName(), 'lastbuildPLC.md5')
             # if p2:
-            #     self.logger.write(_("PLC MD5 transfered successfully.\n"))
+            #     self.logger.info(_("PLC MD5 transfered successfully.\n"))
             # else:
-            #     self.logger.write_error(_("PLC MD5 transfered Failed!\n"))
+            #     self.logger.error(_("PLC MD5 transfered Failed!\n"))
             # p3 = await self._connector.PostFile(builder._GetProgFlagFileName(), 'prog.flag')
             # if p3:
-            #     self.logger.write(_("PLC FLAG transfered successfully.\n"))
+            #     self.logger.info(_("PLC FLAG transfered successfully.\n"))
             # else:
-            #     self.logger.write_error(_("PLC FLAG transfered Failed!\n"))
+            #     self.logger.error(_("PLC FLAG transfered Failed!\n"))
             # if self._connector.NewPLC(MD5, object_blob, extrafiles):
             if p1 and p2 and p3 and self.GetIECProgramsAndVariables():
                 await self.UnsubscribeAllDebugIECVariable()
@@ -2189,20 +2191,20 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 await  self._connector.LoadPLC()
                 await asyncio.sleep(2)
                 self.previous_plcstate = None
-                self.logger.write(_("PLC installed successfully.\n"))
+                self.logger.info(_("PLC installed successfully.\n"))
             else:
-                self.logger.write_error(_("PLC installed Failed.\n"))
+                self.logger.info_error(_("PLC installed Failed.\n"))
             # else:
-            #     self.logger.write_error(_("PLC couldn't be installed\n"))
+            #     self.logger.info_error(_("PLC couldn't be installed\n"))
 
         except Exception as e:
             logger.debug(traceback.format_exc())
-            self.logger.write_error(
+            self.logger.info_error(
                 _("Exception while put file to '{uri}': {ex}\n").format(
                     uri=self.uri, ex=e))
 
         StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)
-        self.logger.write("end.\n")
+        self.logger.info("end.\n")
 
     def _Repair(self):
         StartCoroutine(self._coRepair, self.AppFrame)

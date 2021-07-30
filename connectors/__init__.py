@@ -106,14 +106,14 @@ def ConnectorFactory(uri, confnodesroot, **kwargs):
     #         ip = str(socket.inet_ntoa(i.address))
     #         port = str(i.port)
     #         newlocation = ip + ':' + port
-    #         confnodesroot.logger.write(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
+    #         confnodesroot.logger.info(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
     #         location = newlocation
     #         # not a bug, but a workaround against obvious downgrade attack
     #         scheme = "PYROS"
     #         r.close()
     #     except Exception:
-    #         confnodesroot.logger.write_error(_("MDNS resolution failure for '%s'\n") % location)
-    #         confnodesroot.logger.write_error(traceback.format_exc())
+    #         confnodesroot.logger.error(_("MDNS resolution failure for '%s'\n") % location)
+    #         confnodesroot.logger.error(traceback.format_exc())
     #         return None
 
     elif _scheme in connectors.keys():

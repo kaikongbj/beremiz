@@ -113,7 +113,7 @@ def _WAMP_connector_factory(cls, uri, confnodesroot, **kwargs):
 
         # start the client from a Twisted endpoint
         conn = connectWS(transport_factory)
-        confnodesroot.logger.write(_("WAMP connecting to URL : %s\n") % url)
+        confnodesroot.logger.info(_("WAMP connecting to URL : %s\n") % url)
         return conn
 
     AddToDoBeforeQuit = confnodesroot.AppFrame.AddToDoBeforeQuit
@@ -134,11 +134,11 @@ def _WAMP_connector_factory(cls, uri, confnodesroot, **kwargs):
                         reactor, _WampSession.call, wampfuncname,
                         *args, **kwargs)
                 except TransportLost:
-                    confnodesroot.logger.write_error(_("Connection lost!\n"))
+                    confnodesroot.logger.error(_("Connection lost!\n"))
                     confnodesroot.CloseConnector()
                 except Exception:
                     errmess = traceback.format_exc()
-                    confnodesroot.logger.write_error(errmess + "\n")
+                    confnodesroot.logger.error(errmess + "\n")
                     logger.debug(errmess)
                     # confnodesroot.CloseConnector()
             return PLCObjDefaults.get(funcname)

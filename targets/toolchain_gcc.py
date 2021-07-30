@@ -186,9 +186,9 @@ class toolchain_gcc(object):
         for Location, CFilesAndCFLAGS, _DoCalls in self.CTRInstance.LocationCFilesAndCFLAGS:
             if CFilesAndCFLAGS:
                 if Location:
-                    self.CTRInstance.logger.write(".".join(map(str, Location)) + " :\n")
+                    self.CTRInstance.logger.info(".".join(map(str, Location)) + " :\n")
                 else:
-                    self.CTRInstance.logger.write(_("PLC :\n"))
+                    self.CTRInstance.logger.info(_("PLC :\n"))
 
             for CFile, CFLAGS in CFilesAndCFLAGS:
                 if CFile.endswith(".c"):
@@ -199,11 +199,11 @@ class toolchain_gcc(object):
                     match = self.check_and_update_hash_and_deps(bn)
 
                     if match:
-                        self.CTRInstance.logger.write("   [pass]  " + bn + " -> " + obn + "\n")
+                        self.CTRInstance.logger.info("   [pass]  " + bn + " -> " + obn + "\n")
                     else:
                         relink = True
 
-                        self.CTRInstance.logger.write("   [CC]  " + bn + " -> " + obn + "\n")
+                        self.CTRInstance.logger.info("   [CC]  " + bn + " -> " + obn + "\n")
                         output_encoding = locale.getdefaultlocale()[1]
                         status, _result, _err_result = ProcessLogger(
                             self.CTRInstance.logger,
@@ -213,7 +213,7 @@ class toolchain_gcc(object):
 
                         if status:
                             self.srcmd5.pop(bn)
-                            self.CTRInstance.logger.write_error(_("C compilation of %s failed.\n") % bn)
+                            self.CTRInstance.logger.error(_("C compilation of %s failed.\n") % bn)
                             return False
                     obns.append(obn)
                     objs.append(objectfilename)
@@ -223,14 +223,14 @@ class toolchain_gcc(object):
 
         # ---------------- GENERATE OUTPUT FILE --------------------------
         # Link all the object files into one binary file
-        self.CTRInstance.logger.write(_("Linking :\n"))
+        self.CTRInstance.logger.info(_("Linking :\n"))
         if relink:
             # Generate list .o files
             listobjstring = '"' + '"  "'.join(objs) + '"'
 
             ALLldflags = ' '.join(self.getBuilderLDFLAGS())
 
-            self.CTRInstance.logger.write("   [CC]  " + ' '.join(obns)+" -> " + self.bin + "\n")
+            self.CTRInstance.logger.info("   [CC]  " + ' '.join(obns) + " -> " + self.bin + "\n")
             output_encoding = locale.getdefaultlocale()[1]
             status, _result, _err_result = ProcessLogger(
                 self.CTRInstance.logger,
@@ -245,7 +245,7 @@ class toolchain_gcc(object):
                 return False
 
         else:
-            self.CTRInstance.logger.write("   [pass]  " + ' '.join(obns)+" -> " + self.bin + "\n")
+            self.CTRInstance.logger.info("   [pass]  " + ' '.join(obns) + " -> " + self.bin + "\n")
 
         # Calculate md5 key and get data for the new created PLC
         self.md5key = hashlib.md5(open(self.bin_path, "rb").read()).hexdigest()

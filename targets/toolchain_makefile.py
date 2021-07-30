@@ -138,9 +138,9 @@ class toolchain_makefile(object):
                                                          command).spin()
             if status:
                 self.md5key = None
-                self.CTRInstance.logger.write_error(_("C compilation failed.\n"))
+                self.CTRInstance.logger.error(_("C compilation failed.\n"))
                 return False
             return True
         else:
-            self.CTRInstance.logger.write(_("Source didn't change, no build.\n"))
+            self.CTRInstance.logger.info(_("Source didn't change, no build.\n"))
             return True

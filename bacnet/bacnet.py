@@ -469,7 +469,7 @@ class RootClass(object):
             result = self.GenerateEDEFile(dialog.GetPath())
             result = False
             if result:
-                self.GetCTRoot().logger.write_error(
+                self.GetCTRoot().logger.info_error(
                     _("Error: Export slave failed\n"))
         # dialog.Destroy()
 
@@ -607,7 +607,7 @@ class RootClass(object):
         # First check whether all the current parameters (inserted by user in
         # the GUI) are valid...
         if self.HasDuplicateObjectNames():
-            self.GetCTRoot().logger.write_warning(
+            self.GetCTRoot().logger.warning(
                 _("Error: BACnet server '{a1}.x:{a2}' contains objects with duplicate object names.\n").
                     format(a1=locstr, a2=self.CTNName()))
             raise Exception(False)
@@ -615,7 +615,7 @@ class RootClass(object):
             # (currently unsupported by Beremiz)
 
         if self.HasDuplicateObjectIDs():
-            self.GetCTRoot().logger.write_warning(
+            self.GetCTRoot().logger.warning(
                 _("Error: BACnet server '{a1}.x: {a2}' contains objects with duplicate object identifiers.\n").
                     format(a1=locstr, a2=self.CTNName()))
             raise Exception(False)

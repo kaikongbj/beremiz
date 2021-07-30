@@ -38,7 +38,6 @@ from ..ConfigTreeNode import ConfigTreeNode
 from ..plcopen.types_enums import \
     LOCATION_CONFNODE, \
     LOCATION_VAR_MEMORY
-from ..util.TranslationCatalogs import AddCatalog
 
 base_folder = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))  # noqa
 CanFestivalPath = os.path.join(base_folder, "CanFestival3")  # noqa
@@ -55,7 +54,7 @@ from . import config_utils
 from .SlaveEditor import SlaveEditor, MasterViewer
 from .NetworkEditor import NetworkEditor
 
-AddCatalog(os.path.join(CanFestivalPath, "objdictgen", "locale"))
+# AddCatalog(os.path.join(CanFestivalPath, "objdictgen", "locale"))
 
 _ = wx.GetTranslation
 # setParanoia(0)
@@ -190,7 +189,7 @@ class _SlaveCTN(NodeManager):
         if dialog.ShowModal() == wx.ID_OK:
             result = eds_utils.GenerateEDSFile(dialog.GetPath(), self.GetCurrentNodeCopy())
             if result:
-                self.GetCTRoot().logger.write_error(_("Error: Export slave failed\n"))
+                self.GetCTRoot().logger.error(_("Error: Export slave failed\n"))
         dialog.Destroy()
 
     ConfNodeMethods = [
@@ -433,12 +432,12 @@ class _NodeListCTN(NodeList):
                 buildpath = self._getBuildPath()
                 # Eventually create build dir
                 if not os.path.exists(buildpath):
-                    self.GetCTRoot().logger.write_error(_("Error: No PLC built\n"))
+                    self.GetCTRoot().logger.error(_("Error: No PLC built\n"))
                     return
 
                 masterpath = os.path.join(buildpath, "MasterGenerated.od")
                 if not os.path.exists(masterpath):
-                    self.GetCTRoot().logger.write_error(_("Error: No Master generated\n"))
+                    self.GetCTRoot().logger.error(_("Error: No Master generated\n"))
                     return
 
                 manager = MiniNodeManager(self, masterpath, self.CTNFullName())

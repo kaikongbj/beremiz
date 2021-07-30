@@ -283,7 +283,7 @@ class ConfigTreeNode(object):
             }, ...]
         @return: [(C_file_name, CFLAGS),...] , LDFLAGS_TO_APPEND
         """
-        self.GetCTRoot().logger.write_warning(".".join(map(str, self.GetCurrentLocation())) + " -> Nothing to do\n")
+        self.GetCTRoot().logger.warning(".".join(map(str, self.GetCurrentLocation())) + " -> Nothing to do\n")
         return [], "", False, []
 
     def _Generate_C(self, buildpath: str, locations: []) -> (list, str, list, list or bool):
@@ -449,7 +449,7 @@ class ConfigTreeNode(object):
         # warn user he has two left hands
         if DesiredName != res:
             msg = _("A child named \"{a1}\" already exists -> \"{a2}\"\n").format(a1=DesiredName, a2=res)
-            self.GetCTRoot().logger.write_warning(msg)
+            self.GetCTRoot().logger.warning(msg)
         return res
 
     def GetAllChannels(self):
@@ -478,7 +478,7 @@ class ConfigTreeNode(object):
             if res < CurrentChannel:  # Want to go down ?
                 res -= 1  # Test for n-1
                 if res < 0:
-                    self.GetCTRoot().logger.write_warning(
+                    self.GetCTRoot().logger.warning(
                         _("Cannot find lower free IEC channel than %d\n") % CurrentChannel)
                     return CurrentChannel  # Can't go bellow 0, do nothing
             else:  # Want to go up ?
@@ -666,12 +666,12 @@ class ConfigTreeNode(object):
                 self.BaseParams, error = _BaseParamsParser.LoadXMLString(basexmlfile.read())
                 if error is not None:
                     (fname, lnum, src) = ((ConfNodeName + " BaseParams",) + error)
-                    self.GetCTRoot().logger.write_warning(XSDSchemaErrorMessage.format(a1=fname, a2=lnum, a3=src))
+                    self.GetCTRoot().logger.warning(XSDSchemaErrorMessage.format(a1=fname, a2=lnum, a3=src))
                 self.MandatoryParams = ("BaseParams", self.BaseParams)
                 basexmlfile.close()
             except Exception as exc:
                 msg = _("Couldn't load confnode base parameters {a1} :\n {a2}").format(a1=ConfNodeName, a2=str(exc))
-                self.GetCTRoot().logger.write_error(msg)
+                self.GetCTRoot().logger.error(msg)
                 logger.debug(traceback.format_exc())
 
         # Get the xml tree
@@ -681,14 +681,14 @@ class ConfigTreeNode(object):
                 obj, error = self.Parser.LoadXMLString(xmlfile.read())
                 if error is not None:
                     (fname, lnum, src) = ((ConfNodeName,) + error)
-                    self.GetCTRoot().logger.write_warning(XSDSchemaErrorMessage.format(a1=fname, a2=lnum, a3=src))
+                    self.GetCTRoot().logger.warning(XSDSchemaErrorMessage.format(a1=fname, a2=lnum, a3=src))
                 name = obj.getLocalTag()
                 setattr(self, name, obj)
                 self.CTNParams = (name, obj)
                 xmlfile.close()
             except Exception as exc:
                 msg = _("Couldn't load confnode parameters {a1} :\n {a2}").format(a1=ConfNodeName, a2=str(exc))
-                self.GetCTRoot().logger.write_error(msg)
+                self.GetCTRoot().logger.error(msg)
                 logger.debug(traceback.format_exc())
 
     def LoadChildren(self):
@@ -703,5 +703,5 @@ class ConfigTreeNode(object):
                 except Exception as exc:
                     msg = _("Could not add child \"{a1}\", type {a2} :\n{a3}\n").format(a1=pname, a2=ptype,
                                                                                         a3=str(exc))
-                    self.GetCTRoot().logger.write_error(msg)
+                    self.GetCTRoot().logger.error(msg)
                     logger.debug(traceback.format_exc())

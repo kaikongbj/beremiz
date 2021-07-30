@@ -187,7 +187,7 @@ def CleanupHMI():
 
         if len(main_frames) == 0 and \
            len(getattr(self.CodeFile, "start").getanyText().strip()) == 0:
-            self.GetCTRoot().logger.write_warning(
+            self.GetCTRoot().logger.warning(
                 _("Warning: WxGlade HMI has no object with name identical to extension name, and no python code is provided in start section to create object.\n"))
 
         return PythonFileCTNMixin.CTNGenerate_C(self, buildpath, locations)

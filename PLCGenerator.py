@@ -487,7 +487,7 @@ class ProgramGenerator(object):
             self.Program += [("END_TYPE\n\n", ())]
         # Generate every POUs defined
         for pou_name in list(self.PouComputed.keys()):
-            if self.logger: self.logger.write(_("Processing: %s") % pou_name)
+            if self.logger: self.logger.info(_("Processing: %s") % pou_name)
             self.GeneratePouProgram(pou_name)
         # Generate every configurations defined
         for config in self.Project.getconfigurations():

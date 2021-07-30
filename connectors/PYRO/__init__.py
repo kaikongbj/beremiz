@@ -51,7 +51,7 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
         uri:
         confnodesroot:
     """
-    confnodesroot.logger.write(_("PYRO connecting to URI : %s\n") % uri)
+    confnodesroot.logger.info(_("PYRO connecting to URI : %s\n") % uri)
 
     servicetype, location = uri.split("://")
     if servicetype == "PYROS":
@@ -61,13 +61,13 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
         # load PSK from project
         Pyro4.config.PYROSSL_CERTDIR = os.path.abspath(str(confnodesroot.ProjectPath) + '/certs')
         if not os.path.exists(Pyro4.config.PYROSSL_CERTDIR):
-            confnodesroot.logger.write_error(
+            confnodesroot.logger.error(
                 'Error : the directory %s is missing for SSL certificates (certs_dir).'
                 'Please fix it in your project.\n' % Pyro4.config.PYROSSL_CERTDIR)
             return None
         else:
-            confnodesroot.logger.write(_("PYRO using certificates in '%s' \n")
-                                       % (Pyro4.config.PYROSSL_CERTDIR))
+            confnodesroot.logger.info(_("PYRO using certificates in '%s' \n")
+                                      % (Pyro4.config.PYROSSL_CERTDIR))
         Pyro4.config.PYROSSL_CERT = "client.crt"
         Pyro4.config.PYROSSL_KEY = "client.key"
 
@@ -97,11 +97,11 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
             ip = str(socket.inet_ntoa(i.address))
             port = str(i.port)
             newlocation = ip + ':' + port
-            confnodesroot.logger.write(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
+            confnodesroot.logger.info(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
             location = newlocation
             r.close()
         except Exception:
-            confnodesroot.logger.write_error(_("MDNS resolution failure for '%s'\n") % location)
+            confnodesroot.logger.error(_("MDNS resolution failure for '%s'\n") % location)
             print(traceback.format_exc())
             return None
     # Try to get the proxy object
@@ -109,7 +109,7 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
         RemotePLCObjectProxy = Pyro4.Proxy("PYRONAME:PLCObject")
     except Exception as e:
         logger.debug(traceback.format_exc())
-        confnodesroot.logger.write_error(
+        confnodesroot.logger.error(
             _("Connection to {loc} failed with exception {ex}\n").format(
                 loc=location, ex=str(e)))
         return None
@@ -127,13 +127,13 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
                 return func(*args, **kwargs)
             except Pyro4.errors.ConnectionClosedError as e:
                 confnodesroot.CloseConnector()
-                confnodesroot.logger.write_error(_("Connection lost!\n"))
+                confnodesroot.logger.error(_("Connection lost!\n"))
             except Pyro4.errors.ProtocolError as e:
-                confnodesroot.logger.write_error(_("Pyro exception: %s\n") % e)
+                confnodesroot.logger.error(_("Pyro exception: %s\n") % e)
             except Exception as e:
                 print(traceback.format_exc())
                 errmess = str(e)
-                confnodesroot.logger.write_error(errmess + "\n")
+                confnodesroot.logger.error(errmess + "\n")
                 print(errmess)
                 print(traceback.format_exc())
                 confnodesroot.CloseConnector()
@@ -145,7 +145,7 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
     # lambda is for getattr of GetPLCstatus to happen inside catcher
     # if async_to_sync(PyroCatcher(RemotePLCObjectProxy.GetPLCstatus))() is None:
     # if IDPSK is None:
-    # confnodesroot.logger.write_error(_("Cannot get PLC status - connection failed.\n"))
+    # confnodesroot.logger.error(_("Cannot get PLC status - connection failed.\n"))
     # return None
 
     #     ID, secret = IDPSK
@@ -176,7 +176,7 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
             """
             current_status, _log_count = confnodesroot._connector.GetPyroProxy().GetPLCstatus()
             if current_status == "Dirty":
-                confnodesroot.logger.write(_("Force runtime reload\n"))
+                confnodesroot.logger.info(_("Force runtime reload\n"))
                 confnodesroot._connector.GetPyroProxy().ForceReload()
                 confnodesroot._Disconnect()
                 sleep(0.5)

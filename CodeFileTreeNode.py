@@ -121,11 +121,11 @@ class CodeFile(object):
                 self.CodeFile, error = self.CodeFileParser.LoadXMLString(codefile_xml)
                 if error is not None:
                     (fname, lnum, src) = ((self.CODEFILE_NAME,) + error)
-                    self.GetCTRoot().logger.write_warning(XSDSchemaErrorMessage.format(a1=fname, a2=lnum, a3=src))
+                    self.GetCTRoot().logger.warning(XSDSchemaErrorMessage.format(a1=fname, a2=lnum, a3=src))
                 self.CreateCodeFileBuffer(True)
             except Exception as exc:
                 msg = _("Couldn't load confnode parameters {a1} :\n {a2}").format(a1=self.CTNName(), a2=str(exc))
-                self.GetCTRoot().logger.write_error(msg)
+                self.GetCTRoot().logger.info_error(msg)
                 logger.debug(traceback.format_exc())
                 raise Exception
         else:

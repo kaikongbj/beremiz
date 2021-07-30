@@ -146,7 +146,7 @@ def _runtime_%(location)s_stop():
             if os.path.isfile(svgpath):
                 shutil.copy(svgpath, self._getSVGpath())
             else:
-                self.GetCTRoot().logger.write_error(_("No such SVG file: %s\n") % svgpath)
+                self.GetCTRoot().logger.info_error(_("No such SVG file: %s\n") % svgpath)
         # dialog.Destroy()
 
     def _StartInkscape(self):

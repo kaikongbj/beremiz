@@ -10,10 +10,10 @@
 
 from .NativeLib import NativeLibrary
 from .c_ext import c_ext
+
 from .canfestival import canfestival
 from .modbus import modbus
 from .py_ext import PythonLibrary, py_ext
-
 libraries = [
     ('Native', NativeLibrary, True),
     ('Python', PythonLibrary, False),

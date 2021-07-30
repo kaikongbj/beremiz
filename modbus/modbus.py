@@ -925,7 +925,7 @@ class RootClass(object):
         for i in range(0, len(IPServer_port_numbers) - 1):
             for j in range(i + 1, len(IPServer_port_numbers)):
                 if IPServer_port_numbers[i][1] == IPServer_port_numbers[j][1]:
-                    self.GetCTRoot().logger.write_warning(
+                    self.GetCTRoot().logger.warning(
                         _("Error: Modbus/IP Servers %{a1}.x and %{a2}.x use the same port number {a3}.\n").
                             format(
                             a1=_lt_to_str(IPServer_port_numbers[i][0]),
@@ -1052,11 +1052,11 @@ class RootClass(object):
                                 loc_vars_list.append(str(iecvar["NAME"]))
                                 modbus_memtype_dict[function][2] = modbus_memtype_dict[function][2] + 1
                             else:
-                                self.GetCTRoot().logger.write_warning(
+                                self.GetCTRoot().logger.warning(
                                     _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
                                                                                       name=str(iecvar["NAME"])))
                         # else:
-                        #     self.GetCTRoot().logger.write_error(
+                        #     self.GetCTRoot().logger.info_error(
                         #         _("Error: Variable Illigl %s ,%s \n") % (iecvar["LOC"], str(iecvar["NAME"])))
                 for iecvar in self.GetLocations():
                     # absloute_address = iecvar["LOC"][3]
@@ -1155,11 +1155,11 @@ class RootClass(object):
                                 loc_vars_list.append(str(iecvar["NAME"]))
                                 modbus_memtype_dict[function][2] = modbus_memtype_dict[function][2] + 1
                             else:
-                                self.GetCTRoot().logger.write_warning(
+                                self.GetCTRoot().logger.warning(
                                     _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
                                                                                       name=str(iecvar["NAME"])))
                         # else:
-                        #     self.GetCTRoot().logger.write_error(
+                        #     self.GetCTRoot().logger.info_error(
                         #         _("Error: Variable Illigl %s ,%s \n") % (iecvar["LOC"], str(iecvar["NAME"])))
                 for iecvar in self.GetLocations():
                     # absloute_address = iecvar["LOC"][3]
@@ -1231,7 +1231,7 @@ class RootClass(object):
                                         relative_addr))
                                 loc_vars_list.append(str(iecvar["NAME"]))
                             else:
-                                self.GetCTRoot().logger.write_warning(
+                                self.GetCTRoot().logger.warning(
                                     _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
                                                                                       name=str(iecvar["NAME"])))
                         if iecvar['LOC'][1] == IEC_Channel and len(iecvar['LOC']) == 5 and params.get(iecvar['LOC'][4]):
@@ -1308,7 +1308,7 @@ class RootClass(object):
                                         relative_addr))
                                 loc_vars_list.append(str(iecvar["NAME"]))
                             else:
-                                self.GetCTRoot().logger.write_warning(
+                                self.GetCTRoot().logger.warning(
                                     _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
                                                                                       name=str(iecvar["NAME"])))
                         if iecvar['LOC'][1] == IEC_Channel and len(iecvar['LOC']) == 5 and params.get(iecvar['LOC'][4]):

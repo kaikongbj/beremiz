@@ -144,3 +144,15 @@ class LogPseudoFile(object):
 
     def isatty(self):
         return False
+
+    def info(self, s, style=None):
+        self.write(s, style)
+
+    def debug(self, s):
+        self.write(s)
+
+    def error(self, s):
+        self.write_error(s)
+
+    def warning(self, s):
+        self.write_warning(s)

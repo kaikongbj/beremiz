@@ -1553,14 +1553,14 @@ class IDEFrame(wx.MDIParentFrame):
             # else:
             cmdd = "%s/%s update" % (pio.replace('\\', '/'), cmd)
             cmdd = cmdd.replace('/', '\\')
-            self.Controler.logger.write(cmdd)
+            self.Controler.logger.info(cmdd)
             output_encoding = locale.getdefaultlocale()[1]
             status, _result, _err_result = ProcessLogger(self.Controler.logger, cmdd, no_gui=True,
                                                          output_encoding='utf-8').spin()
             if status:
-                self.Controler.logger.write_error(_("platform update  failed.\n"))
+                self.Controler.logger.error(_("platform update  failed.\n"))
             else:
-                self.Controler.logger.write(_("platform update successed..\n"))
+                self.Controler.logger.info(_("platform update successed..\n"))
         else:
             logging.info('not found platformio.ini.')
         os.chdir(old_path)

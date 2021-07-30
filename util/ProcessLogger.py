@@ -33,8 +33,6 @@ import sys
 import time
 from threading import Timer, Lock, Thread, Semaphore
 
-import wx
-
 _debug = os.path.exists("BEREMIZ_DEBUG")
 output_encoding = locale.getdefaultlocale()[1]
 class outputThread(Thread):
@@ -195,7 +193,7 @@ class ProcessLogger(object):
             self.outdata.append(v)
             self.outlen += 1
         if not self.no_stdout:
-            self.logger.write(v)
+            self.logger.info(v)
         if (self.keyword and v.find(self.keyword) != -1) or (self.outlimit and self.outlen > self.outlimit):
             self.endlog()
 
@@ -209,7 +207,7 @@ class ProcessLogger(object):
             self.errdata.append(v)
             self.errlen += 1
         if not self.no_stderr:
-            self.logger.write_warning(v)
+            self.logger.warning(v)
         if self.errlimit and self.errlen > self.errlimit:
             self.endlog()
 
@@ -220,8 +218,8 @@ class ProcessLogger(object):
             pid:
         """
         if self.logger is not None:
-            self.logger.write(self.Command_str + "\n")
-            self.logger.write_warning(_("exited with status {a1} (pid {a2})\n").format(a1=str(ecode), a2=str(pid)))
+            self.logger.info(self.Command_str + "\n")
+            self.logger.warning(_("exited with status {a1} (pid {a2})\n").format(a1=str(ecode), a2=str(pid)))
 
     def finish(self, pid, ecode):
         # avoid running function before start is finished
@@ -281,8 +279,9 @@ class ProcessLogger(object):
 
             while not self.finishsem.acquire(blocking=False) and (
                     not self._timeout or ((time.time() - self.startTime) * 1000) < self._timeout):
-                eventLoop = wx.GUIEventLoop()
-                eventLoop.Dispatch()
+                # eventLoop = wx.GUIEventLoop()
+                # eventLoop.Dispatch()
+                pass
             try:
                 return [self.exitcode, "".join([x for x in self.outdata]),
                         "".join([x for x in self.errdata])]

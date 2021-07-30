@@ -73,7 +73,7 @@ class PythonFileCTNMixin(CodeFile):
                 error = str(exc)
 
             if error is not None:
-                self.GetCTRoot().logger.write_error(
+                self.GetCTRoot().logger.error(
                     _("Couldn't import old %s file.") % self.CTNName())
 
     def CodeFileName(self):
