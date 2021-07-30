@@ -100,7 +100,7 @@ class toolchain_makefile(object):
         # TODO detect cicular deps.
         return reduce(operator.concat, list(map(self.concat_deps, deps)), src)
 
-    def build(self):
+    def build(self, model=None):
         srcfiles = []
         cflags = []
         wholesrcdata = ""

@@ -125,7 +125,7 @@ class CodeFile(object):
                 self.CreateCodeFileBuffer(True)
             except Exception as exc:
                 msg = _("Couldn't load confnode parameters {a1} :\n {a2}").format(a1=self.CTNName(), a2=str(exc))
-                self.GetCTRoot().logger.info_error(msg)
+                self.GetCTRoot().logger.error(msg)
                 logger.debug(traceback.format_exc())
                 raise Exception
         else:

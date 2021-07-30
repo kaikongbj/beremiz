@@ -2193,13 +2193,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.previous_plcstate = None
                 self.logger.info(_("PLC installed successfully.\n"))
             else:
-                self.logger.info_error(_("PLC installed Failed.\n"))
+                self.logger.error(_("PLC installed Failed.\n"))
             # else:
-            #     self.logger.info_error(_("PLC couldn't be installed\n"))
+            #     self.logger.error(_("PLC couldn't be installed\n"))
 
         except Exception as e:
             logger.debug(traceback.format_exc())
-            self.logger.info_error(
+            self.logger.error(
                 _("Exception while put file to '{uri}': {ex}\n").format(
                     uri=self.uri, ex=e))
 

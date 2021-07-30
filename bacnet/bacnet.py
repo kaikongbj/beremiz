@@ -469,7 +469,7 @@ class RootClass(object):
             result = self.GenerateEDEFile(dialog.GetPath())
             result = False
             if result:
-                self.GetCTRoot().logger.info_error(
+                self.GetCTRoot().logger.error(
                     _("Error: Export slave failed\n"))
         # dialog.Destroy()
 

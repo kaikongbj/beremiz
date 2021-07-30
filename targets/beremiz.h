@@ -16,6 +16,10 @@
 #define LOG_INFO 2
 #define LOG_DEBUG 3
 
+#ifdef USE_MC
+#include"MotionFB_Def.h"
+#endif
+
 extern unsigned long long common_ticktime__;
 
 

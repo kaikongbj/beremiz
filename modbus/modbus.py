@@ -1056,7 +1056,7 @@ class RootClass(object):
                                     _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
                                                                                       name=str(iecvar["NAME"])))
                         # else:
-                        #     self.GetCTRoot().logger.info_error(
+                        #     self.GetCTRoot().logger.error(
                         #         _("Error: Variable Illigl %s ,%s \n") % (iecvar["LOC"], str(iecvar["NAME"])))
                 for iecvar in self.GetLocations():
                     # absloute_address = iecvar["LOC"][3]
@@ -1159,7 +1159,7 @@ class RootClass(object):
                                     _("Waring: Variable Dup {loc} ,{name} \n").format(loc=iecvar["LOC"],
                                                                                       name=str(iecvar["NAME"])))
                         # else:
-                        #     self.GetCTRoot().logger.info_error(
+                        #     self.GetCTRoot().logger.error(
                         #         _("Error: Variable Illigl %s ,%s \n") % (iecvar["LOC"], str(iecvar["NAME"])))
                 for iecvar in self.GetLocations():
                     # absloute_address = iecvar["LOC"][3]
