@@ -207,7 +207,7 @@ class BeremizIDELauncher(object):
         self.frame.Show()
 
     def PreStart(self):
-        self.ProcessCommandLineArgs()
+        # self.ProcessCommandLineArgs()
         self.CreateApplication()
 
     def AppStart(self):

@@ -282,6 +282,8 @@ class PouInstanceVariablesPanel(wx.Panel):
 
                 item = self.VariablesList.AppendItem(root, text)
                 item.SetRightImages(right_images)
+                if not isinstance(var_infos.var_class,int):
+                    raise Exception("error")
                 self.VariablesList.SetItemImage(item, self.ParentWindow.GetTreeImage(var_infos.var_class))
                 self.VariablesList.SetItemData(item, var_infos)
 

@@ -25,6 +25,8 @@
 import os
 from os.path import join, exists
 
+from loguru import logger
+
 from ..util.TranslationCatalogs import NoTranslate
 
 sd = os.path.dirname(__file__)
@@ -50,11 +52,14 @@ StdTC6Libs = [(_("Standard function blocks"), join(sd, "Standard_Function_Blocks
               (_("Additional function blocks"), join(sd, "Additional_Function_Blocks.xml"))]
 
 StdFuncsCSV = [join(sd, "iec_std.csv"), ]
-pouExt = os.path.join(os.getcwd(), "POUs")
+pouExt =os.path.realpath( os.path.join(sd,'..','..', "POUs"))
+logger.debug(pouExt)
 if exists(pouExt):
     for root, dirs, files in os.walk(pouExt):
         for f in files:
+            logger.debug(f)
             if f.split('.')[-1] == 'csv':
+                logger.debug(os.path.join(root, f))
                 StdFuncsCSV.append(os.path.join(root, f))
             if f.split('.')[-1] == 'xml':
                 StdTC6Libs.append([_(f.replace('.xml', '').replace('_', ' ')), os.path.join(root, f)])

@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 # This file is part of Beremiz.
 # See COPYING file for copyrights details.
-
+from loguru import logger
+from lxml.etree import dump
 
 from .XSLTModelQuery import XSLTModelQuery, _StringValue, _BoolValue, _translate_args
 from .types_enums import CLASS_TYPES, POU_TYPES, VAR_CLASS_INFOS
@@ -36,6 +37,7 @@ class _VariablesTreeItemInfos(object):
         Args:
             *args:
         """
+
         for attr, value in list(zip(self.__slots__, args)):
             setattr(self, attr, value if value is not None else "")
 
@@ -68,6 +70,9 @@ class VariablesTreeInfosFactory(object):
             context:
             *args:
         """
+        if args[1] == ['functionBlockfunctionBlock']:
+            logger.error(args)
+            args = [args[0],['functionBlock'],  args[2], args[3], args[4]]
         if self.Root is not None:
             self.Root.variables.append(_VariablesTreeItemInfos(
                 *(_translate_args(

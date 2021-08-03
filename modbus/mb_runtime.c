@@ -270,20 +270,7 @@ int __cleanup_%(locstr)s()
 		}
 		res |= close;
 
-			close = 0;
-			if (server_nodes[index].init_state >= 1)
-			{
-				// modbus server node was created, so we try to close it!
-				close = mb_slave_close_rte(&server_nodes[index]);
-				if (close < 0)
-				{
-					rte_log_error( "Modbus plugin: Error closing node for modbus server %%s (%%d)\n", server_nodes[index].location, server_nodes[index].mb_nd);
-					// We try to shut down as much as possible, so we do not return noW!
-				}
-				server_nodes[index].mb_nd = -1;
-			}
-			res |= close;
-			server_nodes[index].init_state = 0;
+		server_nodes[index].init_state = 0;
 		}
 
 		/* destroy the mutex of each client request */
