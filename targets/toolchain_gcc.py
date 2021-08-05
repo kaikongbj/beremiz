@@ -172,7 +172,7 @@ class toolchain_gcc(object):
     def calc_md5(self):
         return hashlib.md5(self.GetBinaryCode()).hexdigest()
 
-    def build(self):
+    def build(self, model=None):
         # Retrieve compiler and linker
         self.compiler = self.getCompiler()
         self.linker = self.getLinker()
