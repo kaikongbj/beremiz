@@ -1,14 +1,9 @@
 #ifndef _BEREMIZ_H_
 #define _BEREMIZ_H_
 
-/* Beremiz' header file for use by extensions */
-#if PLATFORMIO == 40100   //platform=windows_x86
-#include "iec_types.h"
-#else
 #include "iec_types_all.h"
 #include "POUS.h"
 #include "accessor.h"
-#endif
 #include "plc_rte_abi.h"
 #define LOG_LEVELS 4
 #define LOG_CRITICAL 0

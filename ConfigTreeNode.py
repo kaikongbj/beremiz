@@ -183,7 +183,7 @@ class ConfigTreeNode(object):
             new_value = self.FindNewIEC_Channel(value)
             if new_value != value:
                 new_leading = ".".join(map(str, self.CTNParent.GetCurrentLocation() + (new_value,)))
-                self.GetCTRoot().UpdateProjectVariableLocation(old_leading, new_leading)
+                asyncio.run(self.GetCTRoot().UpdateProjectVariableLocation(old_leading, new_leading))
             return new_value, True
         elif path == "BaseParams.Name":
             res = self.FindNewName(value)

@@ -1959,15 +1959,20 @@ class ProjectController(ConfigTreeNode, PLCControler):
         rte_latest = None
         self.logger.flush()
         mdns = 'PAC'
+        if self._connector is not None:
+            self.logger.error(_("Already connected. Please disconnect\n"))
+            return
 
         # 获取控制器型号信息
         try:
-            target = self.GetTarget().getcontent().getLocalTag()
-            if target == 'pio':
-                board = self.GetChildByName('board_0')
-                if not board:
-                    self.logger.error(_('Can not Found "board_0",Please attach one board.'))
-                    raise Exception
+            builder = self.GetBuilder()
+            if builder is None:
+                self.logger.error(_("Fatal : cannot get builder.\n"))
+                return False
+            await builder.debug_start()
+
+            board = self.GetChildByName('board_0')
+            if board:
                 node = board.GetBoardFile()
                 model = node['class']
                 mdns = node.get('MDNS') or 'PAC'
@@ -1976,9 +1981,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.rts = model.prog_boot
                 self.dtr = model.prog_reset
                 rte_latest = board.get_latest_rte_version()
-            if self._connector is not None:
-                self.logger.error(_("Already connected. Please disconnect\n"))
-                return
         except Exception as ex:
             logger.debug(traceback.format_exc())
             self.logger.error(str(ex))
@@ -2021,8 +2023,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             scheme, location = self.uri.split("://")
             if scheme in ['HTTP']:
                 self.ip, port = location.split(':')
-            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self, dtr=True if self.dtr == 1 else False,
-                                                                 rts=True if self.rts == 1 else False))
+            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self, dtr=self.dtr,                                                                 rts=self.rts ))
         except Exception as e:
             self.logger.error(
                 _("Exception while connecting to '{uri}': {ex}\n").format(

@@ -150,7 +150,7 @@ class DurationEditorDialog(wx.Dialog):
                                 (self.Minutes, MINUTE), (self.Seconds, SECOND),
                                 (self.Milliseconds, MILLISECONDS), (self.Microseconds, MICROSECONDS)]:
 
-            milliseconds += float(control.GetValue()) * factor
+            milliseconds += float(control.GetValue() or '0') * factor
 
         not_null = False
         duration = "T#"
