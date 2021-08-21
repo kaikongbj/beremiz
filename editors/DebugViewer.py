@@ -202,7 +202,7 @@ class DebugViewer(object):
 
             # Unsubscribe all data consumers in list
             for consumer, iec_path in self.DataConsumers.items():
-                self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer)
+                asyncio.run(self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer))
 
         self.DataConsumers = {}
 

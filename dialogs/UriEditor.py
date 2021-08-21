@@ -14,6 +14,7 @@ class UriEditor(wx.Dialog):
         """
         self.UriTypeChoice = wx.Choice(parent=self, choices=self.choices)
         self.UriTypeChoice.SetSelection(0)
+        self.UriTypeChoice.Hide()
         self.Bind(wx.EVT_CHOICE, self.OnTypeChoice, self.UriTypeChoice)
         self.editor_sizer = wx.BoxSizer(wx.HORIZONTAL)
         self.ButtonSizer = self.CreateButtonSizer(wx.OK | wx.CANCEL)
@@ -21,8 +22,8 @@ class UriEditor(wx.Dialog):
     def _init_sizers(self):
         self.mainSizer = wx.BoxSizer(wx.VERTICAL)
         typeSizer = wx.BoxSizer(wx.HORIZONTAL)
-        typeSizer.Add(wx.StaticText(self, wx.ID_ANY, _("Scheme :")), border=5,
-                      flag=wx.ALIGN_CENTER_VERTICAL | wx.ALL)
+        # typeSizer.Add(wx.StaticText(self, wx.ID_ANY, _("Scheme :")), border=5,
+        #               flag=wx.ALIGN_CENTER_VERTICAL | wx.ALL)
         typeSizer.Add(self.UriTypeChoice, border=5, flag=wx.ALL)
         self.mainSizer.Add(typeSizer)
 

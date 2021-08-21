@@ -92,7 +92,7 @@ StdBlckLst = [{"name": libname, "list":
 
 IDENTIFIER_MODEL = re.compile(
     "(?:%(letter)s|_(?:%(letter)s|%(digit)s))(?:_?(?:%(letter)s|%(digit)s))*$" %
-    {"letter": "[a-zA-Z]", "digit": "[0-9]"})
+    {"letter": "[\u4e00-\u9fa5_a-zA-Z]", "digit": "[0-9]"})
 
 
 def TestIdentifier(identifier):

@@ -136,7 +136,7 @@ class FolderTree(wx.Panel):
             for c in list(range(ord('a'), ord('z'))):
                 drive = os.path.join("%s:\\" % chr(c))
                 if os.path.exists(drive):
-                    items.append((drive, DRIVE, len(self._GetFolderChildren(drive, False))))
+                    items.append((drive, DRIVE, self._GetFolderChildren(drive, False)))
         else:
             try:
                 files = os.listdir(folderpath)
@@ -171,8 +171,23 @@ class FolderTree(wx.Panel):
         self.GenerateTreeBranch(root, self.Folder)
 
     def GenerateTreeBranch(self, root, folderpath):
+        to_delete = []
+        files = list(enumerate(self._GetFolderChildren(folderpath)))
+        filenames = [filename for idx, (filename, item_type, children) in files]
         item, item_cookie = self.Tree.GetFirstChild(root)
-        for idx, (filename, item_type, children) in enumerate(self._GetFolderChildren(folderpath)):
+        while item.IsOk():
+            item_name = self.Tree.GetItemText(item)
+            if item_name not in filenames:
+                to_delete.append(item)
+            else:
+                inx = filenames.index(item_name)
+                del filenames[inx]
+                del files[inx]
+            item, item_cookie = self.Tree.GetNextChild(root, item_cookie)
+
+        item, item_cookie = self.Tree.GetFirstChild(root)
+        for idx, (filename, item_type, children) in files:
+
             if not item.IsOk():
                 item = self.Tree.AppendItem(root, filename, self.TreeImageDict[item_type])
                 if wx.Platform != '__WXMSW__':
@@ -185,11 +200,7 @@ class FolderTree(wx.Panel):
                     self.GenerateTreeBranch(item, filepath)
                 elif children > 0:
                     self.Tree.SetItemHasChildren(item)
-            item, item_cookie = self.Tree.GetNextChild(root, item_cookie)
-        to_delete = []
-        while item.IsOk():
-            to_delete.append(item)
-            item, item_cookie = self.Tree.GetNextChild(root, item_cookie)
+
         for item in to_delete:
             self.Tree.Delete(item)
 

@@ -298,6 +298,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
         PLC_CONTROLER = self
         self.DebugToken = None
         self.debug_status = PlcStatus.Stopped
+        self.rts = None
+        self.dtr = None
 
     def __del__(self):
         self.KillDebugThread()
@@ -2023,7 +2025,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             scheme, location = self.uri.split("://")
             if scheme in ['HTTP']:
                 self.ip, port = location.split(':')
-            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self, dtr=self.dtr,                                                                 rts=self.rts ))
+            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self, dtr=self.dtr, rts=self.rts))
         except Exception as e:
             self.logger.error(
                 _("Exception while connecting to '{uri}': {ex}\n").format(
