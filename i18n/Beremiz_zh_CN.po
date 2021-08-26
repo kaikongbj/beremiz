@@ -903,7 +903,7 @@ msgid "Cannot Clean Build directory.Please Manual remove Directoy src ."
 msgstr "未能清除构建目录.请手动删除src文件夹."
 
 #: ../ProjectController.py:1494
-msgid "Cannot Clean Lib directory.Please Manual remove Directoy .pio ."
+msgid "Cannot Clean Lib directory.Please Manual remove Directoy .platformio ."
 msgstr "未能清除库文件夹.请手动删除.pio文件夹."
 
 #: ../ConfigTreeNode.py:555

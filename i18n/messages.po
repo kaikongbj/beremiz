@@ -891,8 +891,8 @@ msgid "Cannot Clean Build directory.Please Manual remove Directoy src ."
 msgstr "Cannot Clean Build directory.Please Manual remove Directoy src ."
 
 #: ../ProjectController.py:1494
-msgid "Cannot Clean Lib directory.Please Manual remove Directoy .pio ."
-msgstr "Cannot Clean Lib directory.Please Manual remove Directoy .pio ."
+msgid "Cannot Clean Lib directory.Please Manual remove Directoy .platformio ."
+msgstr "Cannot Clean Lib directory.Please Manual remove Directoy .platformio ."
 
 #: ../ConfigTreeNode.py:555
 #, python-brace-format

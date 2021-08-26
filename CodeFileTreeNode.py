@@ -28,6 +28,7 @@ import re
 import traceback
 from copy import deepcopy
 
+from loguru import logger
 from lxml import etree
 
 from .ConfigTreeNode import XSDSchemaErrorMessage

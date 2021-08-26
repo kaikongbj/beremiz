@@ -841,8 +841,8 @@ class PLCObject(object):
 
 if __name__ == '__main__':
     faulthandler.enable()
-    plc = CreatePLCObjectSingleton('D:/kvpac/beremiz/tests/first_steps/.pio/build/plcapp', [], None, None, {})
-    b = open('//tests/first_steps/.pio/build/plcapp/program.dll', 'rb').read()
+    plc = CreatePLCObjectSingleton('D:/kvpac/beremiz/tests/first_steps/.platformio/build/plcapp', [], None, None, {})
+    b = open('//tests/first_steps/.platformio/build/plcapp/program.dll', 'rb').read()
     # plc.NewPLC('progg', b, [])
     # plc.StartPLC()
     autostart = True

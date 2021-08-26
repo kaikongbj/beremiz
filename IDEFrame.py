@@ -30,8 +30,8 @@ import sys
 
 import wx.aui
 import wx.grid
+from wxasync import AsyncBind
 
-from wxasync.src.wxasync import AsyncBind
 from .PLCControler import *
 from .controls.CustomTree import CustomTree
 from .controls.DebugVariablePanel.DebugVariablePanel import DebugVariablePanel
@@ -1537,7 +1537,7 @@ class IDEFrame(wx.MDIParentFrame):
         os.chdir(PrjPath)
         if exists('platformio.ini'):
             logging.info('pio_update: run')
-            cmd = 'pio.exe'
+            cmd = 'platformio.exe'
             app_path = self.Controler.GetIECLibPath()
             self.app_path = os.path.abspath(os.path.join(app_path, '../../..', ))
             application_path = os.path.dirname(sys.executable)
@@ -1549,7 +1549,7 @@ class IDEFrame(wx.MDIParentFrame):
                 pio_paths, lambda p: os.path.isfile(os.path.join(p, cmd)))
             # if hasattr(sys, "frozen"):
             #     cmdd = "%s/Python36/python.exe %s/%s run --disable-auto-clean" % (
-            #         mt.replace('\\', '/'), pio.replace('\\', '/'), cmd)
+            #         mt.replace('\\', '/'), platformio.replace('\\', '/'), cmd)
             # else:
             cmdd = "%s/%s update" % (pio.replace('\\', '/'), cmd)
             cmdd = cmdd.replace('/', '\\')

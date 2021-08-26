@@ -32,8 +32,7 @@ from os.path import dirname, basename
 import wx
 from loguru import logger
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
-
-from wxasync.src.wxasync import WxAsyncApp, StartCoroutine
+from wxasync import WxAsyncApp, StartCoroutine
 
 _=wx.GetTranslation
 if __package__ is None:
@@ -238,7 +237,7 @@ class BeremizIDELauncher(object):
 
     def Start(self):
         self.PreStart()
-        self.InstallExceptionHandler()
+        # self.InstallExceptionHandler()
         self.MainLoop()
 
 

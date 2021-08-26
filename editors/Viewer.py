@@ -31,8 +31,8 @@ from threading import Lock
 from time import time as gettime
 
 from future.builtins import round
+from wxasync import StartCoroutine
 
-from wxasync.src.wxasync import StartCoroutine
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
 from ..dialogs.ActionBlockDialog import ActionBlockDialog

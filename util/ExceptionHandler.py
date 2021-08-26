@@ -33,6 +33,7 @@ import time
 import traceback
 
 import wx
+from loguru import logger
 
 Max_Traceback_List_Size = 20
 
@@ -174,6 +175,7 @@ def AddExceptHook(app_version='[No version]'):
             except (KeyboardInterrupt, SystemExit):
                 raise
             except Exception:
+                logger.error(traceback.format_exc())
                 sys.excepthook(*sys.exc_info())
 
         self.run = run_with_except_hook

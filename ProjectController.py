@@ -43,8 +43,8 @@ from weakref import WeakKeyDictionary
 
 import wx
 from loguru import logger
+from wxasync import StartCoroutine
 
-from wxasync.src.wxasync import StartCoroutine
 from . import connectors
 from . import features
 from . import targets
@@ -319,7 +319,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 TypeStack.append(Lib.GetTypes())
                 self.Libraries.append(Lib)
 
-    async def SetAppFrame(self, frame, logger):
+    def SetAppFrame(self, frame, logger):
         self.AppFrame = frame
         self.logger = logger
         if self.DispatchDebugValuesTimer is not None:
@@ -330,11 +330,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
             if self._connector is not None:
                 frame.LogViewer.SetLogSource(self._connector)
-                await self.PullPLCStatusProc()
+                asyncio.run(self.PullPLCStatusProc())
             # Timer to dispatch debug values to consumers
             self.DispatchDebugValuesTimer = wx.Timer(self.AppFrame, -1)
             self.AppFrame.Bind(wx.EVT_TIMER, self.DispatchDebugValuesProc, self.DispatchDebugValuesTimer)
-            await self.RefreshConfNodesBlockLists()
+            asyncio.run(self.RefreshConfNodesBlockLists())
 
     def ResetAppFrame(self, logger):
         if self.AppFrame is not None:
@@ -1468,17 +1468,17 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 style=wx.YES_DEFAULT | wx.CENTRE)
             dialog.ShowModal()
         try:
-            if os.path.isdir(os.path.join(self.ProjectPath, ".pio")):
+            if os.path.isdir(os.path.join(self.ProjectPath, ".platformio")):
                 self.logger.info(_("Cleaning the Lib directory\n"))
-                # shutil.rmtree(os.path.join(self.ProjectPath, ".pio"))
-                cmd = "rd /s /q %s" % os.path.join(self.ProjectPath, ".pio")
+                # shutil.rmtree(os.path.join(self.ProjectPath, ".platformio"))
+                cmd = "rd /s /q %s" % os.path.join(self.ProjectPath, ".platformio")
                 os.system(cmd)
             else:
                 self.logger.error(_("Lib directory already clean\n"))
         except Exception as e:
             dialog = wx.MessageDialog(
                 self.AppFrame,
-                _("Cannot Clean Lib directory.Please Manual remove Directoy .pio ."),
+                _("Cannot Clean Lib directory.Please Manual remove Directoy .platformio ."),
                 style=wx.YES_DEFAULT | wx.CENTRE)
             dialog.ShowModal()
         # kill the builder
@@ -1960,7 +1960,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # don't accept re-connetion if already connected
         rte_latest = None
         self.logger.flush()
-        mdns = 'PAC'
+        mdns = 'pac'
         if self._connector is not None:
             self.logger.error(_("Already connected. Please disconnect\n"))
             return
@@ -1975,13 +1975,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
             board = self.GetChildByName('board_0')
             if board:
-                node = board.GetBoardFile()
-                model = node['class']
-                mdns = node.get('MDNS') or 'PAC'
-                if not model:
+                node = board.board_class
+                mdns = node.get('MDNS') or 'pac'
+                if not node.model:
                     self.logger.error(_("PLC Board Unknown"))
-                self.rts = model.prog_boot
-                self.dtr = model.prog_reset
+                self.rts = node.prog_boot
+                self.dtr = node.prog_reset
                 rte_latest = board.get_latest_rte_version()
         except Exception as ex:
             logger.debug(traceback.format_exc())
@@ -2343,18 +2342,16 @@ class ProjectController(ConfigTreeNode, PLCControler):
         serial = []
         board = self.GetChildByName('board_0')
         if board:
-            node = board.GetBoardFile()
-            model = node['class']
-            serial = model.serial_list
+            node = board.board_class
+            serial = node.serial_list
         return serial
 
     def getCanList(self):
         canlist = []
         board = self.GetChildByName('board_0')
         if board:
-            node = board.GetBoardFile()
-            model = node['class']
-            canlist = model.can_list
+            node = board.board_class
+            canlist = node.can_list
         return canlist
 
 
