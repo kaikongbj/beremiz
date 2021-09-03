@@ -129,7 +129,7 @@ def GetTCPServerMemAreaPrinted(self, child, nodeid):
 
 modbus_serial_baudrate_list = [
     "110", "300", "600", "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"]
-modbus_serial_databits_list = ["8", "9"]
+modbus_serial_databits_list = ["8", "7"]
 modbus_serial_stopbits_list = ["1", "2"]
 modbus_serial_parity_dict = {"none": 0, "odd": 1, "even": 2}
 
@@ -225,11 +225,11 @@ def GetClientRequestPrinted(self, child, nodeid):
         child:
         nodeid:
     """
-    client_request_buffer = 'static u16 plcv_buffer%(locreqstr)s[%(count)s],com_buffer%(locreqstr)s[%(count)s];'
+    client_request_buffer = 'static u16 plcv_buffer%(locreqstr)s[%(count)s];\n static u16 com_buffer%(locreqstr)s[%(count)s];'
     req_init_template = '''/*request %(locreqstr)s*/
 {"%(locreqstr)s", %(nodeid)s, %(slaveid)s,{naf_rtu, {.rtu = {NULL, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}}, %(iotype)s, %(func_nr)s, %(address)s , %(count)s,
 DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* timeout */,
-(u16 *)plcv_buffer%(locreqstr)s, (u16 *)com_buffer%(locreqstr)s,NULL,1,%(coms_period)s}'''
+(u16 *)plcv_buffer%(locreqstr)s, (u16 *)com_buffer%(locreqstr)s,NULL,1,%(coms_period)s,%(delay_send)s}'''
 
     timeout = int(GetCTVal(child, 8))
 
@@ -248,7 +248,8 @@ DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* time
         "func_nr": modbus_function_dict[GetCTVal(child, 0)][0],
         "iotype": modbus_function_dict[GetCTVal(child, 0)][1],
         "maxcount": modbus_function_dict[GetCTVal(child, 0)][2],
-        "coms_period": GetCTVal(child, 9)
+        "coms_period": GetCTVal(child, 9),
+        "delay_send": GetCTVal(child, 10)
     }
 
     if int(request_dict["slaveid"]) not in range(256):

@@ -22,15 +22,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-import asyncio
 import socket
 
 import wx
 import wx.lib.mixins.listctrl as listmix
-from loguru import logger
 from serial.tools import list_ports
-from zeroconf import Zeroconf, get_all_addresses, ServiceInfo, IPVersion, ServiceStateChange
-from zeroconf.asyncio import AsyncZeroconf, AsyncServiceBrowser, AsyncServiceInfo
+from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses, ServiceInfo
 
 _ = wx.GetTranslation
 service_type = '_Beremiz._tcp.local.'
@@ -146,7 +143,7 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         wx.Panel.__init__(self, parent)
 
         self.parent = parent
-        self.services = service_type
+        self.service_type = service_type
 
         self._init_list_ctrl()
         listmix.ColumnSorterMixin.__init__(self, 4)
@@ -157,11 +154,9 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.nextItemId = 0
 
         self.URI = None
-        self.aiozc = AsyncZeroconf(ip_version=IPVersion.All)
+        self.Browser = None
+        self.ZeroConfInstance = None
 
-        self.aiobrowser = AsyncServiceBrowser(
-            self.aiozc.zeroconf, self.services, handlers=[self.add_service]
-        )
         self.RefreshList()
         self.LatestSelection = None
 
@@ -180,13 +175,13 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
             # we assign every list item a unique id (that won't change when items
             # are added or removed)
             self.ServicesList.SetItemData(new_item, self.nextItemId)
-
     # def __del__(self):
     #     self.close()
 
     def close(self):
         self.IfacesMonitorTimer.Stop()
-        asyncio.run(self.async_close())
+        # self.Browser.cancel()
+        # self.ZeroConfInstance.close()
 
     def IfacesMonitor(self, event):
         """
@@ -207,14 +202,12 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
 
     def RefreshList(self):
         self.ServicesList.DeleteAllItems()
-        zeroconf = self.aiozc.zeroconf
-        infos = []
-        for name in zeroconf.cache.names():
-            if not name.endswith(self.services):
-                continue
-            infos.append(AsyncServiceInfo(self.services, name))
-        tasks = [info.async_request(self.aiozc.zeroconf, 3000) for info in infos]
-        asyncio.ensure_future(asyncio.gather(*tasks))
+        if self.Browser is not None:
+            self.Browser.cancel()
+        if self.ZeroConfInstance is not None:
+            self.ZeroConfInstance.close()
+        self.ZeroConfInstance = Zeroconf()
+        self.Browser = ServiceBrowser(self.ZeroConfInstance, self.service_type, self)
 
     def OnRefreshButton(self, event):
         """
@@ -313,35 +306,29 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
                 self.ServicesList.DeleteItem(idx)
                 break
 
-    def add_service(self, zeroconf: Zeroconf, service_type: str, name: str, state_change: ServiceStateChange):
+    def add_service(self, zeroconf, _type, name):
         """
         Args:
             zeroconf:
             _type:
             name:
         """
-        logger.debug(f"Service {name} of type {service_type} state changed: {state_change}")
-        if state_change is not ServiceStateChange.Added:
-            return
-        asyncio.ensure_future(self._addService(zeroconf, service_type, name))
+        wx.CallAfter(self._addService, _type, name)
 
-    async def _addService(self, zeroconf: Zeroconf, service_type: str, name: str):
+    def _addService(self, _type, name):
         """called when a service with the desired type is discovered.
 
         Args:
             _type:
             name:
         """
-        info = AsyncServiceInfo(service_type, name)
-        await info.async_request(zeroconf, 3000)
+        info = self.ZeroConfInstance.get_service_info(_type, name)
         if info is None:
             return
         svcname = name.split(".")[0]
         typename = info.properties.get(b"protocol", None)
         if isinstance(typename, bytes):
             typename = typename.decode()
-        if len(info.addresses) < 1:
-            return
         ip = str(socket.inet_ntoa(info.addresses[0]))
         port = info.port
 
@@ -387,9 +374,3 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         info = self.ZeroConfInstance.get_service_info(_type, name)
         if info is None:
             return
-
-    async def async_close(self) -> None:
-        assert self.aiozc is not None
-        assert self.aiobrowser is not None
-        await self.aiobrowser.async_cancel()
-        await self.aiozc.async_close()

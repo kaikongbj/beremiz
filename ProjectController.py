@@ -85,7 +85,6 @@ base_folder = os.path.dirname(__file__)
 MATIEC_ERROR_MODEL = re.compile(
     r".*\.st:(\d+)-(\d+)\.\.(\d+)-(\d+): (?:error)|(?:warning) : (.*)$")
 
-ITEM_CONFNODE = 25
 
 
 def ExtractChildrenTypesFromCatalog(catalog):
@@ -175,7 +174,6 @@ class Iec2CSettings(object):
         try:
             # Invoke compiler.
             # Output files are listed to stdout, errors to stderr
-            output_encoding = locale.getdefaultlocale()[1]
             _status, result, _err_result = ProcessLogger(self.controler.logger, buildcmd,
                                                          no_stdout=True,
                                                          no_stderr=True, output_encoding='utf-8').spin()
@@ -427,12 +425,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION)
             answer = dialog.ShowModal()
             # dialog.Destroy()
-            if answer == wx.ID_YES:
-                if self.SaveProjectAs():
-                    self.AppFrame.RefreshTitle()
-                    await self.AppFrame.RefreshFileMenu()
-                    self.AppFrame.RefreshPageTitles()
-                    return True
+            if answer == wx.ID_YES and self.SaveProjectAs():
+                self.AppFrame.RefreshTitle()
+                await self.AppFrame.RefreshFileMenu()
+                self.AppFrame.RefreshPageTitles()
+                return True
         return False
 
     def _getProjectFilesPath(self, project_path=None):
@@ -465,7 +462,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         """
         Create a new project in an empty folder
         @param ProjectPath: path of the folder where project have to be created
-        @param PLCParams: properties of the PLCOpen program created
         """
         # Verify that chosen folder is empty
         if not os.path.isdir(ProjectPath) or len(os.listdir(ProjectPath)) > 0:
@@ -616,13 +612,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
         answer = dirdialog.ShowModal()
         newprojectpath = dirdialog.GetPath()
         # dirdialog.Destroy()
-        if answer == wx.ID_OK:
-            if os.path.isdir(newprojectpath):
-                if self.CheckNewProjectPath(self.ProjectPath, newprojectpath):
-                    self.ProjectPath, old_project_path = newprojectpath, self.ProjectPath
-                    self.SaveProject(old_project_path)
-                    self._setBuildPath(self.BuildPath)
-                return True
+        if answer == wx.ID_OK and os.path.isdir(newprojectpath):
+            if self.CheckNewProjectPath(self.ProjectPath, newprojectpath):
+                self.ProjectPath, old_project_path = newprojectpath, self.ProjectPath
+                self.SaveProject(old_project_path)
+                self._setBuildPath(self.BuildPath)
+            return True
         return False
 
     def GetLibrariesTypes(self):
@@ -872,8 +867,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return False
 
         # Now extract C files of stdout
-        C_files = [fname for fname in result.splitlines() if fname[
-                                                             -2:] == ".c" or fname[-2:] == ".c"]
+        C_files = [fname for fname in result.splitlines() if fname[-2:] == ".c"]
         # remove those that are not to be compiled because included by others
         # C_files.remove("POUS.c")
         if not C_files:
@@ -1137,6 +1131,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             """
             Method called by user to (re)build SoftPLC and confnode tree
             """
+
             if self.AppFrame is not None:
                 self.AppFrame.ClearErrors()
                 self._CloseView(self._IECCodeView)
@@ -1153,6 +1148,16 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 os.mkdir(buildpath)
             if self.AppFrame is not None:
                 self.logger.flush()
+                ## @检查环境设置
+            node_target = self.GetTarget().getcontent()
+            if node_target is not None:
+                target = node_target.getLocalTag()
+            board = self.GetChildByName('board_0')
+            if board:
+                node = board.board_class
+                if (node_target is None) or (target not in node.envs):
+                    self.logger.error(_("Please select target type in [ %s ]") % ",".join(node.envs))
+                    return False
             self.logger.info(_("Start build in %s\n") % buildpath)
 
             # Generate SoftPLC IEC code
@@ -1194,7 +1199,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         self.logger.info(_("Successfully built.\n"))
         # Update GUI status about need for transfer
-        target = self.GetTarget().getcontent().getLocalTag()
         if self._connector:
             await self.CompareLocalAndRemotePLC()
         self._builder = None
@@ -1395,41 +1399,40 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         elif name is not None and name.find("::") != -1:
             filepath, editor_name = name.split("::")
-            if filepath not in self._FileEditors:
-                if os.path.isfile(filepath):
-                    file_extension = os.path.splitext(filepath)[1]
+            if filepath not in self._FileEditors and os.path.isfile(filepath):
+                file_extension = os.path.splitext(filepath)[1]
 
-                    editors = dict([(edit_name, edit_class)
-                                    for extension, edit_name, edit_class in features.file_editors
-                                    if extension == file_extension])
+                editors = dict([(edit_name, edit_class)
+                                for extension, edit_name, edit_class in features.file_editors
+                                if extension == file_extension])
 
-                    if editor_name == "":
-                        if len(editors) == 1:
-                            editor_name = list(editors.keys()[0])
-                        elif len(editors) > 0:
-                            names = list(editors.keys())
-                            dialog = wx.SingleChoiceDialog(
-                                self.AppFrame,
-                                _("Select an editor:"),
-                                _("Editor selection"),
-                                names,
-                                wx.DEFAULT_DIALOG_STYLE | wx.OK | wx.CANCEL)
-                            if dialog.ShowModal() == wx.ID_OK:
-                                editor_name = names[dialog.GetSelection()]
-                            # dialog.Destroy()
+                if editor_name == "":
+                    if len(editors) == 1:
+                        editor_name = list(editors.keys()[0])
+                    elif len(editors) > 0:
+                        names = list(editors.keys())
+                        dialog = wx.SingleChoiceDialog(
+                            self.AppFrame,
+                            _("Select an editor:"),
+                            _("Editor selection"),
+                            names,
+                            wx.DEFAULT_DIALOG_STYLE | wx.OK | wx.CANCEL)
+                        if dialog.ShowModal() == wx.ID_OK:
+                            editor_name = names[dialog.GetSelection()]
+                        # dialog.Destroy()
 
-                    if editor_name != "":
-                        name = "::".join([filepath, editor_name])
+                if editor_name != "":
+                    name = "::".join([filepath, editor_name])
 
-                        editor = editors[editor_name]()
-                        win = wx.MDIChildFrame(self.AppFrame, -1, name)
-                        self._FileEditors[filepath] = editor(win, self, name, self.AppFrame)
-                        self._FileEditors[filepath].SetIcon(GetBitmap("FILE"))
-                        if isinstance(self._FileEditors[filepath], DebugViewer):
-                            self._FileEditors[filepath].SetDataProducer(self)
-                        win.Bind(wx.EVT_CLOSE, self._FileEditors[filepath].onClose)
-                        win.Maximize()
-                        win.Show(True)
+                    editor = editors[editor_name]()
+                    win = wx.MDIChildFrame(self.AppFrame, -1, name)
+                    self._FileEditors[filepath] = editor(win, self, name, self.AppFrame)
+                    self._FileEditors[filepath].SetIcon(GetBitmap("FILE"))
+                    if isinstance(self._FileEditors[filepath], DebugViewer):
+                        self._FileEditors[filepath].SetDataProducer(self)
+                    win.Bind(wx.EVT_CLOSE, self._FileEditors[filepath].onClose)
+                    win.Maximize()
+                    win.Show(True)
 
             if filepath in self._FileEditors:
                 editor = self._FileEditors[filepath]
@@ -1501,9 +1504,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
         wx.CallAfter(self._UpdateButtons)
 
     async def UpdatePLCLog(self, log_count):
-        if log_count:
-            if self.AppFrame is not None:
-                await self.AppFrame.LogViewer.SetLogCounters(log_count)
+        if log_count and self.AppFrame is not None:
+            await self.AppFrame.LogViewer.SetLogCounters(log_count)
 
     DefaultMethods = {
         "_Run": False,
@@ -1593,27 +1595,26 @@ class ProjectController(ConfigTreeNode, PLCControler):
             debug_status, Traces = await self._connector.GetTraceVariables(self.DebugToken)
             # print [dict.keys() for IECPath, (dict, log, status, fvalue) in
             # self.IECdebug_datas.items()]
-            if debug_status == PlcStatus.Started:
-                if len(Traces) > 0:
-                    for debug_tick, debug_buff in Traces:
-                        debug_vars = UnpackDebugBuffer(debug_buff, self.TracedIECTypes)
-                        if debug_vars is not None and len(debug_vars) == len(self.TracedIECPath):
-                            for IECPath, values_buffer, value in zip(
-                                    self.TracedIECPath,
-                                    self.DebugValuesBuffers,
-                                    debug_vars):
-                                IECdebug_data = self.IECdebug_datas.get(
-                                    IECPath, None)
-                                if IECdebug_data is not None and value is not None:
-                                    forced = (IECdebug_data[2] == "Forced") \
-                                             and (value is not None) and \
-                                             (IECdebug_data[3] is not None)
+            if debug_status == PlcStatus.Started and len(Traces) > 0:
+                for debug_tick, debug_buff in Traces:
+                    debug_vars = UnpackDebugBuffer(debug_buff, self.TracedIECTypes)
+                    if debug_vars is not None and len(debug_vars) == len(self.TracedIECPath):
+                        for IECPath, values_buffer, value in zip(
+                                self.TracedIECPath,
+                                self.DebugValuesBuffers,
+                                debug_vars):
+                            IECdebug_data = self.IECdebug_datas.get(
+                                IECPath, None)
+                            if IECdebug_data is not None and value is not None:
+                                forced = (IECdebug_data[2] == "Forced") \
+                                         and (value is not None) and \
+                                         (IECdebug_data[3] is not None)
 
-                                    if not IECdebug_data[4] and len(values_buffer) > 0:
-                                        values_buffer[-1] = (value, forced)
-                                    else:
-                                        values_buffer.append((value, forced))
-                            self.DebugTicks.append(debug_tick)
+                                if not IECdebug_data[4] and len(values_buffer) > 0:
+                                    values_buffer[-1] = (value, forced)
+                                else:
+                                    values_buffer.append((value, forced))
+                        self.DebugTicks.append(debug_tick)
 
         buffers, self.DebugValuesBuffers = (self.DebugValuesBuffers,
                                             [list() for dummy in range(len(self.TracedIECPath))])
@@ -1976,7 +1977,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             board = self.GetChildByName('board_0')
             if board:
                 node = board.board_class
-                mdns = node.get('MDNS') or 'pac'
                 if not node.model:
                     self.logger.error(_("PLC Board Unknown"))
                 self.rts = node.prog_boot
@@ -1994,7 +1994,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         try:
             # Launch Service Discovery dialog
             dialog = UriEditor(self.AppFrame, self, uri=self.uri,
-                               service_type='_' + mdns + '._udp.local.')
+                               service_type='_pac._udp.local.')
             answer = dialog.ShowModal()
             self.uri = str(dialog.GetURI())
             dialog.close()
@@ -2108,9 +2108,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.AppFrame,
                 _("Cannot transfer while PLC is running. Stop it now?"),
                 style=wx.YES_NO | wx.CENTRE)
-            if dialog.ShowModal() == wx.ID_YES:
-                if not await self._coStop():
-                    return
+            if dialog.ShowModal() == wx.ID_YES and not await self._coStop():
+                return
         builder = self.GetBuilder()
         if builder is None:
             self.logger.error(_("Fatal : cannot get builder.\n"))

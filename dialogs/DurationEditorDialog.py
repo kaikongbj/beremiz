@@ -28,6 +28,7 @@ import re
 
 import wx
 
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                                  Helpers
 # -------------------------------------------------------------------------------
@@ -39,7 +40,9 @@ MINUTE = 60 * SECOND
 HOUR = 60 * MINUTE
 DAY = 24 * HOUR
 
-IEC_TIME_MODEL = re.compile(r"(?:T|TIME)#(-)?(?:(%(float)s)D_?)?(?:(%(float)s)H_?)?(?:(%(float)s)M(?!S)_?)?(?:(%(float)s)S_?)?(?:(%(float)s)MS)?$" % {"float": r"[0-9]+(?:\.[0-9]+)?"})
+IEC_TIME_MODEL = re.compile(
+    r"(?:T|TIME)#(-)?(?:(%(float)s)D_?)?(?:(%(float)s)H_?)?(?:(%(float)s)M(?!S)_?)?(?:(%(float)s)S_?)?(?:(%(float)s)MS)?$" % {
+        "float": r"[0-9]+(?:\.[0-9]+)?"})
 
 
 # -------------------------------------------------------------------------------
@@ -149,14 +152,13 @@ class DurationEditorDialog(wx.Dialog):
         for control, factor in [(self.Days, DAY), (self.Hours, HOUR),
                                 (self.Minutes, MINUTE), (self.Seconds, SECOND),
                                 (self.Milliseconds, MILLISECONDS), (self.Microseconds, MICROSECONDS)]:
-
             milliseconds += float(control.GetValue() or '0') * factor
 
         not_null = False
         duration = "T#"
-        for value, format in [((int(milliseconds) // DAY),             "%dd"),
-                              ((int(milliseconds) % DAY) // HOUR,      "%dh"),
-                              ((int(milliseconds) % HOUR) // MINUTE,   "%dm"),
+        for value, format in [((int(milliseconds) // DAY), "%dd"),
+                              ((int(milliseconds) % DAY) // HOUR, "%dh"),
+                              ((int(milliseconds) % HOUR) // MINUTE, "%dm"),
                               ((int(milliseconds) % MINUTE) // SECOND, "%ds")]:
 
             if value > 0 or not_null:
@@ -180,7 +182,7 @@ class DurationEditorDialog(wx.Dialog):
                 float(control.GetValue())
             except ValueError:
                 errors.append(name)
-        if len(errors) > 0 or float(control.GetValue()) <= 0.0:
+        if len(errors) > 0:
             if len(errors) == 1:
                 message = _("Field %s hasn't a valid value!") % errors[0]
             else:

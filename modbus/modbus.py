@@ -25,9 +25,13 @@
 
 import os
 
+import wx
 from loguru import logger
 
-from .mb_utils import *
+from .mb_utils import modbus_serial_baudrate_list, modbus_serial_databits_list, modbus_serial_stopbits_list, \
+    modbus_serial_parity_dict, modbus_function_dict, GetCTVals, GetTCPServerNodePrinted, GetTCPServerMemAreaPrinted, \
+    GetRTUSlaveNodePrinted, GetCTVal, GetTCPClientNodePrinted, GetTcpClientRequestPrinted, GetRTUClientNodePrinted, \
+    GetClientRequestPrinted
 from ..ConfigTreeNode import ConfigTreeNode
 from ..plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY, LOCATION_VAR_OUTPUT, LOCATION_VAR_INPUT
 
@@ -237,6 +241,7 @@ class _RequestPlug(object):
                 </xsd:restriction>
             </xsd:simpleType>
           </xsd:attribute>
+
       <xsd:attribute name="endian"   type="xsd:string" use="optional" default="default-1234"/>
 
         </xsd:complexType>
@@ -372,6 +377,14 @@ class _RequestPlugRtu(_RequestPlug):
             </xsd:restriction>
         </xsd:simpleType>
       </xsd:attribute>
+            <xsd:attribute name="Delay_Send" use="optional" default="10">
+            <xsd:simpleType>
+                <xsd:restriction base="xsd:integer">
+                    <xsd:minInclusive value="1"/>
+                    <xsd:maxInclusive value="10000"/>
+                </xsd:restriction>
+            </xsd:simpleType>
+          </xsd:attribute>
   <xsd:attribute name="endian"   type="xsd:string" use="optional" default="default-1234"/>
 
     </xsd:complexType>
@@ -1263,7 +1276,7 @@ class RootClass(object):
                         return [], "", False, []
                     client_request_list.append(new_req)
                     client_request_buffer.append(buf)
-                    endian = GetCTVal(subchild, 10)
+                    endian = GetCTVal(subchild, 11)
                     start_address = int(GetCTVal(subchild, 7))
                     params = {
                         1: {'type': 'uint8_t', 'name': 'client_requests[%d].slave_id' % client_requestid},

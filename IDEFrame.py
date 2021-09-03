@@ -25,14 +25,18 @@
 import base64
 import locale
 import logging
+import os
 import pickle
 import sys
+import traceback
+from os.path import exists
 
 import wx.aui
 import wx.grid
+from loguru import logger
 from wxasync import AsyncBind
 
-from .PLCControler import *
+from .PLCControler import PLCControler
 from .controls.CustomTree import CustomTree
 from .controls.DebugVariablePanel.DebugVariablePanel import DebugVariablePanel
 from .controls.LibraryPanel import LibraryPanel
@@ -52,12 +56,21 @@ from .editors.SFCViewer import SFC_Viewer
 from .editors.TextViewer import TextViewer
 from .editors.Viewer import Viewer, ZOOM_FACTORS
 # Define PLCOpenEditor controls id
-from .graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT
-from .plcopen.types_enums import *
+from .graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT, FREEDRAWING_MODE, DRIVENDRAWING_MODE, \
+    MODE_STEP, MODE_INITIALSTEP, MODE_CONTACT, MODE_COIL, MODE_POWERRAIL, MODE_CONNECTION, MODE_BLOCK, MODE_VARIABLE, \
+    MODE_COMMENT, MODE_MOTION, MODE_SELECTION, MiterPen, MODE_ACTION, MODE_TRANSITION, MODE_DIVERGENCE, MODE_JUMP
+from .plcopen.definitions import LANGUAGES
+from .plcopen.structures import TestIdentifier, IEC_KEYWORDS, ST_KEYWORDS, IL_KEYWORDS
+from .plcopen.types_enums import ITEM_CONFIGURATION, ITEM_RESOURCE, ITEM_POU, ITEM_TRANSITION, ITEM_ACTION, \
+    ITEM_DATATYPE, GetElementType, ITEMS_VARIABLE, ComputeDataTypeName, ITEM_PROJECT, ITEM_PROPERTIES, ITEM_RESOURCES, \
+    ITEM_CONFIGURATIONS, ITEM_FUNCTION, ITEM_PROGRAM, ITEM_VAR_LOCAL, ITEM_VAR_GLOBAL, ITEM_VAR_EXTERNAL, ITEM_VAR_TEMP, \
+    ITEM_VAR_INPUT, ITEM_VAR_OUTPUT, ITEM_VAR_INOUT, ITEM_TRANSITIONS, ITEM_ACTIONS, ITEM_FUNCTIONBLOCK, ITEM_DATATYPES, \
+    ComputeConfigurationName, ComputePouActionName, ComputeConfigurationResourceName, ComputePouName, UNEDITABLE_NAMES, \
+    ComputePouTransitionName, ITEMS_UNEDITABLE
 from .util.BitmapLibrary import GetBitmap
 from .util.ProcessLogger import ProcessLogger
 
-_=wx.GetTranslation
+_ = wx.GetTranslation
 if sys.platform == 'win32':
     USETAB = None
 else:
@@ -370,6 +383,7 @@ class IDEFrame(wx.MDIParentFrame):
         parent.Append(menu=self.HelpMenu, title=_(u'&Help'))
 
     def _init_coll_FileMenu_Items(self, parent):
+        ##
         pass
 
     def _init_coll_AddMenu_Items(self, parent, add_config=True):
@@ -492,6 +506,7 @@ class IDEFrame(wx.MDIParentFrame):
             self.Bind(wx.EVT_MENU, self.OnClearErrorsMenu, id=wx.ID_CLEAR)
 
     def _init_coll_HelpMenu_Items(self, parent):
+        ##
         pass
 
     def _init_utils(self):
@@ -849,19 +864,18 @@ class IDEFrame(wx.MDIParentFrame):
     def SaveTabLayout(self, notebook):
         tabs = []
         for child in notebook.GetChildren():
-            if isinstance(child, wx.aui.AuiTabCtrl):
-                if child.GetPageCount() > 0:
-                    pos = child.GetPosition()
-                    tab = {"pos": (pos.x, pos.y), "pages": []}
-                    tab_size = child.GetSize()
-                    for page_idx in range(child.GetPageCount()):
-                        page = child.GetWindowFromIdx(page_idx)
-                        if "size" not in tab:
-                            tab["size"] = (tab_size[0], tab_size[1] + page.GetSize()[1])
-                        tab_infos = self.GetTabInfos(page)
-                        if tab_infos is not None:
-                            tab["pages"].append((tab_infos, page_idx == child.GetActivePage()))
-                    tabs.append(tab)
+            if isinstance(child, wx.aui.AuiTabCtrl) and child.GetPageCount() > 0:
+                pos = child.GetPosition()
+                tab = {"pos": (pos.x, pos.y), "pages": []}
+                tab_size = child.GetSize()
+                for page_idx in range(child.GetPageCount()):
+                    page = child.GetWindowFromIdx(page_idx)
+                    if "size" not in tab:
+                        tab["size"] = (tab_size[0], tab_size[1] + page.GetSize()[1])
+                    tab_infos = self.GetTabInfos(page)
+                    if tab_infos is not None:
+                        tab["pages"].append((tab_infos, page_idx == child.GetActivePage()))
+                tabs.append(tab)
 
         def pos(item):
             return item['pos']
@@ -1109,7 +1123,6 @@ class IDEFrame(wx.MDIParentFrame):
                 if idx.Children[0] == window:
                     idx.Close()
         self.RefreshTabCtrlEvent()
-        return
 
     def DeleteAllPages(self):
         """Function that fix difference in deleting all tabs between
@@ -1120,7 +1133,7 @@ class IDEFrame(wx.MDIParentFrame):
                 self.TabsOpened.DeletePage(0)
         else:
             for dummy in self.ChildWindow():
-                if not isinstance(dummy.Children[0], ):
+                if not isinstance(dummy.Children[0], Viewer):
                     dummy.Close()
         self.RefreshTabCtrlEvent()
 
@@ -1134,8 +1147,6 @@ class IDEFrame(wx.MDIParentFrame):
         """
         if USETAB:
             return self.TabsOpened.SetPageBitmap(idx, bitmap)
-        else:
-            pass
 
     # -------------------------------------------------------------------------------
     #                         Dialog Message Functions
@@ -1439,7 +1450,7 @@ class IDEFrame(wx.MDIParentFrame):
         else:
             for idx in self.ChildWindow():
                 window = idx.Children[0]
-                if not isinstance(window, ) and window.HasNoModel():
+                if not isinstance(window, Viewer) and window.HasNoModel():
                     idx.Close()
         if refresh:
             self.RefreshEditor()
@@ -1516,9 +1527,9 @@ class IDEFrame(wx.MDIParentFrame):
                     self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, PROJECTTREE,
                                   POUINSTANCEVARIABLESPANEL, LIBRARYTREE)
         elif isinstance(window, (Viewer, TextViewer)):
-            event = wx.KeyEvent(wx.EVT_CHAR._getEvtType())
-            event.m_keyCode = wx.WXK_DELETE
-            window.ProcessEvent(event)
+            ievent = wx.KeyEvent(wx.EVT_CHAR._getEvtType())
+            ievent.m_keyCode = wx.WXK_DELETE
+            window.ProcessEvent(ievent)
 
     def findObject(self, paths, test):
         path = None
@@ -2313,9 +2324,8 @@ class IDEFrame(wx.MDIParentFrame):
                     self.AddPage(new_window, "")
                     openedidx = self.IsOpened(tagname)
                     old_selected = self.TabsOpened.GetSelection()
-                    if old_selected != openedidx:
-                        if old_selected >= 0:
-                            self.TabsOpened.GetPage(old_selected).ResetBuffer()
+                    if old_selected != openedidx and old_selected >= 0:
+                        self.TabsOpened.GetPage(old_selected).ResetBuffer()
                     for i in range(self.TabsOpened.GetPageCount()):
                         window = self.TabsOpened.GetPage(i)
                         if window == new_window:
@@ -2642,10 +2652,10 @@ class IDEFrame(wx.MDIParentFrame):
             if toolbar_item is None:
                 MenuToolBar.AddSeparator()
             else:
-                id, bitmap, help, callback = toolbar_item
-                MenuToolBar.AddTool(toolId=id, label='tppl', shortHelp=help, bitmap=GetBitmap(bitmap))
+                iid, bitmap, ihelp, callback = toolbar_item
+                MenuToolBar.AddTool(toolId=iid, label='tppl', shortHelp=ihelp, bitmap=GetBitmap(bitmap))
                 if callback is not None:
-                    self.Bind(wx.EVT_TOOL, callback, id=id)
+                    self.Bind(wx.EVT_TOOL, callback, id=iid)
         MenuToolBar.Realize()
         self.AUIManager.GetPane("MenuToolBar").BestSize(MenuToolBar.GetBestSize())
 
