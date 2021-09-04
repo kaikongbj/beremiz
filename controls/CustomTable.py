@@ -28,6 +28,7 @@ import wx.grid
 
 from ..plcopen.VariableInfoCollector import _VariableInfos
 
+_ = wx.GetTranslation
 if wx.Platform == '__WXMSW__':
     ROW_HEIGHT = 20
 else:
@@ -56,8 +57,6 @@ class CustomTable(wx.grid.GridTableBase):
         self._rows = self.GetNumberRows()
         self._cols = self.GetNumberCols()
 
-    def __del__(self):
-        pass
     def GetNumberCols(self):
         return len(self.colnames)
 
@@ -169,7 +168,7 @@ class CustomTable(wx.grid.GridTableBase):
         msg = wx.grid.GridTableMessage(self, wx.grid.GRIDTABLE_REQUEST_VIEW_GET_VALUES)
         grid.ProcessTableMessage(msg)
 
-    def _updateColAttrs(self, grid, row=None):
+    def _updateColAttrs(self, grid, rows=None):
         """wx.grid.Grid -> update the column attributes to add the appropriate
         renderer given the column name.
 
@@ -179,7 +178,7 @@ class CustomTable(wx.grid.GridTableBase):
             grid:
             row:
         """
-        for row in range(self.GetNumberRows()):
+        for row in rows or range(self.GetNumberRows()):
             row_highlights = self.Highlights.get(row, {})
             for col in range(self.GetNumberCols()):
                 colname = self.GetColLabelValue(col, False)
@@ -366,4 +365,3 @@ class CustomTable(wx.grid.GridTableBase):
             return i
 
         self.data = sorted(self.data, key=lambda x: ss(x), reverse=True)
-

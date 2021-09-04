@@ -31,6 +31,7 @@ from functools import reduce
 from xml.dom import minidom
 from xml.sax.saxutils import unescape
 
+from loguru import logger
 from lxml import etree
 
 
@@ -1103,7 +1104,7 @@ class ClassFactory(object):
             raise ValueError("\"%s\" class already defined. Choose another name!" % typename)
 
     def ParseSchema(self):
-        pass
+        logger.error('ParseSchema')
 
     def AddEquivalentClass(self, name, base):
         """
@@ -2063,7 +2064,7 @@ class DefaultElementClass(etree.ElementBase):
     StructurePattern = re.compile("$")
 
     def _init_(self):
-        pass
+        logger.error('_init_')
 
     def getLocalTag(self):
         return etree.QName(self.tag).localname
