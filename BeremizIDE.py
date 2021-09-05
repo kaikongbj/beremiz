@@ -1012,7 +1012,7 @@ class Beremiz(IDEFrame):
 
     def OnAboutMenu(self, event):
         info = Beremiz_version.GetAboutDialogInfo()
-        info.Name = self.Title
+        info.Name = self.title
         ShowAboutDialog(self, info)
 
     def OnProjectTreeItemBeginEdit(self, event):

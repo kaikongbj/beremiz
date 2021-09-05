@@ -676,7 +676,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             children.append(child.GetVariableLocationTree())
         return children
 
-    def CTNPath(self, CTNName=None):
+    def CTNPath(self, CTNName: object = None, project_path=None) -> object:
         return self.ProjectPath
 
     def ConfNodeXmlFilePath(self, CTNName=None):

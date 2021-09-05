@@ -115,8 +115,8 @@ class NumberCellEditor(wx.grid.GridCellEditor):
         self.scmin = 0
         self.scmax = 100
 
-    def __del__(self):
-        self.CellControl = None
+    # def __del__(self):
+    #     self.CellControl = None
 
     def Create(self, parent, id, evt_handler):
         """

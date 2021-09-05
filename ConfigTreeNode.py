@@ -397,6 +397,9 @@ class ConfigTreeNode(object):
         location = self.GetCurrentLocation()
         return [loc for loc in self.CTNParent.GetLocations() if loc["LOC"][0:len(location)] == location]
 
+    def GetContextualMenuItems(self):
+        return None
+
     def GetVariableLocationTree(self):
         '''
         This function is meant to be overridden by confnodes.
@@ -486,9 +489,6 @@ class ConfigTreeNode(object):
         # Finally set IEC Channel
         self.BaseParams.setIEC_Channel(res)
         return res
-
-    def GetContextualMenuItems(self):
-        return None
 
     def GetView(self, onlyopened=False):
         if self._View is None and not onlyopened and self.EditorType is not None:
