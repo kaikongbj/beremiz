@@ -229,7 +229,7 @@ def GetClientRequestPrinted(self, child, nodeid):
     req_init_template = '''/*request %(locreqstr)s*/
 {"%(locreqstr)s", %(nodeid)s, %(slaveid)s,{naf_rtu, {.rtu = {NULL, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}}, %(iotype)s, %(func_nr)s, %(address)s , %(count)s,
 DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* timeout */,
-(u16 *)plcv_buffer%(locreqstr)s, (u16 *)com_buffer%(locreqstr)s,NULL,1,%(coms_period)s,%(delay_send)s}'''
+(u16 *)plcv_buffer%(locreqstr)s, (u16 *)com_buffer%(locreqstr)s,NULL,1,%(coms_period)s,%(delay_send)s,%(CRC_REVERSE)s}'''
 
     timeout = int(GetCTVal(child, 8))
 
@@ -249,7 +249,8 @@ DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* time
         "iotype": modbus_function_dict[GetCTVal(child, 0)][1],
         "maxcount": modbus_function_dict[GetCTVal(child, 0)][2],
         "coms_period": GetCTVal(child, 9),
-        "delay_send": GetCTVal(child, 10)
+        "delay_send": GetCTVal(child, 10),
+        "CRC_REVERSE": GetCTVal(child, 12)
     }
 
     if int(request_dict["slaveid"]) not in range(256):

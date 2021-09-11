@@ -386,7 +386,7 @@ class _RequestPlugRtu(_RequestPlug):
             </xsd:simpleType>
           </xsd:attribute>
   <xsd:attribute name="endian"   type="xsd:string" use="optional" default="default-1234"/>
-
+    <xsd:attribute name="CRC_REVERSE" type="xsd:boolean"/>
     </xsd:complexType>
   </xsd:element>
 </xsd:schema>
