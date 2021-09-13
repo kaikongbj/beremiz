@@ -250,7 +250,7 @@ DEF_REQ_SEND_RETRIES, 0 /* error_code */, 0 /* prev_code */, %(timeout)d /* time
         "maxcount": modbus_function_dict[GetCTVal(child, 0)][2],
         "coms_period": GetCTVal(child, 9),
         "delay_send": GetCTVal(child, 10),
-        "CRC_REVERSE": GetCTVal(child, 12)
+        "CRC_REVERSE": 1 if GetCTVal(child, 12) else 0
     }
 
     if int(request_dict["slaveid"]) not in range(256):
