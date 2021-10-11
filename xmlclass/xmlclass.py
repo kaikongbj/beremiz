@@ -2183,7 +2183,7 @@ class XMLClassParser(etree.XMLParser):
             *args:
             **kwargs:
         """
-        etree.XMLParser.__init__(self, *args, **kwargs)
+        etree.XMLParser.__init__(self, *args, **kwargs, remove_comments=True)
 
     def initMembers(self, namespaces, default_namespace_format, base_class, xsd_schema):
         """

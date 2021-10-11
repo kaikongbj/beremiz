@@ -259,7 +259,7 @@ class DebugViewer(object):
             iec_path:
         """
         if self.DataProducer is not None:
-            self.DataProducer.ReleaseDebugIECVariable(iec_path)
+            asyncio.run(self.DataProducer.ReleaseDebugIECVariable(iec_path))
 
     def NewDataAvailable(self, ticks):
         """Called by DataProducer for each tick captured @param tick: PLC tick

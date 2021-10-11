@@ -87,6 +87,7 @@ def GenerateFloatXMLText(extra_values=None, decimal=None):
         if name is not None:
             text += "</%s>\n" % name
         return text
+
     return generateXMLTextMethod
 
 
@@ -152,6 +153,7 @@ def ReduceAnnotation(factory, attributes, elements):
             else:
                 annotation["documentation"] += text
     return annotation
+
 
 # Simple type elements
 
@@ -346,7 +348,8 @@ def CreateSimpleType(factory, attributes, typeinfos):
                 elif "minExclusive" in facets and value <= facets["minExclusive"][0]:
                     raise ValueError("\"minExclusive\" must be lesser than \"maxExclusive\"!")
             elif facettype == "whiteSpace":
-                if basevalue == "collapse" and value in ["preserve", "replace"] or basevalue == "replace" and value == "preserve":
+                if basevalue == "collapse" and value in ["preserve",
+                                                         "replace"] or basevalue == "replace" and value == "preserve":
                     raise ValueError("\"whiteSpace\" is incompatible with \"whiteSpace\" defined in base type!")
             elif facettype == "totalDigits":
                 if "fractionDigits" in facets and value <= facets["fractionDigits"][0]:
@@ -436,9 +439,9 @@ def CreateSimpleType(factory, attributes, typeinfos):
                     if facetname == "enumeration":
                         return facetvalue[0]
                     elif facetname == "length":
-                        return " "*facetvalue
+                        return " " * facetvalue
                     elif facetname == "minLength":
-                        return " "*facetvalue
+                        return " " * facetvalue
                     elif facetname == "minInclusive" and facetvalue > 0:
                         return facetvalue
                     elif facetname == "minExclusive" and facetvalue >= 0:
@@ -544,6 +547,7 @@ def CreateSimpleType(factory, attributes, typeinfos):
                 return {True: "true", False: "false"}[value]
             else:
                 return str(value)
+
         GenerateSimpleType = GenerateSimpleTypeXMLText(GenerateSimpleTypeFunction)
 
         facets = GenerateDictFacets(["pattern", "enumeration"])
@@ -570,6 +574,7 @@ def ReduceSimpleType(factory, attributes, elements):
     simpleType["doc"] = annotations
 
     return simpleType
+
 
 # Complex type
 
@@ -735,7 +740,8 @@ def ReduceComplexType(factory, attributes, elements):
                 for element in group["elements"]:
                     if element["type"] == CHOICE:
                         choice_number += 1
-                if (group["minOccurs"] == 0 or group["maxOccurs"] != 1) and len(group["elements"]) > 1 or choice_number > 1:
+                if (group["minOccurs"] == 0 or group["maxOccurs"] != 1) and len(
+                        group["elements"]) > 1 or choice_number > 1:
                     content = {"type": CHOICE, "name": "content", "choices": [group], "minOccurs": 1, "maxOccurs": 1}
                     complexType["elements"].append(content)
                 else:
@@ -895,7 +901,8 @@ def ReduceElement(factory, attributes, elements):
             raise ValueError("\"%s\" base type isn't defined or circular referenced!" % attributes["ref"])
 
     elif "name" in attributes:
-        element = {"type": ELEMENT, "elmt_type": attributes.get("type", None), "constraints": constraints, "doc": annotations}
+        element = {"type": ELEMENT, "elmt_type": attributes.get("type", None), "constraints": constraints,
+                   "doc": annotations}
         if len(types) > 0:
             if element["elmt_type"] is None:
                 element["elmt_type"] = types[0]
@@ -1034,6 +1041,7 @@ def ReduceGroup(factory, attributes, elements):
         group.update(attributes)
         return group
 
+
 # Constraint elements
 
 
@@ -1144,7 +1152,8 @@ def ReduceInclude(factory, attributes, elements):
     if factory.TargetNamespace == include_factory.TargetNamespace:
         factory.Namespaces[factory.TargetNamespace].update(include_factory.Namespaces[include_factory.TargetNamespace])
     else:
-        factory.Namespaces[include_factory.TargetNamespace] = include_factory.Namespaces[include_factory.TargetNamespace]
+        factory.Namespaces[include_factory.TargetNamespace] = include_factory.Namespaces[
+            include_factory.TargetNamespace]
     factory.ComputedClasses.update(include_factory.ComputedClasses)
     factory.ComputedClassesLookUp.update(include_factory.ComputedClassesLookUp)
     factory.EquivalentClassesParent.update(include_factory.EquivalentClassesParent)
@@ -1572,7 +1581,8 @@ XSD_NAMESPACE = {
             "default": GenerateElement(
                 "complexType",
                 ["abstract", "block", "final", "id", "mixed", "name"],
-                re.compile("((?:annotation )?(?:simpleContent |complexContent |(?:(?:group |all |choice |sequence )?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?))))"))
+                re.compile(
+                    "((?:annotation )?(?:simpleContent |complexContent |(?:(?:group |all |choice |sequence )?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?))))"))
         },
         "reduce": ReduceComplexType
     },
@@ -1619,11 +1629,13 @@ XSD_NAMESPACE = {
         "extract": {
             "default": GenerateElement(
                 "element",
-                ["abstract", "block", "default", "final", "fixed", "form", "id", "maxOccurs", "minOccurs", "name", "nillable", "ref", "substitutionGroup", "type"],
+                ["abstract", "block", "default", "final", "fixed", "form", "id", "maxOccurs", "minOccurs", "name",
+                 "nillable", "ref", "substitutionGroup", "type"],
                 re.compile("((?:annotation )?(?:simpleType |complexType )?(?:unique |key |keyref )*)")),
             "schema": GenerateElement(
                 "element",
-                ["abstract", "block", "default", "final", "fixed", "form", "id", "name", "nillable", "substitutionGroup", "type"],
+                ["abstract", "block", "default", "final", "fixed", "form", "id", "name", "nillable",
+                 "substitutionGroup", "type"],
                 re.compile("((?:annotation )?(?:simpleType |complexType )?(?:unique |key |keyref )*)"))
         },
         "reduce": ReduceElement
@@ -1661,7 +1673,8 @@ XSD_NAMESPACE = {
             "complexContent": GenerateElement(
                 "extension",
                 ["base", "id"],
-                re.compile("((?:annotation )?(?:group |all |choice |sequence )?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?))"))
+                re.compile(
+                    "((?:annotation )?(?:group |all |choice |sequence )?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?))"))
         },
         "reduce": ReduceExtension
     },
@@ -1978,15 +1991,18 @@ XSD_NAMESPACE = {
             "default": GenerateElement(
                 "restriction",
                 ["base", "id"],
-                re.compile("((?:annotation )?(?:(?:simpleType )?(?:(?:minExclusive |minInclusive |maxExclusive |maxInclusive |totalDigits |fractionDigits |length |minLength |maxLength |enumeration |whiteSpace |pattern )*)))")),
+                re.compile(
+                    "((?:annotation )?(?:(?:simpleType )?(?:(?:minExclusive |minInclusive |maxExclusive |maxInclusive |totalDigits |fractionDigits |length |minLength |maxLength |enumeration |whiteSpace |pattern )*)))")),
             "simpleContent": GenerateElement(
                 "restriction",
                 ["base", "id"],
-                re.compile("((?:annotation )?(?:(?:simpleType )?(?:(?:minExclusive |minInclusive |maxExclusive |maxInclusive |totalDigits |fractionDigits |length |minLength |maxLength |enumeration |whiteSpace |pattern )*)?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?)))")),
+                re.compile(
+                    "((?:annotation )?(?:(?:simpleType )?(?:(?:minExclusive |minInclusive |maxExclusive |maxInclusive |totalDigits |fractionDigits |length |minLength |maxLength |enumeration |whiteSpace |pattern )*)?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?)))")),
             "complexContent": GenerateElement(
                 "restriction",
                 ["base", "id"],
-                re.compile("((?:annotation )?(?:(?:simpleType )?(?:group |all |choice |sequence )?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?)))")),
+                re.compile(
+                    "((?:annotation )?(?:(?:simpleType )?(?:group |all |choice |sequence )?(?:(?:attribute |attributeGroup )*(?:anyAttribute )?)))")),
         },
         "reduce": ReduceRestriction
     },
@@ -2017,7 +2033,8 @@ XSD_NAMESPACE = {
                  "targetNamespace",
                  "version",
                  "lang"],
-                re.compile("((?:include |import |redefine |annotation )*(?:(?:(?:simpleType |complexType |group |attributeGroup )|element |attribute |annotation )(?:annotation )*)*)"))
+                re.compile(
+                    "((?:include |import |redefine |annotation )*(?:(?:(?:simpleType |complexType |group |attributeGroup )|element |attribute |annotation )(?:annotation )*)*)"))
         }
     },
 
@@ -2478,7 +2495,7 @@ XSD_NAMESPACE = {
         "facets": STRING_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
-        "check": lambda x: isinstance(x, (int, ))
+        "check": lambda x: isinstance(x, (int,))
     },
 
     "hexBinary": {
@@ -2486,9 +2503,9 @@ XSD_NAMESPACE = {
         "basename": "hexBinary",
         "extract": GetHexInteger,
         "facets": STRING_FACETS,
-        "generate": GenerateSimpleTypeXMLText(lambda x: ("%."+str(int(round(len("%X" % x)/2.)*2))+"X") % x),
-        "initial": lambda: 0,
-        "check": lambda x: isinstance(x, (int, ))
+        "generate": GenerateSimpleTypeXMLText(lambda x: x),  # ("%."+str(int(round(len("%X" % x)/2.)*2))+"X") % x),
+        "initial": lambda: '00',
+        "check": lambda x: isinstance(x, (int,))
     },
 
     "integer": {
@@ -2544,7 +2561,7 @@ XSD_NAMESPACE = {
     "long": {
         "type": SIMPLETYPE,
         "basename": "long",
-        "extract": GenerateIntegerExtraction(minInclusive=-2**63, maxExclusive=2**63),
+        "extract": GenerateIntegerExtraction(minInclusive=-2 ** 63, maxExclusive=2 ** 63),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
@@ -2554,7 +2571,7 @@ XSD_NAMESPACE = {
     "unsignedLong": {
         "type": SIMPLETYPE,
         "basename": "unsignedLong",
-        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2**64),
+        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2 ** 64),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
@@ -2564,7 +2581,7 @@ XSD_NAMESPACE = {
     "int": {
         "type": SIMPLETYPE,
         "basename": "int",
-        "extract": GenerateIntegerExtraction(minInclusive=-2**31, maxExclusive=2**31),
+        "extract": GenerateIntegerExtraction(minInclusive=-2 ** 31, maxExclusive=2 ** 31),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
@@ -2574,7 +2591,7 @@ XSD_NAMESPACE = {
     "unsignedInt": {
         "type": SIMPLETYPE,
         "basename": "unsignedInt",
-        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2**32),
+        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2 ** 32),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
@@ -2584,7 +2601,7 @@ XSD_NAMESPACE = {
     "short": {
         "type": SIMPLETYPE,
         "basename": "short",
-        "extract": GenerateIntegerExtraction(minInclusive=-2**15, maxExclusive=2**15),
+        "extract": GenerateIntegerExtraction(minInclusive=-2 ** 15, maxExclusive=2 ** 15),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
@@ -2594,7 +2611,7 @@ XSD_NAMESPACE = {
     "unsignedShort": {
         "type": SIMPLETYPE,
         "basename": "unsignedShort",
-        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2**16),
+        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2 ** 16),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
@@ -2604,7 +2621,7 @@ XSD_NAMESPACE = {
     "byte": {
         "type": SIMPLETYPE,
         "basename": "byte",
-        "extract": GenerateIntegerExtraction(minInclusive=-2**7, maxExclusive=2**7),
+        "extract": GenerateIntegerExtraction(minInclusive=-2 ** 7, maxExclusive=2 ** 7),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,
@@ -2614,7 +2631,7 @@ XSD_NAMESPACE = {
     "unsignedByte": {
         "type": SIMPLETYPE,
         "basename": "unsignedByte",
-        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2**8),
+        "extract": GenerateIntegerExtraction(minInclusive=0, maxExclusive=2 ** 8),
         "facets": DECIMAL_FACETS,
         "generate": GenerateSimpleTypeXMLText(str),
         "initial": lambda: 0,

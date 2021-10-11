@@ -673,7 +673,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         '''
         children = []
         for child in self.IECSortedChildren():
-            children.append(child.GetVariableLocationTree())
+            try:
+                children.append(child.GetVariableLocationTree())
+            except Exception:
+                logger.error(traceback.format_exc())
         return children
 
     def CTNPath(self, CTNName: object = None, project_path=None) -> object:
@@ -1812,7 +1815,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
 
-    async def nouseReleaseDebugIECVariable(self, IECPath):
+    async def ReleaseDebugIECVariable(self, IECPath):
         if IECPath not in self.IECdebug_datas:
             return
 
@@ -1832,7 +1835,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
 
-        self.AppendDebugUpdate()
+        StartCoroutine(self.coRegisterForceVarToConnector, self.AppFrame)
 
     def CallWeakcallables(self, IECPath, function_name, *cargs):
         data_tuple = self.IECdebug_datas.get(IECPath, None)
@@ -1856,7 +1859,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return self._connector.RemoteExec(script, **kwargs)
 
     def DispatchDebugValuesProc(self, event):
-        StartCoroutine(self._coDispatchDebugValuesProc, self.AppFrame)
+        if self.AppFrame:
+            StartCoroutine(self._coDispatchDebugValuesProc, self.AppFrame)
         event.Skip()
 
     async def _coDispatchDebugValuesProc(self):
@@ -1942,6 +1946,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
             StartCoroutine(self.PullPLCStatusProc, self.AppFrame)
 
     async def CloseConnector(self, update_status=True):
+        if self._connector is not None:
+            await self._connector.close_async()
+            self.logger.info(_("debugger already disconnected."))
         self._connector = None
         if self.AppFrame and update_status:
             StartCoroutine(self.UpdateMethodsFromPLCStatus, self.AppFrame)

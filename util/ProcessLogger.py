@@ -23,7 +23,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 import ctypes
 import locale
 import os
@@ -33,8 +32,13 @@ import sys
 import time
 from threading import Timer, Lock, Thread, Semaphore
 
+import wx
+
+_ = wx.GetTranslation
 _debug = os.path.exists("BEREMIZ_DEBUG")
 output_encoding = locale.getdefaultlocale()[1]
+
+
 class outputThread(Thread):
     """Thread is used to print the output of a command to the stdout"""
 
@@ -286,7 +290,7 @@ class ProcessLogger(object):
                 return [self.exitcode, "".join([x for x in self.outdata]),
                         "".join([x for x in self.errdata])]
             except:
-                return [self.exitcode, "".join([x  for x in self.outdata]),
+                return [self.exitcode, "".join([x for x in self.outdata]),
                         "".join([x for x in self.errdata])]
         else:
             self.finishsem.acquire()

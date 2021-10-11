@@ -19,7 +19,7 @@ class XSLTransform(object):
         self.xslt = etree.XSLT(
             etree.parse(
                 xsltpath,
-                etree.XMLParser()),
+                etree.XMLParser(remove_comments=True)),
             extensions={("beremiz", name): call for name, call in xsltext})
 
     def transform(self, root, **kwargs):
