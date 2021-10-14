@@ -1974,6 +1974,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
 
         # 获取控制器型号信息
+        arduino_wait = 10
         try:
             builder = self.GetBuilder()
             if builder is None:
@@ -1988,6 +1989,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.logger.error(_("PLC Board Unknown"))
                 self.rts = node.prog_boot
                 self.dtr = node.prog_reset
+                arduino_wait = board.current_rte.boot_delay
                 rte_latest = board.get_latest_rte_version()
         except Exception as ex:
             logger.debug(traceback.format_exc())
@@ -2031,7 +2033,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
             scheme, location = self.uri.split("://")
             if scheme in ['HTTP']:
                 self.ip, port = location.split(':')
-            await self.OpenConnector(connectors.ConnectorFactory(self.uri, self, dtr=self.dtr, rts=self.rts))
+            await self.OpenConnector(
+                connectors.ConnectorFactory(self.uri, self, dtr=self.dtr, rts=self.rts, arduino_wait=arduino_wait))
         except Exception as e:
             self.logger.error(
                 _("Exception while connecting to '{uri}': {ex}\n").format(
