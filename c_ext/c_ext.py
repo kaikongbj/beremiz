@@ -104,7 +104,7 @@ class CFile(CodeFile):
         text += self.CodeFile.globals.getanyText().strip()
         text += "\n"
 
-        text += 'extern "C"{'
+        # text += 'extern "C"{'
         # Adding Beremiz confnode functions
         text += "/* Beremiz confnode functions */\n"
         text += "int __init_%s()\n{\n" % location_str
@@ -122,7 +122,7 @@ class CFile(CodeFile):
         text += "void __publish_%s(void)\n{\n" % location_str
         text += self.CodeFile.publishFunction.getanyText().strip()
         text += "\n}\n\n"
-        text += "\n}\n\n"
+        # text += "\n}\n\n"
 
         Gen_Cfile_path = os.path.join(buildpath, "CFile_%s.c" % location_str)
         cfile = open(Gen_Cfile_path, 'w', encoding='utf-8')
