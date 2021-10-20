@@ -148,7 +148,7 @@ class BeremizIDELauncher(object):
         self.ImportModules()
 
     def InitI18n(self):
-        from .util.misc import InstallLocalRessources
+        from util.misc import InstallLocalRessources
         InstallLocalRessources(self.app_dir)
 
     def globals(self):
@@ -186,7 +186,7 @@ class BeremizIDELauncher(object):
             self.splash.SetText(text=self.updateinfo)
 
     def ImportModules(self):
-        from . import BeremizIDE
+        import BeremizIDE
         self.BeremizIDE = BeremizIDE
 
     def InstallExceptionHandler(self):

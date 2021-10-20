@@ -2102,9 +2102,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         StartCoroutine(self._coDisconnect, self.AppFrame)
 
     async def _coDisconnect(self):
+        await self.CloseConnector()
         if self._connector:
             await self._connector.close_async()
-        await self.CloseConnector()
 
     def _Transfer(self):
         self.logger.info("Transfer PLC...\n")
