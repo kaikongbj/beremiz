@@ -158,6 +158,8 @@ class EditorPanel(wx.SplitterWindow):
         return False
 
     def CheckSaveBeforeClosing(self):
+        if self.VariableEditor:
+            self.VariableEditor.Save()
         return True
 
     def Save(self):

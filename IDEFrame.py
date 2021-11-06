@@ -36,7 +36,7 @@ import wx.grid
 from loguru import logger
 from wxasync import AsyncBind
 
-from .PLCControler import PLCControler
+from .PLCControler import PLCControler, reversed_word
 from .controls.CustomTree import CustomTree
 from .controls.DebugVariablePanel.DebugVariablePanel import DebugVariablePanel
 from .controls.LibraryPanel import LibraryPanel
@@ -2056,6 +2056,9 @@ class IDEFrame(wx.MDIParentFrame):
         message = None
         abort = False
         new_name = event.GetLabel()
+        if new_name.upper() in reversed_word:
+            message = _('"%s" is reversed word!') % new_name
+            abort = True
         if new_name != "":
             if not TestIdentifier(new_name):
                 message = _("\"%s\" is not a valid identifier!") % new_name
@@ -2078,7 +2081,9 @@ class IDEFrame(wx.MDIParentFrame):
                                                 ComputeDataTypeName(new_name))
                         self.RefreshPageTitles()
                 elif item_infos["type"] == ITEM_POU:
-                    if new_name.upper() in [name.upper() for name in self.Controler.GetProjectPouNames() if
+
+                    if new_name.upper() in [name.upper() for name in
+                                            self.Controler.GetProjectPouNames() if
                                             name != old_name]:
                         message = _("\"%s\" pou already exists!") % new_name
                         abort = True
@@ -2988,21 +2993,24 @@ class IDEFrame(wx.MDIParentFrame):
     def GenerateAddPouFunction(self, pou_type, type_readonly=False):
         def OnAddPouMenu(event):
             ##@function:添加POU
-            dialog = PouDialog(self, pou_type, type_readonly)
-            dialog.SetPouNames(self.Controler.GetProjectPouNames())
-            dialog.SetPouElementNames(self.Controler.GetProjectPouVariableNames())  ## 这个应该没有用,界面上没有显示
-            dialog.SetValues({"pouName": self.Controler.GenerateNewName(None, None, "%s%%d" % pou_type)})
-            pou_created = False
-            if dialog.ShowModal() == wx.ID_OK:
-                values = dialog.GetValues()
-                tagname = self.Controler.ProjectAddPou(values["pouName"], values["pouType"], values["language"])
-                if tagname is not None:
-                    self._Refresh(TITLE, FILEMENU, EDITMENU, PROJECTTREE, LIBRARYTREE)
-                    self.EditProjectElement(ITEM_POU, tagname)
-                    dialog.Destroy()
-                    pou_created = True
-            dialog.Destroy()
-            return pou_created
+            try:
+                dialog = PouDialog(self, pou_type, type_readonly)
+                dialog.SetPouNames(self.Controler.GetProjectPouNames())
+                dialog.SetPouElementNames(self.Controler.GetProjectPouVariableNames())  ## 这个应该没有用,界面上没有显示
+                dialog.SetValues({"pouName": self.Controler.GenerateNewName(None, None, "%s%%d" % pou_type)})
+                pou_created = False
+                if dialog.ShowModal() == wx.ID_OK:
+                    values = dialog.GetValues()
+                    tagname = self.Controler.ProjectAddPou(values["pouName"], values["pouType"], values["language"])
+                    if tagname is not None:
+                        self._Refresh(TITLE, FILEMENU, EDITMENU, PROJECTTREE, LIBRARYTREE)
+                        self.EditProjectElement(ITEM_POU, tagname)
+                        dialog.Destroy()
+                        pou_created = True
+                dialog.Destroy()
+                return pou_created
+            except Exception as ex:
+                self.ShowMessage(str(ex))
 
         return OnAddPouMenu
 
@@ -3271,6 +3279,11 @@ class IDEFrame(wx.MDIParentFrame):
 
     def ClearSearchResults(self):
         self.ClearHighlights(SEARCH_RESULT_HIGHLIGHT)
+
+    def ShowMessage(self, message):
+        message = wx.MessageDialog(self, message, _("Error"), wx.OK | wx.ICON_ERROR)
+        message.ShowModal()
+        message.Destroy()
 
 
 # -------------------------------------------------------------------------------

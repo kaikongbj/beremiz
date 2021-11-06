@@ -28,6 +28,7 @@ import subprocess
 import sys
 
 from APPVersion import appversion
+from Beremiz.util.BitmapLibrary import GetBitmap
 
 
 def GetCommunityHelpMsg():
@@ -123,7 +124,7 @@ def GetAboutDialogInfo():
     #     with open(license_path) as f:
     #         info.License += f.read()
 
-    info.Icon = wx.Icon(os.path.join(path, "images", "about_brz_logo.png"), wx.BITMAP_TYPE_PNG)
+    info.Icon = wx.Icon(GetBitmap("about_brz_logo"))
 
     info.Translators = (
         "Basque",

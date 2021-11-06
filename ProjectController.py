@@ -1889,7 +1889,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.DispatchDebugValuesTimer.Start(int(next_refresh * 1000), oneShot=True)
 
     def KillDebugThread(self):
-        self.logger.info(_("Stopping debugger...\n"))
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Stop()
 
@@ -2363,6 +2362,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
             canlist = node.can_list
         return canlist
 
+    def check_var_name(self, name):
+        pass
 
+    def check_location(self, location):
+        pass
 def get_PLC_CONTROLER():
     return PLC_CONTROLER

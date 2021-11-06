@@ -486,22 +486,22 @@ class Beremiz(IDEFrame):
             answer = dialog.ShowModal()
             # dialog.Destroy()
             if answer == wx.ID_YES:
+                if USETAB:
+                    for idx in range(self.TabsOpened.GetPageCount()):
+                        window = self.TabsOpened.GetPage(idx)
+                        if not window.CheckSaveBeforeClosing():
+                            return False
+                else:
+                    for idx in self.ChildWindow():
+                        window = idx
+                        if window and isinstance(window.Children[0], (
+                                Viewer, TextViewer, ResourceEditor, ConfigurationEditor, DataTypeEditor)) and not \
+                                window.Children[
+                                    0].CheckSaveBeforeClosing():
+                            return False
                 asyncio.get_event_loop().run_until_complete(self.CTR.SaveProject())
             elif answer == wx.ID_CANCEL:
                 return False
-        if USETAB:
-            for idx in range(self.TabsOpened.GetPageCount()):
-                window = self.TabsOpened.GetPage(idx)
-                if not window.CheckSaveBeforeClosing():
-                    return False
-        else:
-            for idx in self.ChildWindow():
-                window = idx
-                if window and isinstance(window.Children[0], (
-                        Viewer, TextViewer, ResourceEditor, ConfigurationEditor, DataTypeEditor)) and not \
-                        window.Children[
-                            0].CheckSaveBeforeClosing():
-                    return False
 
         return True
 

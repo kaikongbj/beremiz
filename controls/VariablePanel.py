@@ -42,7 +42,7 @@ from ..util.TranslationCatalogs import NoTranslate
 # -------------------------------------------------------------------------------
 #                                 Helpers
 # -------------------------------------------------------------------------------
-
+_ = wx.GetTranslation
 
 [
     TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, DISPLAYMENU, PROJECTTREE,
@@ -135,9 +135,8 @@ class VariableTable(CustomTable):
             if colname == "Initial Value":
                 colname = "InitialValue"
             value = getattr(self.data[row], colname, "")
-            if colname == "Type" and isinstance(value, tuple):
-                if value[0] == "array":
-                    return "ARRAY [%s] OF %s" % (",".join(map("..".join, value[2])), value[1])
+            if colname == "Type" and isinstance(value, tuple) and value[0] == "array":
+                return "ARRAY [%s] OF %s" % (",".join(map("..".join, value[2])), value[1])
             if not isinstance(value, str):
                 value = str(value)
             if colname in ["Class", "Option"]:
@@ -403,6 +402,7 @@ class VariableDropTarget(wx.TextDropTarget):
                                 location = "%Q" + location
                             else:
                                 location = "%M" + location
+                        self.ParentWindow.Controler.check_location(location)
                         if element_type == "functionBlock":
                             configs = self.ParentWindow.Controler.GetProjectConfigNames(
                                 self.ParentWindow.Debug)
@@ -638,7 +638,7 @@ class VariablePanel(wx.Panel):
         self.VariablesGrid.SetEditable(not self.Debug)
 
         def _AddVariable(new_row):
-            self.Save()
+            # self.Save()
             row_content = self.DefaultValue.copy()
             if new_row > 0:
                 # doesn't copy values of previous var if it's non-editable (like a FB)
@@ -646,8 +646,8 @@ class VariablePanel(wx.Panel):
                 if self.Values[new_row - 1].Edit:
                     row_content = self.Values[new_row - 1].copy()
                 old_name = self.Values[new_row - 1].Name
-                row_content.Name = self.Controler.GenerateNewName(self.TagName, old_name, old_name + '%d')
-
+                row_content.Name = self.GenerateNewName(self.TagName, old_name, old_name + '%d')
+                check_var_name(row_content.Name)
                 # increment location address
                 if row_content.Location != "" and LOCATION_MODEL_SET.match(row_content.Location):
                     old_location = row_content.Location
@@ -664,8 +664,8 @@ class VariablePanel(wx.Panel):
             else:
                 self.Values.append(row_content)
                 new_row = self.Table.GetNumberRows()
-            self.SaveValues()
-            self.changed = False
+            # self.SaveValues()
+            self.changed = True
             if self.ElementType == "resource":
                 self.ParentWindow.RefreshView(variablepanel=False)
             self.RefreshValues()
@@ -677,11 +677,11 @@ class VariablePanel(wx.Panel):
             if _GetRowEdit(row):
                 self.Values.remove(self.Table.GetRow(row))
                 self.changed = True
-                self.SaveValues()
+                # self.SaveValues()
                 if self.ElementType == "resource":
                     self.ParentWindow.RefreshView(variablepanel=False)
                 self.RefreshValues()
-                self.RefreshView(reload=True)
+                self.RefreshView(reload=False)
 
         setattr(self.VariablesGrid, "_DeleteRow", _DeleteVariable)
 
@@ -747,23 +747,6 @@ class VariablePanel(wx.Panel):
                     (self.ColSettings["size"][col] / stretch_cols_sum) * stretch_cols_width))
             else:
                 self.VariablesGrid.SetColSize(col, self.ColSettings["size"][col])
-
-    def GenerateNewName(self, tagname, name, format, start_idx=0, exclude=None, debug=False):
-        if name is not None:
-            result = re.search(VARIABLE_NAME_SUFFIX_MODEL, name)
-            if result is not None:
-                format = name[:result.start(1)] + '%d'
-                start_idx = int(result.group(1))
-            else:
-                format = name + '%d'
-
-        names = list(map(lambda x: x.Name.upper(), self.Values))
-
-        i = start_idx
-        while name is None or name.upper() in names:
-            name = (format % i)
-            i += 1
-        return name
 
     def Save(self, refersh=True):
         if self.changed:
@@ -996,7 +979,7 @@ class VariablePanel(wx.Panel):
         row, col = event.GetRow(), event.GetCol()
         colname = self.Table.GetColLabelValue(col, False)
         value = self.Table.GetValue(row, col)
-        id = self.Table.GetValue(row, 0)
+        lid = self.Table.GetValue(row, 0)
         message = None
 
         if colname == "Name" and value != "":
@@ -1021,13 +1004,14 @@ class VariablePanel(wx.Panel):
             event.Skip()
 
     def ClearLocation(self, row, col, value):
-        if self.Values[row].Location != '':
-            if self.Table.GetColLabelValue(col, False) == 'Class' and value not in ["Local", "Global"] or \
-                    self.Table.GetColLabelValue(col, False) == 'Type' and not self.Controler.IsLocatableType(value):
-                self.Values[row].Location = ''
-                self.changed = True
-                self.RefreshValues()
-                # self.SaveValues()
+        if self.Values[row].Location != '' and self.Table.GetColLabelValue(col, False) == 'Class' and value not in [
+            "Local", "Global"] or self.Table.GetColLabelValue(col,
+                                                              False) == 'Type' and not self.Controler.IsLocatableType(
+            value):
+            self.Values[row].Location = ''
+            self.changed = True
+            self.RefreshValues()
+            # self.SaveValues()
 
     def BuildStdIECTypesMenu(self, type_menu):
         # build a submenu containing standard IEC types
@@ -1129,7 +1113,7 @@ class VariablePanel(wx.Panel):
         return VariableTypeFunction
 
     def VariableArrayTypeFunction(self, event):
-        from dialogs.ArrayTypeDialog import ArrayTypeDialog
+        from ..dialogs.ArrayTypeDialog import ArrayTypeDialog
         row = self.VariablesGrid.GetGridCursorRow()
         dialog = ArrayTypeDialog(self,
                                  self.Controler.GetDataTypes(self.TagName),
@@ -1239,3 +1223,20 @@ class VariablePanel(wx.Panel):
     def ClearHighlights(self, highlight_type=None):
         self.Table.ClearHighlights(highlight_type)
         # self.Table.ResetView(self.VariablesGrid)
+
+    def GenerateNewName(self, tagname, name, forma, start_idx=0, exclude=None, debug=False):
+        if name is not None:
+            result = re.search(VARIABLE_NAME_SUFFIX_MODEL, name)
+            if result is not None:
+                forma = name[:result.start(1)] + '%d'
+                start_idx = int(result.group(1))
+            else:
+                forma = name + '%d'
+
+        names = list(map(lambda x: x.Name.upper(), self.Values))
+
+        i = start_idx
+        while name is None or name.upper() in names:
+            name = (forma % i)
+            i += 1
+        return name

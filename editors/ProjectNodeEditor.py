@@ -30,6 +30,8 @@ from ..controls.ProjectPropertiesPanel import ProjectPropertiesPanel
 from ..controls.VariablePanel import VariablePanel
 from ..plcopen.types_enums import ComputeConfigurationName
 
+_ = wx.GetTranslation
+
 
 class ProjectNodeEditor(ConfTreeNodeEditor):
     SHOW_BASE_PARAMS = False

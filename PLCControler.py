@@ -27,8 +27,6 @@
 import datetime
 from copy import deepcopy
 
-from loguru import logger
-
 from .PLCGenerator import *
 from .graphics.GraphicCommons import *
 from .plcopen import *
@@ -43,6 +41,7 @@ from .plcopen.types_enums import ITEM_PROJECT, DATA_TYPES, ITEM_DATATYPES, FUNCT
     ITEM_TRANSITIONS, ITEM_CONFIGURATION, \
     VAR_CLASS_INFOS, USER_DEFINED_POUS
 
+_ = wx.GetTranslation
 duration_model = re.compile(
     r"(?:([0-9]{1,2})h)?(?:([0-9]{1,2})m(?!s))?(?:([0-9]{1,2})s)?(?:([0-9]{1,3}(?:\.[0-9]*)?)ms)?")
 VARIABLE_NAME_SUFFIX_MODEL = re.compile(r'(\d+)$')
@@ -51,7 +50,7 @@ ScriptDirectory = os.path.dirname(__file__)
 
 # Length of the buffer
 UNDO_BUFFER_LENGTH = 20
-
+reversed_word = ['AUTO']
 
 class UndoBuffer(object):
     """Undo Buffer for PLCOpenEditor Class implementing a buffer of changes made
@@ -637,6 +636,8 @@ class PLCControler(object):
             pou_type:
             body_type:
         """
+        if pou_name.upper() in reversed_word:
+            raise ValueError(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
             # Add the pou to project
             self.Project.appendpou(pou_name, pou_type, body_type)
@@ -812,6 +813,8 @@ class PLCControler(object):
             transition_name:
             transition_type:
         """
+        if pou_name.upper() in reversed_word:
+            raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
             pou = self.Project.getpou(pou_name)
             if pou is not None:
@@ -842,6 +845,8 @@ class PLCControler(object):
             action_name:
             action_type:
         """
+        if pou_name.upper() in reversed_word:
+            raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
             pou = self.Project.getpou(pou_name)
             if pou is not None:
@@ -902,6 +907,8 @@ class PLCControler(object):
             old_name:
             new_name:
         """
+        if pou_name.upper() in reversed_word:
+            raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
             # Found the pou transition corresponding to old name and change its name to new name
             pou = self.Project.getpou(pou_name)
@@ -920,6 +927,8 @@ class PLCControler(object):
             old_name:
             new_name:
         """
+        if pou_name.upper() in reversed_word:
+            raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
             # Found the pou action corresponding to old name and change its name to new name
             pou = self.Project.getpou(pou_name)
@@ -938,6 +947,8 @@ class PLCControler(object):
             old_name:
             new_name:
         """
+        if pou_name.upper() in reversed_word:
+            raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
             # Found the pou action corresponding to old name and change its name to new name
             pou = self.Project.getpou(pou_name)
