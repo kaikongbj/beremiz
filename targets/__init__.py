@@ -58,8 +58,7 @@ targets = dict([(name, {"xsd": path.join(_base_path, name, "XSD"),
                         "class": _GetLocalTargetClassFactory(name),
                         "code": {fname: path.join(_base_path, name, fname)
                                  for fname in listdir(path.join(_base_path, name))
-                                 if (fname.startswith("plc_%s_main" % name) and
-                                     fname.endswith(".c"))}})
+                                 if (fname.startswith("plc_%s_main" % name))}})
                 for name in listdir(_base_path)
                 if (path.isdir(path.join(_base_path, name)) and
                     not name.startswith("__"))])
@@ -107,7 +106,7 @@ def GetTargetCode(targetname):
 
 
 def GetHeader():
-    filename = os.path.join(os.path.dirname(__file__), "beremiz.h")
+    filename = os.path.join(os.path.dirname(__file__), "beremiz")
     return open(filename).read()
 
 

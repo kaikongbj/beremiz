@@ -86,7 +86,6 @@ MATIEC_ERROR_MODEL = re.compile(
     r".*\.st:(\d+)-(\d+)\.\.(\d+)-(\d+): (?:error)|(?:warning) : (.*)$")
 
 
-
 def ExtractChildrenTypesFromCatalog(catalog):
     children_types = []
     for n, d, _h, c in catalog:
@@ -658,7 +657,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.AppFrame is not None:
             self.AppFrame.RefreshTitle()
             self.AppFrame.RefreshPouInstanceVariablesPanel()
-            await self.AppFrame.RefreshFileMenu()
+            self.AppFrame.RefreshFileMenu()
             self.AppFrame.RefreshEditMenu()
             wx.CallAfter(self.AppFrame.RefreshEditor)
 
@@ -1059,7 +1058,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 }[v["vartype"]] % v +
                 "}"]
             bofs += sz
-        debug_code = targets.GetCode("plc_debug.c") % {
+        debug_code = targets.GetCode("plc_debug") % {
             "buffer_size": bofs,
             "programs_declarations": "\n".join(["extern %(type)s %(C_path)s;" %
                                                 p for p in self._ProgramList]),
@@ -1074,7 +1073,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 }[v["vartype"]] % v
                 for v in self._VariablesList if v["C_path"].find('.') < 0]),
             "variable_decl_array": ",\n".join(variable_decl_array),
-            "var_access_code": targets.GetCode("var_access.c")
+            "var_access_code": targets.GetCode("var_access")
         }
 
         return debug_code
@@ -1092,7 +1091,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # Generate main, based on template
         if not self.BeremizRoot.getDisable_Extensions():
-            plc_main_code = targets.GetCode("plc_main_head.c") % {
+            plc_main_code = targets.GetCode("plc_main_head") % {
                 "calls_prototypes": "\n".join([(
                                                        "int __init_%(s)s();\n" +
                                                        "void __cleanup_%(s)s(void);\n" +
@@ -1113,7 +1112,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     "__cleanup_%s();" % locstrs[i - 1] for i in range(len(locstrs), 0, -1)])
             }
         else:
-            plc_main_code = targets.GetCode("plc_main_head.c") % {
+            plc_main_code = targets.GetCode("plc_main_head") % {
                 "calls_prototypes": "\n",
                 "retrieve_calls": "\n",
                 "publish_calls": "\n",
@@ -1122,7 +1121,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             }
         plc_main_code += targets.GetTargetCode(
             self.GetTarget().getcontent().getLocalTag())
-        plc_main_code += targets.GetCode("plc_main_tail.c")
+        plc_main_code += targets.GetCode("plc_main_tail")
         return plc_main_code
 
     def _Build(self):
@@ -1618,6 +1617,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                                 else:
                                     values_buffer.append((value, forced))
                         self.DebugTicks.append(debug_tick)
+                    else:
+                        logger.error("变量数量不匹配 %d & %d" % (len(debug_vars or []), len(self.TracedIECPath or [])))
 
         buffers, self.DebugValuesBuffers = (self.DebugValuesBuffers,
                                             [list() for dummy in range(len(self.TracedIECPath))])
@@ -2367,5 +2368,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     def check_location(self, location):
         pass
+
+
 def get_PLC_CONTROLER():
     return PLC_CONTROLER

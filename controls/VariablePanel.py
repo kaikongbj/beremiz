@@ -33,6 +33,7 @@ from .CustomTable import CustomTable
 from .LocationCellEditor import LocationCellEditor
 from .SelectionCellEditor import SelectionCellEditor
 from ..PLCControler import VARIABLE_NAME_SUFFIX_MODEL
+from ..check import check_var_name
 from ..graphics.GraphicCommons import ERROR_HIGHLIGHT
 from ..plcopen.VariableInfoCollector import _VariableInfos
 from ..plcopen.structures import LOCATIONDATATYPES, TestIdentifier, IEC_KEYWORDS, DefaultType
