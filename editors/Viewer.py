@@ -1149,19 +1149,19 @@ class Viewer(EditorPanel, DebugViewer):
                 iec_path = "%s.%s" % (self.resourcePath, element.GetName())
             else:
                 iec_path = "%s.%s" % (instance_path, element.GetName())
-        elif isinstance(element, SFC_Step):
-            if element.var.Class == 'External':
-                iec_path = "%s.%s.X" % (self.resourcePath, element.GetName())
-            else:
-                iec_path = "%s.%s.X" % (instance_path, element.GetName())
+        # elif isinstance(element, SFC_Step):
+        #     if element.var.Class == 'External':
+        #         iec_path = "%s.%s.X" % (self.resourcePath, element.GetName())
+        #     else:
+        #         iec_path = "%s.%s.X" % (instance_path, element.GetName())
         elif isinstance(element, SFC_Transition):
             connectors = element.GetConnectors()
             previous_steps = self.GetPreviousSteps(connectors["inputs"])
             next_steps = self.GetNextSteps(connectors["outputs"])
-            if element.var.Class == 'External':
-                iec_path = "%s.%s->%s" % (self.resourcePath, ",".join(previous_steps), ",".join(next_steps))
-            else:
-                iec_path = "%s.%s->%s" % (instance_path, ",".join(previous_steps), ",".join(next_steps))
+            # if element.var.Class == 'External':
+            #     iec_path = "%s.%s->%s" % (self.resourcePath, ",".join(previous_steps), ",".join(next_steps))
+            # else:
+            #     iec_path = "%s.%s->%s" % (instance_path, ",".join(previous_steps), ",".join(next_steps))
         return iec_path
 
     def GetWireModifier(self, wire):

@@ -2086,13 +2086,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return
         MD5 = builder.GetBinaryMD5()
         # Check remote PLC PLC correspondance to that md5
-        if MD5 is not None:
-            rmd5 = await self._connector.MatchMD5(MD5)
-            if rmd5:
-                self.logger.info(
-                    _("Latest build matches with connected PLC.\n"))
-                self.ProgramTransferred()
-                return True
+        rmd5 = await self._connector.MatchMD5(MD5)
+        if rmd5:
+            self.logger.info(
+                _("Latest build matches with connected PLC.\n"))
+            self.ProgramTransferred()
+            return True
         else:
             self.logger.error(_("Latest build does not match with connected PLC.\n"))
             self.EnableMethod("_Transfer", False)
