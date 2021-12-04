@@ -211,15 +211,18 @@ class BeremizIDELauncher(object):
 
     def AppStart(self):
         try:
+            logger.debug("AppStart")
             self.BackgroundInitialization()
+            logger.debug("CreateUI")
             self.CreateUI()
+            logger.debug("CloseSplash")
             self.CloseSplash()
+            logger.debug("ShowUI")
             self.ShowUI()
+            logger.debug("AppStart end")
             if self.test:
                 StartCoroutine(self.frame.test, self.frame)
                 self.app.ExitMainLoop()
-        except (KeyboardInterrupt, SystemExit):
-            raise
         except Exception as ex:
             logger.error(traceback.format_exc())
             if self.handle_exception is not None:
@@ -236,7 +239,9 @@ class BeremizIDELauncher(object):
         loop.run_until_complete(self.app.MainLoop())
 
     def Start(self):
+        logger.debug("start")
         self.PreStart()
+        logger.debug("MainLoop")
         # self.InstallExceptionHandler()
         self.MainLoop()
 
