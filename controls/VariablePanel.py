@@ -782,7 +782,7 @@ class VariablePanel(wx.Panel):
                     Documentation = line['Documentation']
                     Location = line['Location']
                     if Class == 'Global' and not self.ElementType in ["config", "resource"]: continue
-                    self.AddVariable(Name, Class, Type, Option, InitialValue, Documentation)
+                    self.AddVariable(Name, Class, Type, Option, InitialValue, Documentation, Location)
         event.Skip()
 
     def OnExport(self, event):
@@ -1188,11 +1188,15 @@ class VariablePanel(wx.Panel):
         self.Table.ResetView(self.VariablesGrid)
         event.Skip()
 
-    def AddVariable(self, Name, Class, Type, Option=None, InitialValue=None, Documentation=None, ):
+    def AddVariable(self, Name, Class, Type, Option=None, InitialValue=None, Documentation=None, Location=None):
         row_content = self.DefaultValue.copy()
         row_content.Name = Name
         row_content.Class = Class
         row_content.Type = Type
+        row_content.Option = Option
+        row_content.InitialValue = InitialValue
+        row_content.Documentation = Documentation
+        row_content.Location = Location
         self.Values.append(row_content)
         new_row = self.Table.GetNumberRows()
         self.changed = True
