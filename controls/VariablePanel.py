@@ -1188,7 +1188,7 @@ class VariablePanel(wx.Panel):
         self.Table.ResetView(self.VariablesGrid)
         event.Skip()
 
-    def AddVariable(self, Name, Class, Type, Option=None, InitialValue=None, Documentation=None, Location=None):
+    def AddVariable(self, Name, Class, Type, Option="", InitialValue="", Documentation="", Location=""):
         row_content = self.DefaultValue.copy()
         row_content.Name = Name
         row_content.Class = Class
