@@ -1584,7 +1584,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # in UpdateMethodsFromPLCStatus()
         self.previous_plcstate = ""
         self.AppFrame.ProgressStatusBar.Hide()
-        await self.UpdateMethodsFromPLCStatus()
+        # await self.UpdateMethodsFromPLCStatus()
 
     async def PullPLCStatusProc(self):
         while self._connector:
@@ -1665,13 +1665,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     IdxsT = list(zip(*Idxs))
                     self.TracedIECPath = IdxsT[2]
                     self.TracedIECTypes = IdxsT[1]
-                    self.DebugToken = asyncio.run(self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2]))))
+                    self.DebugToken = asyncio.create_task(self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2]))))
                 else:
                     self.TracedIECPath = []
-                    asyncio.run(self._connector.SetTraceVariablesList([]))
+                    asyncio.create_task(self._connector.SetTraceVariablesList([]))
                     self.DebugToken = None
                     # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
-                asyncio.run(self.SnapshotAndResetDebugValuesBuffers())
+                asyncio.create_task(self._coDispatchDebugValuesProc())
                 # self.IECdebug_lock.release()
                 # logger.debug('IECdebug_lock.release')
             self.DebugUpdatePending = False
@@ -1861,7 +1861,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     def DispatchDebugValuesProc(self, event):
         if self.AppFrame:
-            StartCoroutine(self._coDispatchDebugValuesProc, self.AppFrame)
+            asyncio.create_task(self._coDispatchDebugValuesProc())
         event.Skip()
 
     async def _coDispatchDebugValuesProc(self):
@@ -2111,7 +2111,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     async def _coTransfer(self):
         self.KillDebugThread()
-        self.DispatchDebugValuesTimer.Stop()
         if self.IsPLCStarted():
             dialog = wx.MessageDialog(
                 self.AppFrame,
