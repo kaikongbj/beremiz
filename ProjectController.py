@@ -45,6 +45,7 @@ import wx
 from loguru import logger
 from wxasync import StartCoroutine
 
+from mywork.firmware.Firmata import CB_PLC_LOAD, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_START
 from . import connectors
 from . import features
 from . import targets
@@ -70,12 +71,14 @@ PLC_CONTROLER = None
 
 
 def get_host_ip():
+    s = None
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(('8.8.8.8', 80))
         ip = s.getsockname()[0]
     finally:
-        s.close()
+        if s:
+            s.close()
 
     return ip
 
@@ -1546,7 +1549,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         updated = False
         status = PlcStatus.Disconnected
         if self._connector is not None:
-            PLCstatus = await self._connector.GetPLCstatus()
+            PLCstatus = await self._connector.Get_PLC_status()
             ## @interface GetPLCstatus数据格式(str,list(int*4))
             if PLCstatus is not None:
                 status, log_count = PLCstatus
@@ -1912,7 +1915,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         Start PLC
         """
         if self._connector and self.GetIECProgramsAndVariables():
-            await self._connector.StartPLC()
+            await self._connector.cmd(CB_PLC_START)
             self.logger.info(_("Starting PLC\n"))
             await self._connect_debug()
         else:
@@ -1925,7 +1928,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
     async def _coStop(self):
         res = False
         if self._connector is not None:
-            sta = await self._connector.StopPLC()
+            sta = await self._connector.cmd(CB_PLC_STOP)
             if not sta:
                 self.logger.error(_("Couldn't stop PLC !\n"))
             else:
@@ -2155,16 +2158,16 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.logger.error(_('Can not Found "board_0",Please attach one board.'))
                 raise Exception
             Board = boardNode.BoardRoot.getBoard()[0]
-            if getattr(Board, 'getIP', None):
-                IP = Board.getIP()
-                if IP:
-                    ips = IP.split('.')
-                    data = bytes(
-                        [int(ips[0]), int(ips[1]), int(ips[2]), int(ips[3]), 255, 255, 255, 0, int(ips[0]),
-                         int(ips[1]),
-                         int(ips[2]), 1])
-                    await self._connector.SetIP(data)
-                    self.logger.info(_("PLC ip set:%s\n") % (IP))
+            # if getattr(Board, 'getIP', None):
+            #     IP = Board.getIP()
+            #     if IP:
+            #         ips = IP.split('.')
+            #         data = bytes(
+            #             [int(ips[0]), int(ips[1]), int(ips[2]), int(ips[3]), 255, 255, 255, 0, int(ips[0]),
+            #              int(ips[1]),
+            #              int(ips[2]), 1])
+            # await self._connector.SetIP(data)
+            # self.logger.info(_("PLC ip set:%s\n") % (IP))
 
             self.logger.info(_("PLC program transfered start...\n"))
             if boardNode.board.upload_protocol == 'tftp':
@@ -2197,7 +2200,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.AppFrame.CloseObsoleteDebugTabs()
                 self.AppFrame.RefreshPouInstanceVariablesPanel()
                 self.AppFrame.LogViewer.ResetLogCounters()
-                await  self._connector.LoadPLC()
+                await  self._connector.cmd(CB_PLC_LOAD)
                 await asyncio.sleep(2)
                 self.previous_plcstate = None
                 self.logger.info(_("PLC installed successfully.\n"))
@@ -2227,7 +2230,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         answer = dialog.ShowModal()
         dialog.Destroy()
         if answer == wx.ID_YES:
-            await self._connector.RepairPLC()
+            await self._connector.cmd(CB_PLC_REPAIR)
 
     StatusMethods = [
         {

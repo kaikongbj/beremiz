@@ -174,7 +174,7 @@ def PYRO_connector_factory(uri, confnodesroot, **kwargs):
             object is recreated meanwhile,
             so we must not keep ref to it here
             """
-            current_status, _log_count = confnodesroot._connector.GetPyroProxy().GetPLCstatus()
+            current_status, _log_count = confnodesroot._connector.GetPyroProxy().Get_PLC_status()
             if current_status == "Dirty":
                 confnodesroot.logger.info(_("Force runtime reload\n"))
                 confnodesroot._connector.GetPyroProxy().ForceReload()
