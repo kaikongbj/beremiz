@@ -37,7 +37,7 @@ import wx
 from APPVersion import appchannel
 from mywork.qtbase.configini import configini
 
-
+_ = wx.GetTranslation
 class AboutDialog(wx.Dialog):
     """A replacement About Dialog for Windows, as it uses a generic frame that
     well...sucks.

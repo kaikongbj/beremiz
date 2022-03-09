@@ -30,7 +30,7 @@ import wx
 from .BlockPreviewDialog import BlockPreviewDialog
 from ..graphics.SFC_Objects import SFC_Step
 
-
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                         Set SFC Step Parameters Dialog
 # -------------------------------------------------------------------------------

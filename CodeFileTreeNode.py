@@ -28,6 +28,7 @@ import re
 import traceback
 from copy import deepcopy
 
+import wx
 from loguru import logger
 from lxml import etree
 
@@ -37,6 +38,7 @@ from .editors.CodeFileEditor import GetSectionsText
 from .plcopen.plcopen import TestTextElement
 from .xmlclass import GenerateParserFromXSDstring
 
+_ = wx.GetTranslation
 CODEFILE_XSD = """<?xml version="1.0" encoding="utf-8" ?>
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
             xmlns:xhtml="http://www.w3.org/1999/xhtml">

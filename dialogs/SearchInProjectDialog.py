@@ -30,6 +30,7 @@ import wx
 from ..plcopen.plcopen import *
 from ..util.TranslationCatalogs import NoTranslate
 
+_ = wx.GetTranslation
 
 # -------------------------------------------------------------------------------
 #                          Search In Project Dialog

@@ -24,7 +24,7 @@
 
 import wx
 
-
+_ = wx.GetTranslation
 class CommentEditDialog(wx.Dialog):
     """This dialog behaves like wx.TextEntryDialog, but additionaly it allows to
     set custom font and exact size for wx.TextCtrl. That allows to edit comment

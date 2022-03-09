@@ -27,8 +27,12 @@ import os
 import subprocess
 import sys
 
+import wx
+
 from APPVersion import appversion
 from Beremiz.util.BitmapLibrary import GetBitmap
+
+_ = wx.GetTranslation
 
 
 def GetCommunityHelpMsg():

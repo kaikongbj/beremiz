@@ -32,7 +32,7 @@ from ..plcopen.types_enums import LOCATION_VAR_INPUT, LOCATION_VAR_OUTPUT, LOCAT
 from ..util.BitmapLibrary import GetBitmap
 from ..util.TranslationCatalogs import NoTranslate
 
-
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                                   Helpers
 # -------------------------------------------------------------------------------

@@ -28,6 +28,7 @@ import wx
 
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 
+_ = wx.GetTranslation
 
 # -------------------------------------------------------------------------------
 #                                POU Name Dialog

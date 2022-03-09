@@ -31,6 +31,7 @@ from ..graphics.GraphicCommons import SELECTION_DIVERGENCE, \
     SELECTION_CONVERGENCE, SIMULTANEOUS_DIVERGENCE, SIMULTANEOUS_CONVERGENCE
 from ..graphics.SFC_Objects import SFC_Divergence
 
+_ = wx.GetTranslation
 
 # -------------------------------------------------------------------------------
 #                         Create New Divergence Dialog

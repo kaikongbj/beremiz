@@ -38,7 +38,7 @@ from ...util.BitmapLibrary import GetBitmap
 from .DebugVariableItem import DebugVariableItem
 from .DebugVariableTextViewer import DebugVariableTextViewer
 from .DebugVariableGraphicViewer import *
-
+_ = wx.GetTranslation
 MILLISECOND = 1000000  # Number of nanosecond in a millisecond
 SECOND = 1000 * MILLISECOND  # Number of nanosecond in a second
 MINUTE = 60 * SECOND  # Number of nanosecond in a minute

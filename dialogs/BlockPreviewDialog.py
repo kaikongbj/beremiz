@@ -29,7 +29,7 @@ import wx
 from ..graphics.GraphicCommons import FREEDRAWING_MODE
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 
-
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                    Dialog with preview for graphic block
 # -------------------------------------------------------------------------------

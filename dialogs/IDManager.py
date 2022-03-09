@@ -4,7 +4,7 @@ import wx
 
 from ..controls.IDBrowser import IDBrowser
 
-
+_ = wx.GetTranslation
 class IDManager(wx.Dialog):
     def __init__(self, parent, ctr):
         """

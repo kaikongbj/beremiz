@@ -32,7 +32,7 @@ from .BlockPreviewDialog import BlockPreviewDialog
 from ..graphics.FBD_Objects import FBD_Connector
 from ..graphics.GraphicCommons import CONNECTOR, CONTINUATION
 
-
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                       Set Connection Parameters Dialog
 # -------------------------------------------------------------------------------

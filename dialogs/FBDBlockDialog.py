@@ -32,7 +32,7 @@ from .BlockPreviewDialog import BlockPreviewDialog
 from ..controls.LibraryPanel import LibraryPanel
 from ..graphics.FBD_Objects import FBD_Block
 
-
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                                    Helpers
 # -------------------------------------------------------------------------------

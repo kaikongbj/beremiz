@@ -30,6 +30,7 @@ import wx
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 from ..util.TranslationCatalogs import NoTranslate
 
+_ = wx.GetTranslation
 
 # -------------------------------------------------------------------------------
 #                                POU Transition Dialog

@@ -28,6 +28,7 @@ import wx
 
 from ..controls.ProjectPropertiesPanel import ProjectPropertiesPanel
 
+_ = wx.GetTranslation
 
 class ProjectDialog(wx.Dialog):
 

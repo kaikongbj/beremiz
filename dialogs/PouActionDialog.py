@@ -30,7 +30,7 @@ import wx
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 from ..util.TranslationCatalogs import NoTranslate
 
-
+_ = wx.GetTranslation
 def GetActionLanguages():
     _ = NoTranslate
     return [_("IL"), _("ST"), _("LD"), _("FBD")]

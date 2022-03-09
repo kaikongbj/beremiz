@@ -33,8 +33,8 @@ from threading import Thread, Semaphore, currentThread
 from loguru import logger
 
 import runtime
+from Beremiz.runtime import PlcStatus
 from Beremiz_version import app_version
-from runtime import LogMessageAndException, PlcStatus
 from runtime.PyroServer import PyroServer
 from runtime.Stunnel import ensurePSK
 from runtime.xenomai import TryPreloadXenomai
@@ -44,7 +44,7 @@ try:
 except ImportError:
     from subprocess import Popen
 
-
+_ = lambda x: x
 def version():
     logger.debug("Beremiz_service: ", app_version)
 

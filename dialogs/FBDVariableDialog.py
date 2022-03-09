@@ -30,6 +30,7 @@ from .BlockPreviewDialog import BlockPreviewDialog
 from ..graphics.FBD_Objects import FBD_Variable
 from ..graphics.GraphicCommons import INPUT, INOUT, OUTPUT
 
+_ = wx.GetTranslation
 
 # -------------------------------------------------------------------------------
 #                                    Helpers

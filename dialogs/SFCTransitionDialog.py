@@ -29,7 +29,7 @@ import wx
 from .BlockPreviewDialog import BlockPreviewDialog
 from ..graphics.SFC_Objects import SFC_Transition
 
-
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                        Set Transition Parameters Dialog
 # -------------------------------------------------------------------------------

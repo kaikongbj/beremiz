@@ -29,6 +29,7 @@ import wx
 
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
 
+_ = wx.GetTranslation
 
 # -------------------------------------------------------------------------------
 #                          Edit Step Name Dialog

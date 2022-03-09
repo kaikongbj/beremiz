@@ -7,13 +7,15 @@
 # Copyright (C) 2007-2018: Edouard TISSERANT
 #
 # See COPYING file for copyrights details.
+import wx
 
 from .NativeLib import NativeLibrary
 from .c_ext import c_ext
-
 from .canfestival import canfestival
 from .modbus import modbus
 from .py_ext import PythonLibrary, py_ext
+
+_ = wx.GetTranslation
 libraries = [
     ('Native', NativeLibrary, True),
     ('Python', PythonLibrary, False),

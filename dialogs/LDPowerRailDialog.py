@@ -31,7 +31,7 @@ from .BlockPreviewDialog import BlockPreviewDialog
 from ..graphics.GraphicCommons import LEFTRAIL, RIGHTRAIL
 from ..graphics.LD_Objects import LD_PowerRail
 
-
+_ = wx.GetTranslation
 # -------------------------------------------------------------------------------
 #                    Set Ladder Power Rail Parameters Dialog
 # -------------------------------------------------------------------------------

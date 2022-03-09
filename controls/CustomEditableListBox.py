@@ -28,7 +28,7 @@ import wx
 import wx.adv
 import wx.gizmos
 
-
+_ = wx.GetTranslation
 class CustomEditableListBox(wx.adv.EditableListBox):
 
     def __init__(self, *args, **kwargs):

@@ -26,7 +26,7 @@
 
 # from __future__ import absolute_import
 import wx
-
+_ = wx.GetTranslation
 
 class BrowseValuesLibraryDialog(wx.Dialog):
     """Modal dialog that helps in selecting predefined XML attributes sets out

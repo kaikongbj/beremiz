@@ -29,7 +29,7 @@ import wx
 
 from ..plcopen.plcopen import *
 
-
+_ = wx.GetTranslation
 class FindInPouDialog(wx.Dialog):
 
     def _init_icon(self, parent):
