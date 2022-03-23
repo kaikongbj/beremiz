@@ -653,6 +653,7 @@ class LogViewer(DebugViewer, wx.Panel):
 
     def RefreshView(self):
         width, height = self.MessagePanel.GetClientSize()
+        if width == 0 or height == 0: return
         bitmap = wx.Bitmap(width, height)
         dc = wx.BufferedDC(wx.ClientDC(self.MessagePanel), bitmap)
         dc.Clear()
