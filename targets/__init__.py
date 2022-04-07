@@ -47,10 +47,6 @@ t_target = {'Generic': Generic_target, 'Linux': Linux_target, 'Win32': Win32_tar
 
 
 def _GetLocalTargetClassFactory(name):
-    """
-    Args:
-        name:
-    """
     return t_target[name]
 
 
@@ -68,10 +64,6 @@ toolchains = {"gcc": path.join(_base_path, "XSD_toolchain_gcc"),
 
 
 def GetBuilder(targetname):
-    """
-    Args:
-        targetname:
-    """
     return targets[targetname]["class"]
 
 
@@ -96,10 +88,6 @@ def GetTargetChoices():
 
 
 def GetTargetCode(targetname):
-    """
-    Args:
-        targetname:
-    """
     codedesc = targets[targetname]["code"]
     code = "\n".join([open(fpath).read() for _fname, fpath in sorted(codedesc.items())])
     return code
@@ -111,9 +99,5 @@ def GetHeader():
 
 
 def GetCode(name):
-    """
-    Args:
-        name:
-    """
     filename = os.path.join(os.path.dirname(__file__), name)
     return open(filename).read()

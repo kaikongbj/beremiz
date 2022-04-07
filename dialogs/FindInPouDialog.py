@@ -33,18 +33,10 @@ _ = wx.GetTranslation
 class FindInPouDialog(wx.Dialog):
 
     def _init_icon(self, parent):
-        """
-        Args:
-            parent:
-        """
         if parent and parent.icon:
             self.SetIcon(parent.icon)
 
     def __init__(self, parent):
-        """
-        Args:
-            parent:
-        """
         wx.Dialog.__init__(
             self, parent, title=_("Find"),
             style=wx.CAPTION | wx.CLOSE_BOX | wx.CLIP_CHILDREN | wx.RESIZE_BORDER)
@@ -148,26 +140,14 @@ class FindInPouDialog(wx.Dialog):
         self.FindButton.Enable(find_pattern != "")
 
     def OnCloseFrame(self, event):
-        """
-        Args:
-            event:
-        """
         self.Hide()
         event.Veto()
 
     def OnCloseButton(self, event):
-        """
-        Args:
-            event:
-        """
         self.Hide()
         event.Skip()
 
     def OnEscapeKey(self, event):
-        """
-        Args:
-            event:
-        """
         keycode = event.GetKeyCode()
         if keycode == wx.WXK_ESCAPE:
             self.OnCloseButton(event)
@@ -175,26 +155,14 @@ class FindInPouDialog(wx.Dialog):
             event.Skip()
 
     def OnFindPatternChanged(self, event):
-        """
-        Args:
-            event:
-        """
         self.RefreshButtonsState()
         event.Skip()
 
     def SetStatusText(self, msg):
-        """
-        Args:
-            msg:
-        """
         self.StatusLabel.SetLabel(msg)
         self.Layout()
 
     def OnFindButton(self, event):
-        """
-        Args:
-            event:
-        """
         infos = {
             "find_pattern": self.FindPattern.GetValue(),
             "wrap": self.WrapSearch.GetValue(),

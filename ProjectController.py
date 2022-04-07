@@ -86,7 +86,7 @@ def get_host_ip():
 base_folder = os.path.dirname(__file__)
 
 MATIEC_ERROR_MODEL = re.compile(
-    r".*\.st:(\d+)-(\d+)\.\.(\d+)-(\d+): (?:error)|(?:warning) : (.*)$")
+    r".*\.st:(\d+)-(\d+)\.\.(\d+)-(\d+):(error|warning) : (.*)$")
 
 
 def ExtractChildrenTypesFromCatalog(catalog):
@@ -257,6 +257,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
     iec2c_cfg = None
 
     def __init__(self):
+        self.BeremizRoot = None
         global PLC_CONTROLER
         self.AppFrame = None
         self.logger = None
@@ -373,7 +374,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def GetProjectPath(self):
         return self.ProjectPath
 
-    def GetProjectName(self) -> str:
+    def GetProjectName(self, debug=False) -> str:
         if self.ProjectPath:
             return os.path.split(self.ProjectPath)[1]
         return 'Empty'
@@ -545,7 +546,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                  "values": self.RecursiveConfNodeInfos(CTNChild)})
         return values
 
-    def GetProjectInfos(self):
+    def GetProjectInfos(self, debug=False):
         infos = PLCControler.GetProjectInfos(self)
         configurations = infos["values"].pop(-1)
         resources = None
@@ -897,7 +898,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         with open(os.path.join(buildpath, 'r', "POUS.c"), encoding='utf-8') as fc:
             data = fc.read()
         with open(os.path.join(buildpath, "POUS.c"), 'w', encoding='utf-8') as fc:
-            fc.write('#include "POUS.h"\n' + data)
+            fc.write('#include "POUS.h"\n#ifdef USE_MC\n#include"plc_open.h"\n#endif\n' + data)
         self.logger.info(_("Extracting Located Variables...\n"))
         # Keep track of generated located variables for later use by
         # self._Generate_C
@@ -1155,6 +1156,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.logger.flush()
                 ## @检查环境设置
             node_target = self.GetTarget().getcontent()
+            target = None
             if node_target is not None:
                 target = node_target.getLocalTag()
             board = self.GetChildByName('board_0')
@@ -1384,6 +1386,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return self._IECRawCodeView
 
         elif name == "Project Files":
+            win = None
             if self._ProjectFilesView is None:
                 win = wx.MDIChildFrame(self.AppFrame, -1, name)
                 self._ProjectFilesView = FileManagementPanel(win, self, name, self._getProjectFilesPath(), True)
@@ -1395,7 +1398,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                         extensions.append(extension)
                 self._ProjectFilesView.SetEditableFileExtensions(extensions)
 
-            if self._ProjectFilesView is not None:
+            if win and self._ProjectFilesView is not None:
                 self.AppFrame.EditProjectElement(self._ProjectFilesView, name)
                 win.Maximize()
                 win.Show(True)
@@ -1413,7 +1416,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
                 if editor_name == "":
                     if len(editors) == 1:
-                        editor_name = list(editors.keys()[0])
+                        editor_name = list(editors.keys())[0]
                     elif len(editors) > 0:
                         names = list(editors.keys())
                         dialog = wx.SingleChoiceDialog(
@@ -1929,7 +1932,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         res = False
         if self._connector is not None:
             sta = await self._connector.cmd(CB_PLC_STOP)
-            if not sta:
+            if sta != 0:
                 self.logger.error(_("Couldn't stop PLC !\n"))
             else:
                 self.logger.info(_("PLC stopped.\n"))

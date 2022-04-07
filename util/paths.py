@@ -30,37 +30,19 @@ import os
 def AbsFile(file):
     # if isinstance(file, str):
     #     file = text(file, sys.getfilesystemencoding())
-    """
-    Args:
-        file:
-    """
     return file
 
 
 def AbsDir(file):
-    """
-    Args:
-        file:
-    """
     file = AbsFile(file)
     return os.path.dirname(os.path.realpath(file))
 
 
 def AbsNeighbourFile(file, *args):
-    """
-    Args:
-        file:
-        *args:
-    """
     return os.path.join(AbsDir(file), *args)
 
 
 def AbsParentDir(file, level=1):
-    """
-    Args:
-        file:
-        level:
-    """
     path = AbsDir(file)
     for dummy in range(0, level):
         path = os.path.dirname(path)

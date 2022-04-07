@@ -34,12 +34,9 @@ TypeHierarchy = dict(TypeHierarchy_list)
 
 
 def IsOfType(type, reference):
-    """Returns true if the given data type is the same that "reference"
-    meta-type or one of its types.
+    """
+    Returns true if the given data type is the same that "reference" meta-type or one of its types.
 
-    Args:
-        type:
-        reference:
     """
     if reference is None:
         return True
@@ -53,10 +50,9 @@ def IsOfType(type, reference):
 
 
 def GetSubTypes(type):
-    """Returns list of all types that correspont to the ANY* meta type
+    """
+    Returns list of all types that correspont to the ANY* meta type
 
-    Args:
-        type:
     """
     return [typename for typename, _parenttype in TypeHierarchy.items() if
             not typename.startswith("ANY") and IsOfType(typename, type)]
@@ -96,10 +92,8 @@ IDENTIFIER_MODEL = re.compile(
 
 
 def TestIdentifier(identifier):
-    """Test if identifier is valid
-
-    Args:
-        identifier:
+    """
+    Test if identifier is valid
     """
     return IDENTIFIER_MODEL.match(identifier) is not None
 
@@ -110,10 +104,9 @@ def TestIdentifier(identifier):
 
 
 def csv_file_to_table(file):
-    """take a .csv file and translate it it a "csv_table"
+    """
+    take a .csv file and translate it it a "csv_table"
 
-    Args:
-        file:
     """
     table = [[column.strip()
               for column in line.split(';')]
@@ -122,12 +115,10 @@ def csv_file_to_table(file):
 
 
 def find_section(section_name, table):
-    """seek into the csv table to a section ( section_name match 1st field )
+    """
+    seek into the csv table to a section ( section_name match 1st field )
     return the matching row without first field
 
-    Args:
-        section_name:
-        table:
     """
     fields = [None]
     while fields[0] != section_name:
@@ -136,11 +127,10 @@ def find_section(section_name, table):
 
 
 def get_standard_funtions_input_variables(table):
-    """extract the standard functions standard parameter names and types...
+    """
+    extract the standard functions standard parameter names and types...
     return a { ParameterName: Type, ...}
 
-    Args:
-        table:
     """
     variables = find_section("Standard_functions_variables_types", table)
     standard_funtions_input_variables = {}
@@ -153,14 +143,11 @@ def get_standard_funtions_input_variables(table):
 
 
 def csv_input_translate(str_decl, variables, base):
-    """translate .csv file input declaration into PLCOpenEditor interessting
-    values in : "(ANY_NUM, ANY_NUM)" and { ParameterName: Type, ...} return
-    [("IN1","ANY_NUM","none"),("IN2","ANY_NUM","none")]
+    """
+    translate .csv file input declaration into PLCOpenEditor interessting values
+    in : "(ANY_NUM, ANY_NUM)" and { ParameterName: Type, ...}
+    return [("IN1","ANY_NUM","none"),("IN2","ANY_NUM","none")]
 
-    Args:
-        str_decl:
-        variables:
-        base:
     """
     decl = str_decl.replace('(', '').replace(')', '').replace(' ', '').split(',')
     params = []
@@ -181,19 +168,20 @@ def csv_input_translate(str_decl, variables, base):
 
 
 def get_standard_funtions(table):
-    """Returns this kind of declaration for all standard functions
+    """
+    Returns this kind of declaration for all standard functions
 
-        [{"name"  : "Numerical", 'list': [   {
-            'baseinputnumber': 1, 'comment': 'Addition', 'extensible': True,
-            'inputs': [ ('IN1', 'ANY_NUM', 'none'),
+            [{"name" : "Numerical", 'list': [   {
+                'baseinputnumber': 1,
+                'comment': 'Addition',
+                'extensible': True,
+                'inputs': [   ('IN1', 'ANY_NUM', 'none'),
 
-                ('IN2', 'ANY_NUM', 'none')],
+                              ('IN2', 'ANY_NUM', 'none')],
+                'name': 'ADD',
+                'outputs': [('OUT', 'ANY_NUM', 'none')],
+                'type': 'function'}, ...... ] },.....]
 
-            'name': 'ADD', 'outputs': [('OUT', 'ANY_NUM', 'none')], 'type':
-            'function'}, ...... ] },.....]
-
-    Args:
-        table:
     """
 
     variables = get_standard_funtions_input_variables(table)

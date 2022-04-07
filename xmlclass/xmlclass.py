@@ -36,10 +36,6 @@ from lxml import etree
 
 
 def CreateNode(name):
-    """
-    Args:
-        name:
-    """
     node = minidom.Node()
     node.nodeName = name
     node._attrs = {}
@@ -48,22 +44,10 @@ def CreateNode(name):
 
 
 def NodeRenameAttr(node, old_name, new_name):
-    """
-    Args:
-        node:
-        old_name:
-        new_name:
-    """
     node._attrs[new_name] = node._attrs.pop(old_name)
 
 
 def NodeSetAttr(node, name, value):
-    """
-    Args:
-        node:
-        name:
-        value:
-    """
     attr = minidom.Attr(name)
     txt = minidom.Text()
     txt.data = value
@@ -98,10 +82,6 @@ datetime_model = re.compile(
 class xml_timezone(datetime.tzinfo):
 
     def SetOffset(self, offset):
-        """
-        Args:
-            offset:
-        """
         if offset == "Z":
             self.__offset = datetime.timedelta(minutes=0)
             self.__name = "UTC"
@@ -112,24 +92,12 @@ class xml_timezone(datetime.tzinfo):
             self.__name = ""
 
     def utcoffset(self, dt):
-        """
-        Args:
-            dt:
-        """
         return self.__offset
 
     def tzname(self, dt):
-        """
-        Args:
-            dt:
-        """
         return self.__name
 
     def dst(self, dt):
-        """
-        Args:
-            dt:
-        """
         return datetime.timedelta(0)
 
 
@@ -140,12 +108,12 @@ class xml_timezone(datetime.tzinfo):
 
 
 def NotSupportedYet(type):
-    """Function that generates a function that point out to user that datatype
-    used is not supported by xmlclass yet @param type: data type @return:
-    function generated
+    """
+    Function that generates a function that point out to user that datatype
+    used is not supported by xmlclass yet
+    @param type: data type
+    @return: function generated
 
-    Args:
-        type:
     """
 
     def GetUnknownValue(attr):
@@ -171,9 +139,6 @@ def GetAttributeValue(attr, extract=True):
     @param extract: attr is a tree node or not
     @return: data extracted as string
 
-    Args:
-        attr:
-        extract:
     """
     if not extract:
         return attr
@@ -204,15 +169,14 @@ def GetNormalizedString(attr, extract=True):
 
 
 def GetToken(attr, extract=True):
-    """Function that tokenizes a string according to XML 1.0. Remove any leading
-    and trailing white space and replace internal sequence of two or more spaces
-    by only one white space @param attr: tree node containing data to extract or
-    data to tokenize @param extract: attr is a tree node or not @return: data
-    tokenized as string
+    """
+    Function that tokenizes a string according to XML 1.0. Remove any leading
+    and trailing white space and replace internal sequence of two or more
+    spaces by only one white space
+    @param attr: tree node containing data to extract or data to tokenize
+    @param extract: attr is a tree node or not
+    @return: data tokenized as string
 
-    Args:
-        attr:
-        extract:
     """
     return " ".join([part for part in
                      GetNormalizedString(attr, extract).split(" ")
@@ -220,13 +184,12 @@ def GetToken(attr, extract=True):
 
 
 def GetHexInteger(attr, extract=True):
-    """Function that extracts an hexadecimal integer from a tree node or a
-    string @param attr: tree node containing data to extract or data as a string
-    @param extract: attr is a tree node or not @return: data as an integer
+    """
+    Function that extracts an hexadecimal integer from a tree node or a string
+    @param attr: tree node containing data to extract or data as a string
+    @param extract: attr is a tree node or not
 
-    Args:
-        attr:
-        extract:
+    @return: data as an integer
     """
     if extract:
         value = GetAttributeValue(attr)
@@ -242,16 +205,15 @@ def GetHexInteger(attr, extract=True):
 
 def GenerateIntegerExtraction(minInclusive=None, maxInclusive=None,
                               minExclusive=None, maxExclusive=None):
-    """Function that generates an extraction function for integer defining min
-    and max of integer value @param minInclusive: inclusive minimum @param
-    maxInclusive: inclusive maximum @param minExclusive: exclusive minimum
-    @param maxExclusive: exclusive maximum @return: function generated
+    """
+    Function that generates an extraction function for integer defining min and
+    max of integer value
+    @param minInclusive: inclusive minimum
+    @param maxInclusive: inclusive maximum
+    @param minExclusive: exclusive minimum
 
-    Args:
-        minInclusive:
-        maxInclusive:
-        minExclusive:
-        maxExclusive:
+    @param maxExclusive: exclusive maximum
+    @return: function generated
     """
 
     def GetInteger(attr, extract=True):
@@ -289,12 +251,10 @@ def GenerateIntegerExtraction(minInclusive=None, maxInclusive=None,
 
 
 def GenerateFloatExtraction(type, extra_values=None):
-    """Function that generates an extraction function for float @param type:
-    name of the type of float @return: function generated
-
-    Args:
-        type:
-        extra_values:
+    """
+    Function that generates an extraction function for float
+    @param type: name of the type of float
+    @return: function generated
     """
     extra_values = [] if extra_values is None else extra_values
 
@@ -320,13 +280,12 @@ def GenerateFloatExtraction(type, extra_values=None):
 
 
 def GetBoolean(attr, extract=True):
-    """Function that extracts a boolean from a tree node or a string @param
-    attr: tree node containing data to extract or data as a string @param
-    extract: attr is a tree node or not @return: data as a boolean
+    """
+    Function that extracts a boolean from a tree node or a string
+    @param attr: tree node containing data to extract or data as a string
+    @param extract: attr is a tree node or not
 
-    Args:
-        attr:
-        extract:
+    @return: data as a boolean
     """
     if extract:
         value = GetAttributeValue(attr)
@@ -341,13 +300,12 @@ def GetBoolean(attr, extract=True):
 
 
 def GetTime(attr, extract=True):
-    """Function that extracts a time from a tree node or a string @param attr:
-    tree node containing data to extract or data as a string @param extract:
-    attr is a tree node or not @return: data as a time
+    """
+    Function that extracts a time from a tree node or a string
+    @param attr: tree node containing data to extract or data as a string
+    @param extract: attr is a tree node or not
 
-    Args:
-        attr:
-        extract:
+    @return: data as a time
     """
     if extract:
         value = GetAttributeValue(attr)
@@ -365,13 +323,12 @@ def GetTime(attr, extract=True):
 
 
 def GetDate(attr, extract=True):
-    """Function that extracts a date from a tree node or a string @param attr:
-    tree node containing data to extract or data as a string @param extract:
-    attr is a tree node or not @return: data as a date
+    """
+    Function that extracts a date from a tree node or a string
+    @param attr: tree node containing data to extract or data as a string
+    @param extract: attr is a tree node or not
 
-    Args:
-        attr:
-        extract:
+    @return: data as a date
     """
     if extract:
         value = GetAttributeValue(attr)
@@ -391,13 +348,12 @@ def GetDate(attr, extract=True):
 
 
 def GetDateTime(attr, extract=True):
-    """Function that extracts date and time from a tree node or a string @param
-    attr: tree node containing data to extract or data as a string @param
-    extract: attr is a tree node or not @return: data as date and time
+    """
+    Function that extracts date and time from a tree node or a string
+    @param attr: tree node containing data to extract or data as a string
+    @param extract: attr is a tree node or not
 
-    Args:
-        attr:
-        extract:
+    @return: data as date and time
     """
     if extract:
         value = GetAttributeValue(attr)
@@ -419,13 +375,12 @@ def GetDateTime(attr, extract=True):
 
 
 def GenerateModelNameExtraction(type, model):
-    """Function that generates an extraction function for string matching a
-    model @param type: name of the data type @param model: model that data must
-    match @return: function generated
+    """
+    Function that generates an extraction function for string matching a model
+    @param type: name of the data type
+    @param model: model that data must match
+    @return: function generated
 
-    Args:
-        type:
-        model:
     """
 
     def GetModelName(attr, extract=True):
@@ -449,15 +404,14 @@ def GenerateModelNameExtraction(type, model):
 
 
 def GenerateLimitExtraction(min=None, max=None, unbounded=True):
-    """Function that generates an extraction function for integer defining min
-    and max of integer value @param min: minimum limit value @param max: maximum
-    limit value @param unbounded: value can be "unbounded" or not @return:
-    function generated
+    """
+    Function that generates an extraction function for integer defining min and
+    max of integer value
+    @param min: minimum limit value
+    @param max: maximum limit value
+    @param unbounded: value can be "unbounded" or not
+    @return: function generated
 
-    Args:
-        min:
-        max:
-        unbounded:
     """
 
     def GetLimit(attr, extract=True):
@@ -493,13 +447,12 @@ def GenerateLimitExtraction(min=None, max=None, unbounded=True):
 
 
 def GenerateEnumeratedExtraction(type, list):
-    """Function that generates an extraction function for enumerated values
-    @param type: name of the data type @param list: list of possible values
+    """
+    Function that generates an extraction function for enumerated values
+    @param type: name of the data type
+    @param list: list of possible values
     @return: function generated
 
-    Args:
-        type:
-        list:
     """
 
     def GetEnumerated(attr, extract=True):
@@ -524,13 +477,12 @@ def GenerateEnumeratedExtraction(type, list):
 
 
 def GetNamespaces(attr, extract=True):
-    """Function that extracts a list of namespaces from a tree node or a string
-    @param attr: tree node containing data to extract or data as a string @param
-    extract: attr is a tree node or not @return: list of namespaces
+    """
+    Function that extracts a list of namespaces from a tree node or a string
+    @param attr: tree node containing data to extract or data as a string
+    @param extract: attr is a tree node or not
 
-    Args:
-        attr:
-        extract:
+    @return: list of namespaces
     """
     if extract:
         value = GetAttributeValue(attr)
@@ -555,13 +507,12 @@ def GetNamespaces(attr, extract=True):
 
 
 def GenerateGetList(type, list):
-    """Function that generates an extraction function for a list of values
-    @param type: name of the data type @param list: list of possible values
+    """
+    Function that generates an extraction function for a list of values
+    @param type: name of the data type
+    @param list: list of possible values
     @return: function generated
 
-    Args:
-        type:
-        list:
     """
 
     def GetLists(attr, extract=True):
@@ -593,13 +544,13 @@ def GenerateGetList(type, list):
 
 
 def GenerateModelNameListExtraction(type, model):
-    """Function that generates an extraction function for list of string
-    matching a model @param type: name of the data type @param model: model that
-    list elements must match @return: function generated
+    """
+    Function that generates an extraction function for list of string matching
+    a model
+    @param type: name of the data type
+    @param model: model that list elements must match
+    @return: function generated
 
-    Args:
-        type:
-        model:
     """
 
     def GetModelNameList(attr, extract=True):
@@ -627,10 +578,6 @@ def GenerateModelNameListExtraction(type, model):
 
 
 def GenerateAnyInfos(infos):
-    """
-    Args:
-        infos:
-    """
 
     def GetTextElement(tree):
         if infos["namespace"][0] == "##any":
@@ -662,10 +609,6 @@ def GenerateAnyInfos(infos):
 
 
 def GenerateTagInfos(infos):
-    """
-    Args:
-        infos:
-    """
 
     def ExtractTag(tree):
         if len(tree._attrs) > 0:
@@ -694,11 +637,6 @@ def GenerateTagInfos(infos):
 
 
 def FindTypeInfos(factory, infos):
-    """
-    Args:
-        factory:
-        infos:
-    """
     if isinstance(infos, (str,)):
         namespace, name = DecomposeQualifiedName(infos)
         return factory.GetQualifiedNameInfos(name, namespace)
@@ -706,11 +644,6 @@ def FindTypeInfos(factory, infos):
 
 
 def GetElementInitialValue(factory, infos):
-    """
-    Args:
-        factory:
-        infos:
-    """
     infos["elmt_type"] = FindTypeInfos(factory, infos["elmt_type"])
     if infos["minOccurs"] == 1:
         element_name = factory.etreeNamespaceFormat % infos["name"]
@@ -732,11 +665,6 @@ def GetElementInitialValue(factory, infos):
 
 
 def GetContentInfos(name, choices):
-    """
-    Args:
-        name:
-        choices:
-    """
     for choice_infos in choices:
         if choice_infos["type"] == "sequence":
             for element_infos in choice_infos["elements"]:
@@ -751,12 +679,6 @@ def GetContentInfos(name, choices):
 
 
 def ComputeContentChoices(factory, name, infos):
-    """
-    Args:
-        factory:
-        name:
-        infos:
-    """
     choices = []
     for choice in infos["choices"]:
         if choice["type"] == "sequence":
@@ -779,12 +701,6 @@ def ComputeContentChoices(factory, name, infos):
 
 
 def GenerateContentInfos(factory, name, choices):
-    """
-    Args:
-        factory:
-        name:
-        choices:
-    """
     choices_dict = {}
     for choice_name, infos in choices:
         if choice_name == "sequence":
@@ -828,10 +744,6 @@ def GenerateContentInfos(factory, name, choices):
 
 
 def DecomposeQualifiedName(name):
-    """
-    Args:
-        name:
-    """
     result = QName_model.match(name)
     if not result:
         raise ValueError("\"%s\" isn't a valid QName value!" % name)
@@ -843,13 +755,6 @@ def DecomposeQualifiedName(name):
 
 def GenerateElement(element_name, attributes, elements_model,
                     accept_text=False):
-    """
-    Args:
-        element_name:
-        attributes:
-        elements_model:
-        accept_text:
-    """
 
     def ExtractElement(factory, node):
         attrs = factory.ExtractNodeAttrs(element_name, node, attributes)
@@ -886,15 +791,11 @@ def GenerateElement(element_name, attributes, elements_model,
 
 
 class ClassFactory(object):
-    """Class that generate class from an XML Tree"""
+    """
+    Class that generate class from an XML Tree
+    """
 
     def __init__(self, document, filepath=None, debug=False):
-        """
-        Args:
-            document:
-            filepath:
-            debug:
-        """
         self.Document = document
         if filepath is not None:
             self.BaseFolder, self.FileName = os.path.split(filepath)
@@ -928,12 +829,6 @@ class ClassFactory(object):
         self.AlreadyComputed = {}
 
     def GetQualifiedNameInfos(self, name, namespace=None, canbenone=False):
-        """
-        Args:
-            name:
-            namespace:
-            canbenone:
-        """
         if namespace is None:
             if name in self.Namespaces[self.SchemaNamespace]:
                 return self.Namespaces[self.SchemaNamespace][name]
@@ -976,12 +871,6 @@ class ClassFactory(object):
         return None
 
     def SplitQualifiedName(self, name, namespace=None, canbenone=False):
-        """
-        Args:
-            name:
-            namespace:
-            canbenone:
-        """
         if namespace is None:
             if name in self.Namespaces[self.SchemaNamespace]:
                 return name, None
@@ -1024,12 +913,6 @@ class ClassFactory(object):
         return None, None
 
     def ExtractNodeAttrs(self, element_name, node, valid_attrs):
-        """
-        Args:
-            element_name:
-            node:
-            valid_attrs:
-        """
         attrs = {}
         if node._attrs:
             for qualified_name, attr in list(node._attrs.items()):
@@ -1064,11 +947,6 @@ class ClassFactory(object):
         return attrs
 
     def ReduceElements(self, elements, schema=False):
-        """
-        Args:
-            elements:
-            schema:
-        """
         result = []
         for child_infos in elements:
             if child_infos is not None:
@@ -1093,11 +971,6 @@ class ClassFactory(object):
         return annotations, children
 
     def AddComplexType(self, typename, infos):
-        """
-        Args:
-            typename:
-            infos:
-        """
         if typename not in self.XMLClassDefinitions:
             self.XMLClassDefinitions[typename] = infos
         else:
@@ -1107,23 +980,12 @@ class ClassFactory(object):
         logger.error('ParseSchema')
 
     def AddEquivalentClass(self, name, base):
-        """
-        Args:
-            name:
-            base:
-        """
         if name != base:
             equivalences = self.EquivalentClassesParent.setdefault(self.etreeNamespaceFormat % base, {})
             equivalences[self.etreeNamespaceFormat % name] = True
 
     def AddDistinctionBetweenParentsInLookupClass(
             self, lookup_classes, parent, typeinfos):
-        """
-        Args:
-            lookup_classes:
-            parent:
-            typeinfos:
-        """
         parent = (self.etreeNamespaceFormat % parent
                   if parent is not None else None)
         parent_class = lookup_classes.get(parent)
@@ -1137,12 +999,6 @@ class ClassFactory(object):
             lookup_classes[parent] = typeinfos
 
     def AddToLookupClass(self, name, parent, typeinfos):
-        """
-        Args:
-            name:
-            parent:
-            typeinfos:
-        """
         lookup_name = self.etreeNamespaceFormat % name
         if isinstance(typeinfos, str):
             self.AddEquivalentClass(name, typeinfos)
@@ -1162,12 +1018,6 @@ class ClassFactory(object):
             self.ComputedClassesLookUp[lookup_name] = lookup_classes
 
     def ExtractTypeInfos(self, name, parent, typeinfos):
-        """
-        Args:
-            name:
-            parent:
-            typeinfos:
-        """
         if isinstance(typeinfos, str):
             namespace, type_name = DecomposeQualifiedName(typeinfos)
             infos = self.GetQualifiedNameInfos(type_name, namespace)
@@ -1196,16 +1046,14 @@ class ClassFactory(object):
             return typeinfos
 
     def GetEquivalentParents(self, parent):
-        """
-        Args:
-            parent:
-        """
         return reduce(lambda x, y: x + y,
                       [[p] + self.GetEquivalentParents(p)
                        for p in list(self.EquivalentClassesParent.get(parent, {}).keys())], [])
 
     def CreateClasses(self):
-        """Method that generates the classes"""
+        """
+        Method that generates the classes
+        """
         self.ParseSchema()
         for name, infos in list(self.Namespaces[self.TargetNamespace].items()):
             if infos["type"] == ELEMENT:
@@ -1256,13 +1104,6 @@ class ClassFactory(object):
         return self.ComputedClasses
 
     def CreateClass(self, name, parent, classinfos, baseclass=False):
-        """
-        Args:
-            name:
-            parent:
-            classinfos:
-            baseclass:
-        """
         if parent is not None:
             classname = "%s_%s" % (parent, name)
         else:
@@ -1391,7 +1232,9 @@ class ClassFactory(object):
         return class_infos
 
     def PrintClasses(self):
-        """Method that print the classes generated"""
+        """
+        Method that print the classes generated
+        """
         items = self.ComputedClasses.items()
         items.sort()
         if self.FileName is not None:
@@ -1413,12 +1256,10 @@ class ClassFactory(object):
 
 
 def ComputeMultiplicity(name, infos):
-    """Method that generate the method for generating the xml tree structure
-    model by following the attributes list defined
+    """
+    Method that generate the method for generating the xml tree structure model by
+    following the attributes list defined
 
-    Args:
-        name:
-        infos:
     """
     if infos["minOccurs"] == 0:
         if infos["maxOccurs"] == "unbounded":
@@ -1444,10 +1285,6 @@ def ComputeMultiplicity(name, infos):
 
 
 def GetStructurePattern(classinfos):
-    """
-    Args:
-        classinfos:
-    """
     base_structure_pattern = (
         classinfos["base"].StructurePattern.pattern[:-1]
         if "base" in classinfos else "")
@@ -1477,11 +1314,9 @@ def GetStructurePattern(classinfos):
 
 
 def generateClassCreateFunction(factory, class_definition):
-    """Method that generate the method for creating a class instance
+    """
+    Method that generate the method for creating a class instance
 
-    Args:
-        factory:
-        class_definition:
     """
 
     def classCreatefunction():
@@ -1491,12 +1326,6 @@ def generateClassCreateFunction(factory, class_definition):
 
 
 def generateGetattrMethod(factory, class_definition, classinfos):
-    """
-    Args:
-        factory:
-        class_definition:
-        classinfos:
-    """
     attributes = dict([(attr["name"], attr) for attr in classinfos["attributes"] if attr["use"] != "prohibited"])
     elements = dict([(element["name"], element) for element in classinfos["elements"]])
 
@@ -1551,12 +1380,6 @@ def generateGetattrMethod(factory, class_definition, classinfos):
 
 
 def generateSetattrMethod(factory, class_definition, classinfos):
-    """
-    Args:
-        factory:
-        class_definition:
-        classinfos:
-    """
     attributes = dict([(attr["name"], attr) for attr in classinfos["attributes"] if attr["use"] != "prohibited"])
     optional_attributes = dict([(attr["name"], True) for attr in classinfos["attributes"] if attr["use"] == "optional"])
     elements = OrderedDict([(element["name"], element) for element in classinfos["elements"]])
@@ -1626,11 +1449,6 @@ def generateSetattrMethod(factory, class_definition, classinfos):
 
 
 def gettypeinfos(name, facets):
-    """
-    Args:
-        name:
-        facets:
-    """
     if "enumeration" in facets and facets["enumeration"][0] is not None:
         return facets["enumeration"][0]
     elif "maxInclusive" in facets:
@@ -1649,11 +1467,6 @@ def gettypeinfos(name, facets):
 
 
 def generateGetElementAttributes(factory, classinfos):
-    """
-    Args:
-        factory:
-        classinfos:
-    """
 
     def getElementAttributes(self):
         attr_list = []
@@ -1673,11 +1486,6 @@ def generateGetElementAttributes(factory, classinfos):
 
 
 def generateGetElementInfos(factory, classinfos):
-    """
-    Args:
-        factory:
-        classinfos:
-    """
     attributes = dict([(attr["name"], attr) for attr in classinfos["attributes"] if attr["use"] != "prohibited"])
     elements = dict([(element["name"], element) for element in classinfos["elements"]])
 
@@ -1752,11 +1560,6 @@ def generateGetElementInfos(factory, classinfos):
 
 
 def generateSetElementValue(factory, classinfos):
-    """
-    Args:
-        factory:
-        classinfos:
-    """
     attributes = dict([(attr["name"], attr) for attr in classinfos["attributes"] if attr["use"] != "prohibited"])
     elements = dict([(element["name"], element) for element in classinfos["elements"]])
 
@@ -1815,12 +1618,9 @@ def generateSetElementValue(factory, classinfos):
 
 
 def generateInitMethod(factory, classinfos):
-    """Methods that generates the different methods for setting and getting the
-    attributes
+    """
+    Methods that generates the different methods for setting and getting the attributes
 
-    Args:
-        factory:
-        classinfos:
     """
 
     def initMethod(self):
@@ -1840,10 +1640,6 @@ def generateInitMethod(factory, classinfos):
 
 
 def generateSetMethod(attr):
-    """
-    Args:
-        attr:
-    """
 
     def setMethod(self, value):
         setattr(self, attr, value)
@@ -1852,10 +1648,6 @@ def generateSetMethod(attr):
 
 
 def generateGetMethod(attr):
-    """
-    Args:
-        attr:
-    """
 
     def getMethod(self):
         return getattr(self, attr, None)
@@ -1864,12 +1656,6 @@ def generateGetMethod(attr):
 
 
 def generateAddMethod(attr, factory, infos):
-    """
-    Args:
-        attr:
-        factory:
-        infos:
-    """
 
     def addMethod(self):
         if infos["type"] == ATTRIBUTE:
@@ -1889,10 +1675,6 @@ def generateAddMethod(attr, factory, infos):
 
 
 def generateDeleteMethod(attr):
-    """
-    Args:
-        attr:
-    """
 
     def deleteMethod(self):
         setattr(self, attr, None)
@@ -1901,13 +1683,6 @@ def generateDeleteMethod(attr):
 
 
 def generateAppendMethod(attr, maxOccurs, factory, infos):
-    """
-    Args:
-        attr:
-        maxOccurs:
-        factory:
-        infos:
-    """
 
     def appendMethod(self, value):
         infos["elmt_type"] = FindTypeInfos(factory, infos["elmt_type"])
@@ -1924,13 +1699,6 @@ def generateAppendMethod(attr, maxOccurs, factory, infos):
 
 
 def generateInsertMethod(attr, maxOccurs, factory, infos):
-    """
-    Args:
-        attr:
-        maxOccurs:
-        factory:
-        infos:
-    """
 
     def insertMethod(self, index, value):
         infos["elmt_type"] = FindTypeInfos(factory, infos["elmt_type"])
@@ -1949,10 +1717,6 @@ def generateInsertMethod(attr, maxOccurs, factory, infos):
 
 
 def generateGetChoicesMethod(choice_types):
-    """
-    Args:
-        choice_types:
-    """
 
     def getChoicesMethod(self):
         return [choice["name"] for choice in choice_types]
@@ -1961,11 +1725,6 @@ def generateGetChoicesMethod(choice_types):
 
 
 def generateSetChoiceByTypeMethod(factory, choice_types):
-    """
-    Args:
-        factory:
-        choice_types:
-    """
     choices = dict([(choice["name"], choice) for choice in choice_types])
 
     def setChoiceMethod(self, content_type):
@@ -1981,12 +1740,6 @@ def generateSetChoiceByTypeMethod(factory, choice_types):
 
 
 def generateAppendChoiceByTypeMethod(maxOccurs, factory, choice_types):
-    """
-    Args:
-        maxOccurs:
-        factory:
-        choice_types:
-    """
     choices = dict([(choice["name"], choice) for choice in choice_types])
 
     def appendChoiceMethod(self, content_type):
@@ -2005,12 +1758,6 @@ def generateAppendChoiceByTypeMethod(maxOccurs, factory, choice_types):
 
 
 def generateInsertChoiceByTypeMethod(maxOccurs, factory, choice_types):
-    """
-    Args:
-        maxOccurs:
-        factory:
-        choice_types:
-    """
     choices = dict([(choice["name"], choice) for choice in choice_types])
 
     def insertChoiceMethod(self, index, content_type):
@@ -2029,11 +1776,6 @@ def generateInsertChoiceByTypeMethod(maxOccurs, factory, choice_types):
 
 
 def generateRemoveMethod(attr, minOccurs):
-    """
-    Args:
-        attr:
-        minOccurs:
-    """
 
     def removeMethod(self, index):
         attr_list = getattr(self, attr)
@@ -2046,10 +1788,6 @@ def generateRemoveMethod(attr, minOccurs):
 
 
 def generateCountMethod(attr):
-    """
-    Args:
-        attr:
-    """
 
     def countMethod(self):
         return len(getattr(self, attr))
@@ -2078,24 +1816,12 @@ class DefaultElementClass(etree.ElementBase):
 class XMLElementClassLookUp(etree.PythonElementClassLookup):
 
     def __init__(self, classes, *args, **kwargs):
-        """
-        Args:
-            classes:
-            *args:
-            **kwargs:
-        """
         etree.PythonElementClassLookup.__init__(self, *args, **kwargs)
         self.LookUpClasses = classes
         self.ElementTag = None
         self.ElementClass = None
 
     def GetElementClass(self, element_tag, parent_tag=None, default=DefaultElementClass):
-        """
-        Args:
-            element_tag:
-            parent_tag:
-            default:
-        """
         element_class = self.LookUpClasses.get(element_tag, (default, None))
         if not isinstance(element_class, dict):
             if isinstance(element_class[0], str):
@@ -2108,19 +1834,20 @@ class XMLElementClassLookUp(etree.PythonElementClassLookup):
         return element_with_parent_class
 
     def SetLookupResult(self, element, element_class):
-        """Set lookup result for the next 'lookup' callback made by lxml
-        backend. Lookup result is used only if element matches with tag's name
-        submited to 'lookup'. This is done, because there is no way to submit
-        extra search parameters for etree.PythonElementClassLookup.lookup() from
-        etree.XMLParser.makeelement() It's valid only for a signle 'lookup'
-        call.
+        """
+        Set lookup result for the next 'lookup' callback made by lxml backend.
+        Lookup result is used only if element matches with tag's name submited to 'lookup'.
+        This is done, because there is no way to submit extra search parameters for
+        etree.PythonElementClassLookup.lookup() from etree.XMLParser.makeelement()
+        It's valid only for a signle 'lookup' call.
 
-        Args:
-            element: element's tag name
-            element_class: element class that should be returned on match in the
-                next 'lookup' call.
+        :param element:
+            element's tag name
+        :param element_class:
+            element class that should be returned on
+            match in the next 'lookup' call.
 
-        Returns:
+        :return:
             Nothing
         """
         self.ElementTag = element
@@ -2132,11 +1859,7 @@ class XMLElementClassLookUp(etree.PythonElementClassLookup):
         self.ElementClass = None
 
     def GetLookupResult(self, element):
-        """Returns previously set SetLookupResult() lookup result
-
-        Args:
-            element:
-        """
+        """Returns previously set SetLookupResult() lookup result"""
         element_class = None
         if self.ElementTag is not None and self.ElementTag == element.tag:
             element_class = self.ElementClass
@@ -2144,16 +1867,18 @@ class XMLElementClassLookUp(etree.PythonElementClassLookup):
         return element_class
 
     def lookup(self, document, element):
-        """Lookup for element class for given element tag. If return None from
-        this method, the fallback is called.
+        """
+        Lookup for element class for given element tag.
+        If return None from this method, the fallback is called.
 
-        Args:
-            document: opaque document instance that contains the Element
-            element: lightweight Element proxy implementation that is only valid
-                during the lookup. Do not try to keep a reference to it. Once
-                the lookup is done, the proxy will be invalid.
+        :param document:
+            opaque document instance that contains the Element
+        :param element:
+            lightweight Element proxy implementation that is only valid during the lookup.
+            Do not try to keep a reference to it.
+            Once the lookup is done, the proxy will be invalid.
 
-        Returns:
+        :return:
             Returns element class corresponding to given element.
         """
         element_class = self.GetLookupResult(element)
@@ -2178,21 +1903,9 @@ class XMLElementClassLookUp(etree.PythonElementClassLookup):
 
 class XMLClassParser(etree.XMLParser):
     def __init__(self, *args, **kwargs):
-        """
-        Args:
-            *args:
-            **kwargs:
-        """
         etree.XMLParser.__init__(self, *args, **kwargs, remove_comments=True)
 
     def initMembers(self, namespaces, default_namespace_format, base_class, xsd_schema):
-        """
-        Args:
-            namespaces:
-            default_namespace_format:
-            base_class:
-            xsd_schema:
-        """
         self.DefaultNamespaceFormat = default_namespace_format
         self.NSMAP = namespaces
         targetNamespace = etree.QName(default_namespace_format % "d").namespace
@@ -2206,18 +1919,10 @@ class XMLClassParser(etree.XMLParser):
         self.XSDSchema = xsd_schema
 
     def set_element_class_lookup(self, class_lookup):
-        """
-        Args:
-            class_lookup:
-        """
         etree.XMLParser.set_element_class_lookup(self, class_lookup)
         self.ClassLookup = class_lookup
 
     def LoadXMLString(self, xml_string):
-        """
-        Args:
-            xml_string:
-        """
         tree = etree.fromstring(xml_string.encode(), self)
         if not self.XSDSchema.validate(tree):
             error = self.XSDSchema.error_log.last_error
@@ -2225,17 +1930,9 @@ class XMLClassParser(etree.XMLParser):
         return tree, None
 
     def Dumps(self, xml_obj):
-        """
-        Args:
-            xml_obj:
-        """
         return etree.tostring(xml_obj, encoding='utf-8')
 
     def Loads(self, xml_string):
-        """
-        Args:
-            xml_string:
-        """
         return etree.fromstring(xml_string, self)
 
     def CreateRoot(self):
@@ -2248,11 +1945,6 @@ class XMLClassParser(etree.XMLParser):
         return None
 
     def GetElementClass(self, element_tag, parent_tag=None):
-        """
-        Args:
-            element_tag:
-            parent_tag:
-        """
         return self.ClassLookup.GetElementClass(
             self.DefaultNamespaceFormat % element_tag,
             self.DefaultNamespaceFormat % parent_tag
@@ -2260,17 +1952,20 @@ class XMLClassParser(etree.XMLParser):
             None)
 
     def CreateElement(self, element_tag, parent_tag=None, class_idx=None):
-        """Create XML element based on elements and parent's tag names.
+        """
+        Create XML element based on elements and parent's tag names.
 
-        Args:
-            element_tag: element's tag name
-            parent_tag: optional parent's tag name. Default value is None.
-            class_idx: optional index of class in list of founded classes with
-                same element and parent. Default value is None.
+        :param element_tag:
+            element's tag name
+        :param parent_tag:
+            optional parent's tag name. Default value is None.
+        :param class_idx:
+            optional index of class in list of founded classes
+            with same element and parent. Default value is None.
 
-        Returns:
-            created XML element (subclass of lxml.etree._Element created by
-            class factory)
+        :return:
+            created XML element
+            (subclass of lxml.etree._Element created by class factory)
         """
         element_class = self.GetElementClass(element_tag, parent_tag)
         if isinstance(element_class, list):
@@ -2281,21 +1976,24 @@ class XMLClassParser(etree.XMLParser):
         return self.CreateElementFromClass(element_class, element_tag)
 
     def CreateElementFromClass(self, element_class, element_tag=None):
-        """Create XML element instance of submitted element's class. Submitted
-        class should be subclass of lxml.etree._Element.
+        """
+        Create XML element instance of submitted element's class.
+        Submitted class should be subclass of lxml.etree._Element.
 
-        element_class shouldn't be used to create XML element directly using
-        element_class(), because lxml backend should be aware what class handles
-        what xml element, otherwise default lxml.etree._Element will be used.
+        element_class shouldn't be used to create XML element
+        directly using element_class(), because lxml backend
+        should be aware what class handles what xml element,
+        otherwise default lxml.etree._Element will be used.
 
-        Args:
-            element_class: element class
-            element_tag: optional element's tag name. If omitted it's calculated
-                from element_class instance.
+        :param element_class:
+            element class
+        :param element_tag:
+            optional element's tag name.
+            If omitted it's calculated from element_class instance.
 
-        Returns:
-            created XML element (subclass of lxml.etree._Element created by
-            class factory)
+        :return:
+            created XML element
+            (subclass of lxml.etree._Element created by class factory)
         """
         if element_tag is None:
             element_tag = element_class().tag
@@ -2309,11 +2007,9 @@ class XMLClassParser(etree.XMLParser):
 
 
 def GenerateParser(factory, xsdstring):
-    """This function generate a xml parser from a class factory
+    """
+    This function generate a xml parser from a class factory
 
-    Args:
-        factory:
-        xsdstring:
     """
 
     parser = XMLClassParser(strip_cdata=False, remove_blank_text=True)

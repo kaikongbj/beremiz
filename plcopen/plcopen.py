@@ -76,12 +76,6 @@ FILTER_ADDRESS_MODEL = r"(%%[IQM](?:[XBWDL])?)(%s)((?:\.[0-9]+)*)"
 
 
 def update_address(address, address_model, new_leading):
-    """
-    Args:
-        address:
-        address_model:
-        new_leading:
-    """
     result = address_model.match(address)
     if result is None:
         return address
@@ -90,12 +84,6 @@ def update_address(address, address_model, new_leading):
 
 
 def _init_and_compare(function, v1, v2):
-    """
-    Args:
-        function:
-        v1:
-        v2:
-    """
     if v1 is None:
         return v2
     if v2 is not None:
@@ -104,16 +92,11 @@ def _init_and_compare(function, v1, v2):
 
 
 class rect(object):
-    """Helper class for bounding_box calculation"""
+    """
+    Helper class for bounding_box calculation
+    """
 
     def __init__(self, x=None, y=None, width=None, height=None):
-        """
-        Args:
-            x:
-            y:
-            width:
-            height:
-        """
         self.x_min = x
         self.x_max = None
         self.y_min = y
@@ -124,21 +107,12 @@ class rect(object):
             self.y_max = y + height
 
     def update(self, x, y):
-        """
-        Args:
-            x:
-            y:
-        """
         self.x_min = _init_and_compare(min, self.x_min, x)
         self.x_max = _init_and_compare(max, self.x_max, x)
         self.y_min = _init_and_compare(min, self.y_min, y)
         self.y_max = _init_and_compare(max, self.y_max, y)
 
     def union(self, rect):
-        """
-        Args:
-            rect:
-        """
         self.x_min = _init_and_compare(min, self.x_min, rect.x_min)
         self.x_max = _init_and_compare(max, self.x_max, rect.x_max)
         self.y_min = _init_and_compare(min, self.y_min, rect.y_min)
@@ -154,10 +128,6 @@ class rect(object):
 
 
 def TextLenInRowColumn(text):
-    """
-    Args:
-        text:
-    """
     if text == "":
         return (0, 0)
     lines = text.split("\n")
@@ -165,10 +135,6 @@ def TextLenInRowColumn(text):
 
 
 def CompilePattern(criteria):
-    """
-    Args:
-        criteria:
-    """
     flag = 0 if criteria["case_sensitive"] else re.IGNORECASE
     find_pattern = criteria["find_pattern"]
     if not criteria["regular_expression"]:
@@ -177,11 +143,6 @@ def CompilePattern(criteria):
 
 
 def TestTextElement(text, criteria):
-    """
-    Args:
-        text:
-        criteria:
-    """
     lines = text.splitlines()
     test_result = []
     result = criteria["pattern"].search(text)
@@ -197,11 +158,6 @@ def TestTextElement(text, criteria):
 
 
 def TextMatched(str1, str2):
-    """
-    Args:
-        str1:
-        str2:
-    """
     return str1 and str2 and (str1.upper() == str2.upper())
 
 
@@ -210,10 +166,6 @@ PLCOpenParser = GenerateParserFromXSD(XSD_NAME)
 
 
 def PLCOpen_XPath(xpath):
-    """
-    Args:
-        xpath:
-    """
     return etree.XPath(xpath, namespaces=PLCOpenParser.NSMAP)
 
 
@@ -243,10 +195,6 @@ LOAD_POU_PROJECT_TEMPLATE = """
 
 
 def LOAD_POU_INSTANCES_PROJECT_TEMPLATE(body_type):
-    """
-    Args:
-        body_type:
-    """
     return LOAD_POU_PROJECT_TEMPLATE % """
 <pou name="paste_pou" pouType="program">
   <body>
@@ -273,10 +221,6 @@ ActionBlocksConnectionPointOutXPath = PLCOpen_XPath("ppx:connectionPointOut")
 
 
 def LoadProjectXML(project_xml):
-    """
-    Args:
-        project_xml:
-    """
     project_xml = project_xml.replace(
         "http://www.plcopen.org/xml/tc6.xsd",
         "http://www.plcopen.org/xml/tc6_0201")
@@ -356,10 +300,6 @@ def LoadProjectXML(project_xml):
 
 
 def LoadProject(filepath):
-    """
-    Args:
-        filepath:
-    """
     project_file = open(filepath, encoding='utf-8')
     project_xml = project_file.read()
     project_file.close()
@@ -370,10 +310,6 @@ project_pou_xpath = PLCOpen_XPath("/ppx:project/ppx:types/ppx:pous/ppx:pou")
 
 
 def LoadPou(xml_string):
-    """
-    Args:
-        xml_string:
-    """
     root, error = LoadProjectXML(LOAD_POU_PROJECT_TEMPLATE % xml_string)
     return project_pou_xpath(root)[0], error
 
@@ -385,22 +321,12 @@ project_pou_instances_xpath = {
 
 
 def LoadPouInstances(xml_string, body_type):
-    """
-    Args:
-        xml_string:
-        body_type:
-    """
     root, error = LoadProjectXML(
         LOAD_POU_INSTANCES_PROJECT_TEMPLATE(body_type) % xml_string)
     return project_pou_instances_xpath[body_type](root), error
 
 
 def SaveProject(project, filepath):
-    """
-    Args:
-        project:
-        filepath:
-    """
     content = etree.tostring(
         project,
         pretty_print=True,
@@ -417,10 +343,6 @@ def SaveProject(project, filepath):
 
 
 def _updateFormattedTextClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def updateElementName(self, old_name, new_name):
         text = self.getanyText()
@@ -466,10 +388,6 @@ if cls:
 
 
 def _updateProjectClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setname(self, name):
         self.contentHeader.setname(name)
@@ -751,10 +669,6 @@ if cls:
 
 
 def _updateContentHeaderProjectClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setpageSize(self, width, height):
         self.coordinateInfo.setpageSize(width, height)
@@ -790,10 +704,6 @@ if cls:
 
 
 def _updateCoordinateInfoContentHeaderClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setpageSize(self, width, height):
         if width == 0 and height == 0:
@@ -846,12 +756,6 @@ if cls:
 
 
 def _Search(attributes, criteria, parent_infos):
-    """
-    Args:
-        attributes:
-        criteria:
-        parent_infos:
-    """
     search_result = []
     for attr, value in attributes:
         if value is not None:
@@ -861,12 +765,6 @@ def _Search(attributes, criteria, parent_infos):
 
 
 def _updateConfigurationResourceElementName(self, old_name, new_name):
-    """
-    Args:
-        self:
-        old_name:
-        new_name:
-    """
     for varlist in self.getglobalVars():
         for var in varlist.getvariable():
             var_address = var.getaddress()
@@ -878,12 +776,6 @@ def _updateConfigurationResourceElementName(self, old_name, new_name):
 
 
 def _updateConfigurationResourceElementAddress(self, address_model, new_leading):
-    """
-    Args:
-        self:
-        address_model:
-        new_leading:
-    """
     for varlist in self.getglobalVars():
         for var in varlist.getvariable():
             var_address = var.getaddress()
@@ -892,11 +784,6 @@ def _updateConfigurationResourceElementAddress(self, address_model, new_leading)
 
 
 def _removeConfigurationResourceVariableByAddress(self, address):
-    """
-    Args:
-        self:
-        address:
-    """
     for varlist in self.getglobalVars():
         variables = varlist.getvariable()
         for i in range(len(variables) - 1, -1, -1):
@@ -905,11 +792,6 @@ def _removeConfigurationResourceVariableByAddress(self, address):
 
 
 def _removeConfigurationResourceVariableByFilter(self, address_model):
-    """
-    Args:
-        self:
-        address_model:
-    """
     for varlist in self.getglobalVars():
         variables = varlist.getvariable()
         for i in range(len(variables) - 1, -1, -1):
@@ -921,12 +803,6 @@ def _removeConfigurationResourceVariableByFilter(self, address_model):
 
 
 def _SearchInConfigurationResource(self, criteria, parent_infos=None):
-    """
-    Args:
-        self:
-        criteria:
-        parent_infos:
-    """
     parent_infos = [] if parent_infos is None else parent_infos
     search_result = _Search([("name", self.getname())], criteria, parent_infos)
     var_number = 0
@@ -951,10 +827,6 @@ def _SearchInConfigurationResource(self, criteria, parent_infos=None):
 
 
 def _updateConfigurationConfigurationsClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def addglobalVar(self, var_type, name, location="", description=""):
         globalvars = self.getglobalVars()
@@ -1013,10 +885,6 @@ if cls:
 
 
 def _updateResourceConfigurationClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def updateElementName(self, old_name, new_name):
         _updateConfigurationResourceElementName(self, old_name, new_name)
@@ -1072,10 +940,6 @@ if cls:
 
 
 def _updateTaskResourceClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def updateElementName(self, old_name, new_name):
         if TextMatched(self.single, old_name):
@@ -1114,10 +978,6 @@ if cls:
 
 
 def _updatePouInstanceClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def updateElementName(self, old_name, new_name):
         if TextMatched(self.typeName, old_name):
@@ -1143,10 +1003,6 @@ if cls:
 
 
 def _updateVariableVarListPlain(cls):
-    """
-    Args:
-        cls:
-    """
 
     def gettypeAsText(self):
         vartype_content = self.gettype().getcontent()
@@ -1204,10 +1060,6 @@ if cls:
 
 
 def _updateTypesProjectClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def getdataTypeElements(self):
         return self.dataTypes.getdataType()
@@ -1313,20 +1165,10 @@ if cls:
 
 
 def _updateBaseTypeElementName(self, old_name, new_name):
-    """
-    Args:
-        self:
-        old_name:
-        new_name:
-    """
     self.baseType.updateElementName(old_name, new_name)
 
 
 def _updateDataTypeDataTypesClass(cls):
-    """
-    Args:
-        cls:
-    """
     setattr(cls, "updateElementName", _updateBaseTypeElementName)
 
     def Search(self, criteria, parent_infos=None):
@@ -1353,10 +1195,6 @@ if cls:
 
 
 def _updateDataTypeClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def updateElementName(self, old_name, new_name):
         content_name = self.content.getLocalTag()
@@ -1395,10 +1233,6 @@ if cls:
 
 
 def _updateDerivedDataTypeClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def updateElementName(self, old_name, new_name):
         if TextMatched(self.name, old_name):
@@ -1422,10 +1256,6 @@ if cls:
 
 
 def _updateArrayDataTypeClass(cls):
-    """
-    Args:
-        cls:
-    """
     setattr(cls, "updateElementName", _updateBaseTypeElementName)
 
     def Search(self, criteria, parent_infos=None):
@@ -1449,12 +1279,6 @@ if cls:
 
 
 def _SearchInSubrange(self, criteria, parent_infos=None):
-    """
-    Args:
-        self:
-        criteria:
-        parent_infos:
-    """
     parent_infos = [] if parent_infos is None else parent_infos
     search_result = self.baseType.Search(criteria, parent_infos)
     search_result.extend(_Search([("lower", self.range.getlower()),
@@ -1481,10 +1305,6 @@ if cls:
 
 
 def _updateEnumDataTypeClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def updateElementName(self, old_name, new_name):
         pass
@@ -1513,10 +1333,6 @@ if cls:
 
 
 def _getvariableTypeinfos(variable_type):
-    """
-    Args:
-        variable_type:
-    """
     type_content = variable_type.getcontent()
     type_content_type = type_content.getLocalTag()
     if type_content_type == "derived":
@@ -1525,10 +1341,6 @@ def _getvariableTypeinfos(variable_type):
 
 
 def _updatePouPousClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def getblockInfos(self):
         block_infos = {
@@ -1702,6 +1514,7 @@ def _updatePouPousClass(cls):
         var.settype(el)
 
     setattr(cls, "setvar", setvar)
+
     def setvars(self, vars):
         if self.interface is None:
             self.interface = PLCOpenParser.CreateElement("interface", "pou")
@@ -1709,8 +1522,8 @@ def _updatePouPousClass(cls):
 
     setattr(cls, "setvars", setvars)
 
-    def addpouExternalVar(self, var_type, name):
-        self.addpouVar(var_type, name, "externalVars")
+    def addpouExternalVar(self, var_type, name, **args):
+        self.addpouVar(var_type, name, "externalVars", **args)
 
     setattr(cls, "addpouExternalVar", addpouExternalVar)
 
@@ -2013,11 +1826,6 @@ if cls:
 
 
 def setbodyType(self, body_type):
-    """
-    Args:
-        self:
-        body_type:
-    """
     if body_type in ["IL", "ST", "LD", "FBD", "SFC"]:
         self.body.setcontent(PLCOpenParser.CreateElement(body_type, "body"))
     else:
@@ -2025,116 +1833,54 @@ def setbodyType(self, body_type):
 
 
 def getbodyType(self):
-    """
-    Args:
-        self:
-    """
     return self.body.getcontent().getLocalTag()
 
 
 def resetexecutionOrder(self):
-    """
-    Args:
-        self:
-    """
     self.body.resetexecutionOrder()
 
 
 def compileexecutionOrder(self):
-    """
-    Args:
-        self:
-    """
     self.body.compileexecutionOrder()
 
 
 def setelementExecutionOrder(self, instance, new_executionOrder):
-    """
-    Args:
-        self:
-        instance:
-        new_executionOrder:
-    """
     self.body.setelementExecutionOrder(instance, new_executionOrder)
 
 
 def addinstance(self, instance):
-    """
-    Args:
-        self:
-        instance:
-    """
     self.body.appendcontentInstance(instance)
 
 
 def getinstances(self):
-    """
-    Args:
-        self:
-    """
     return self.body.getcontentInstances()
 
 
 def getinstance(self, id):
-    """
-    Args:
-        self:
-        id:
-    """
     return self.body.getcontentInstance(id)
 
 
 def getrandomInstance(self, exclude):
-    """
-    Args:
-        self:
-        exclude:
-    """
     return self.body.getcontentRandomInstance(exclude)
 
 
 def getinstanceByName(self, name):
-    """
-    Args:
-        self:
-        name:
-    """
     return self.body.getcontentInstanceByName(name)
 
 
 def removeinstance(self, id):
-    """
-    Args:
-        self:
-        id:
-    """
     self.body.removecontentInstance(id)
 
 
 def settext(self, text):
-    """
-    Args:
-        self:
-        text:
-    """
     self.body.settext(text)
 
 
 def gettext(self):
-    """
-    Args:
-        self:
-    """
     return self.body.gettext()
 
 
 def hasblock(self, name=None, block_type=None):
-    """
-    Args:
-        self:
-        name:
-        block_type:
-    """
     if self.getbodyType() in ["FBD", "LD", "SFC"]:
         for instance in self.getinstances():
             if isinstance(instance, PLCOpenParser.GetElementClass("block", "fbdObjects")) and \
@@ -2146,32 +1892,16 @@ def hasblock(self, name=None, block_type=None):
 
 
 def updateElementName(self, old_name, new_name):
-    """
-    Args:
-        self:
-        old_name:
-        new_name:
-    """
     self.body.updateElementName(old_name, new_name)
 
 
 def updateElementAddress(self, address_model, new_leading):
-    """
-    Args:
-        self:
-        address_model:
-        new_leading:
-    """
     self.body.updateElementAddress(address_model, new_leading)
 
 
 # ----------------------------------------------------------------------
 
 def _updateTransitionTransitionsClass(cls):
-    """
-    Args:
-        cls:
-    """
     setattr(cls, "setbodyType", setbodyType)
     setattr(cls, "getbodyType", getbodyType)
     setattr(cls, "resetexecutionOrder", resetexecutionOrder)
@@ -2209,10 +1939,6 @@ if cls:
 
 
 def _updateActionActionsClass(cls):
-    """
-    Args:
-        cls:
-    """
     setattr(cls, "setbodyType", setbodyType)
     setattr(cls, "getbodyType", getbodyType)
     setattr(cls, "resetexecutionOrder", resetexecutionOrder)
@@ -2250,10 +1976,6 @@ if cls:
 
 
 def _updateBodyClass(cls):
-    """
-    Args:
-        cls:
-    """
     cls.currentExecutionOrderId = 0
     cls.checkedBlocksDict = {}
 
@@ -2469,52 +2191,26 @@ if cls:
 
 
 def getx(self):
-    """
-    Args:
-        self:
-    """
     return self.position.getx()
 
 
 def gety(self):
-    """
-    Args:
-        self:
-    """
     return self.position.gety()
 
 
 def setx(self, x):
-    """
-    Args:
-        self:
-        x:
-    """
     self.position.setx(x)
 
 
 def sety(self, y):
-    """
-    Args:
-        self:
-        y:
-    """
     self.position.sety(y)
 
 
 def _getBoundingBox(self):
-    """
-    Args:
-        self:
-    """
     return rect(self.getx(), self.gety(), self.getwidth(), self.getheight())
 
 
 def _getConnectionsBoundingBox(connectionPointIn):
-    """
-    Args:
-        connectionPointIn:
-    """
     bbox = rect()
     connections = connectionPointIn.getconnections()
     if connections is not None:
@@ -2525,10 +2221,6 @@ def _getConnectionsBoundingBox(connectionPointIn):
 
 
 def _getBoundingBoxSingle(self):
-    """
-    Args:
-        self:
-    """
     bbox = _getBoundingBox(self)
     if self.connectionPointIn is not None:
         bbox.union(_getConnectionsBoundingBox(self.connectionPointIn))
@@ -2536,10 +2228,6 @@ def _getBoundingBoxSingle(self):
 
 
 def _getBoundingBoxMultiple(self):
-    """
-    Args:
-        self:
-    """
     bbox = _getBoundingBox(self)
     for connectionPointIn in self.getconnectionPointIn():
         bbox.union(_getConnectionsBoundingBox(connectionPointIn))
@@ -2547,12 +2235,6 @@ def _getBoundingBoxMultiple(self):
 
 
 def _filterConnections(connectionPointIn, localId, connections):
-    """
-    Args:
-        connectionPointIn:
-        localId:
-        connections:
-    """
     in_connections = connectionPointIn.getconnections()
     if in_connections is not None:
         for connection in in_connections:
@@ -2563,41 +2245,21 @@ def _filterConnections(connectionPointIn, localId, connections):
 
 
 def _filterConnectionsSingle(self, connections):
-    """
-    Args:
-        self:
-        connections:
-    """
     if self.connectionPointIn is not None:
         _filterConnections(self.connectionPointIn, self.localId, connections)
 
 
 def _filterConnectionsMultiple(self, connections):
-    """
-    Args:
-        self:
-        connections:
-    """
     for connectionPointIn in self.getconnectionPointIn():
         _filterConnections(connectionPointIn, self.localId, connections)
 
 
 def _getconnectionsdefinition(instance, connections_end):
-    """
-    Args:
-        instance:
-        connections_end:
-    """
     local_id = instance.getlocalId()
     return dict([((local_id, end), True) for end in connections_end])
 
 
 def _updateConnectionsId(connectionPointIn, translation):
-    """
-    Args:
-        connectionPointIn:
-        translation:
-    """
     connections_end = []
     connections = connectionPointIn.getconnections()
     if connections is not None:
@@ -2610,11 +2272,6 @@ def _updateConnectionsId(connectionPointIn, translation):
 
 
 def _updateConnectionsIdSingle(self, translation):
-    """
-    Args:
-        self:
-        translation:
-    """
     connections_end = []
     if self.connectionPointIn is not None:
         connections_end = _updateConnectionsId(self.connectionPointIn, translation)
@@ -2622,11 +2279,6 @@ def _updateConnectionsIdSingle(self, translation):
 
 
 def _updateConnectionsIdMultiple(self, translation):
-    """
-    Args:
-        self:
-        translation:
-    """
     connections_end = []
     for connectionPointIn in self.getconnectionPointIn():
         connections_end.extend(_updateConnectionsId(connectionPointIn, translation))
@@ -2634,23 +2286,11 @@ def _updateConnectionsIdMultiple(self, translation):
 
 
 def _translate(self, dx, dy):
-    """
-    Args:
-        self:
-        dx:
-        dy:
-    """
     self.setx(self.getx() + dx)
     self.sety(self.gety() + dy)
 
 
 def _translateConnections(connectionPointIn, dx, dy):
-    """
-    Args:
-        connectionPointIn:
-        dx:
-        dy:
-    """
     connections = connectionPointIn.getconnections()
     if connections is not None:
         for connection in connections:
@@ -2660,56 +2300,26 @@ def _translateConnections(connectionPointIn, dx, dy):
 
 
 def _translateSingle(self, dx, dy):
-    """
-    Args:
-        self:
-        dx:
-        dy:
-    """
     _translate(self, dx, dy)
     if self.connectionPointIn is not None:
         _translateConnections(self.connectionPointIn, dx, dy)
 
 
 def _translateMultiple(self, dx, dy):
-    """
-    Args:
-        self:
-        dx:
-        dy:
-    """
     _translate(self, dx, dy)
     for connectionPointIn in self.getconnectionPointIn():
         _translateConnections(connectionPointIn, dx, dy)
 
 
 def _updateElementName(self, old_name, new_name):
-    """
-    Args:
-        self:
-        old_name:
-        new_name:
-    """
     pass
 
 
 def _updateElementAddress(self, address_model, new_leading):
-    """
-    Args:
-        self:
-        address_model:
-        new_leading:
-    """
     pass
 
 
 def _SearchInElement(self, criteria, parent_infos=None):
-    """
-    Args:
-        self:
-        criteria:
-        parent_infos:
-    """
     return []
 
 
@@ -2730,12 +2340,6 @@ _connectionsFunctions = {
 
 
 def _initElementClass(name, parent, connectionPointInType="none"):
-    """
-    Args:
-        name:
-        parent:
-        connectionPointInType:
-    """
     cls = PLCOpenParser.GetElementClass(name, parent)
     if cls:
         setattr(cls, "getx", getx)
@@ -2756,10 +2360,6 @@ def _initElementClass(name, parent, connectionPointInType="none"):
 
 
 def _updateCommentCommonObjectsClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setcontentText(self, text):
         self.content.setanyText(text)
@@ -2797,10 +2397,6 @@ if cls:
 
 
 def _updateBlockFbdObjectsClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def getBoundingBox(self):
         bbox = _getBoundingBox(self)
@@ -2866,31 +2462,15 @@ _initElementClass("rightPowerRail", "ldObjects", "multiple")
 
 
 def _UpdateLDElementName(self, old_name, new_name):
-    """
-    Args:
-        self:
-        old_name:
-        new_name:
-    """
     if TextMatched(self.variable, old_name):
         self.variable = new_name
 
 
 def _UpdateLDElementAddress(self, address_model, new_leading):
-    """
-    Args:
-        self:
-        address_model:
-        new_leading:
-    """
     self.variable = update_address(self.variable, address_model, new_leading)
 
 
 def _getSearchInLDElement(ld_element_type):
-    """
-    Args:
-        ld_element_type:
-    """
 
     def SearchInLDElement(self, criteria, parent_infos=None):
         parent_infos = [] if parent_infos is None else parent_infos
@@ -2922,10 +2502,6 @@ if cls:
 
 
 def _updateStepSfcObjectSingleClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def Search(self, criteria, parent_infos=None):
         parent_infos = [] if parent_infos is None else parent_infos
@@ -2943,10 +2519,6 @@ if cls:
 
 
 def _updateTransitionSfcObjectsClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setconditionContent(self, condition_type, value):
         if self.condition is None:
@@ -3085,10 +2657,6 @@ _initElementClass("simultaneousConvergence", "sfcObjects", "multiple")
 
 
 def _updateJumpStepSfcObjectSingleClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def Search(self, criteria, parent_infos):
         return _Search([("target", self.gettargetName())], criteria, parent_infos + ["jump", self.getlocalId()])
@@ -3105,10 +2673,6 @@ if cls:
 
 
 def _updateActionActionBlockClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setreferenceName(self, name):
         if self.reference is not None:
@@ -3177,10 +2741,6 @@ if cls:
 
 
 def _updateActionBlockCommonObjectsSingleClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setactions(self, actions):
         self.action = []
@@ -3257,34 +2817,16 @@ if cls:
 
 
 def _SearchInIOVariable(self, criteria, parent_infos=None):
-    """
-    Args:
-        self:
-        criteria:
-        parent_infos:
-    """
     parent_infos = [] if parent_infos is None else parent_infos
     return _Search([("expression", self.expression)], criteria, parent_infos + ["io_variable", self.getlocalId()])
 
 
 def _UpdateIOElementName(self, old_name, new_name):
-    """
-    Args:
-        self:
-        old_name:
-        new_name:
-    """
     if TextMatched(self.expression, old_name):
         self.expression = new_name
 
 
 def _UpdateIOElementAddress(self, address_model, new_leading):
-    """
-    Args:
-        self:
-        address_model:
-        new_leading:
-    """
     self.expression = update_address(self.expression, address_model, new_leading)
 
 
@@ -3308,12 +2850,6 @@ if cls:
 
 
 def _SearchInConnector(self, criteria, parent_infos=None):
-    """
-    Args:
-        self:
-        criteria:
-        parent_infos:
-    """
     parent_infos = [] if parent_infos is None else parent_infos
     return _Search([("name", self.getname())], criteria, parent_infos + ["connector", self.getlocalId()])
 
@@ -3322,10 +2858,6 @@ def _SearchInConnector(self, criteria, parent_infos=None):
 
 
 def _updateContinuationCommonObjectsClass(cls):
-    """
-    Args:
-        cls:
-    """
     setattr(cls, "Search", _SearchInConnector)
 
     def updateElementName(self, old_name, new_name):
@@ -3344,10 +2876,6 @@ if cls:
 
 
 def _updateConnectorCommonObjectsSingleClass(cls):
-    """
-    Args:
-        cls:
-    """
     setattr(cls, "Search", _SearchInConnector)
 
     def updateElementName(self, old_name, new_name):
@@ -3366,10 +2894,6 @@ if cls:
 
 
 def _updateConnectionClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setpoints(self, points):
         positions = []
@@ -3400,10 +2924,6 @@ if cls:
 
 
 def _updateConnectionPointInClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setrelPositionXY(self, x, y):
         self.relPosition = PLCOpenParser.CreateElement("relPosition", "connectionPointIn")
@@ -3500,12 +3020,6 @@ def _updateConnectionPointInClass(cls):
 cls = PLCOpenParser.GetElementClass("connectionPointOut")
 if cls:
     def setrelPositionXY(self, x, y):
-        """
-        Args:
-            self:
-            x:
-            y:
-        """
         self.relPosition = PLCOpenParser.CreateElement("relPosition", "connectionPointOut")
         self.relPosition.setx(x)
         self.relPosition.sety(y)
@@ -3531,10 +3045,6 @@ if cls:
 
 
 def _updateValueClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setvalue(self, value):
         value = value.strip()
@@ -3564,10 +3074,6 @@ if cls:
 
 
 def extractValues(values):
-    """
-    Args:
-        values:
-    """
     items = values.split(",")
     i = 1
     while i < len(items):
@@ -3583,10 +3089,6 @@ def extractValues(values):
 
 
 def _updateArrayValueValueClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setvalue(self, value):
         elements = []
@@ -3634,10 +3136,6 @@ if cls:
 
 
 def _updateStructValueValueClass(cls):
-    """
-    Args:
-        cls:
-    """
 
     def setvalue(self, value):
         elements = []

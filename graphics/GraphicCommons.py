@@ -114,12 +114,6 @@ HANDLE_CURSORS = {
 
 
 def round_scaling(x, n, constraint=0):
-    """
-    Args:
-        x:
-        n:
-        constraint:
-    """
     fraction = float(x) / float(n)
     if constraint == -1:
         xround = int(fraction)
@@ -135,12 +129,9 @@ def round_scaling(x, n, constraint=0):
 # -------------------------------------------------------------------------------
 
 def vector(p1, p2, normal=True):
-    """Create a vector from two points and define if vector must be normal
+    """
+    Create a vector from two points and define if vector must be normal
 
-    Args:
-        p1:
-        p2:
-        normal:
     """
     vector = (p2.x - p1.x, p2.y - p1.y)
     if normal:
@@ -149,19 +140,17 @@ def vector(p1, p2, normal=True):
 
 
 def norm(v):
-    """Calculate the norm of a given vector
+    """
+    Calculate the norm of a given vector
 
-    Args:
-        v:
     """
     return sqrt(v[0] * v[0] + v[1] * v[1])
 
 
 def normalize(v):
-    """Normalize a given vector
+    """
+    Normalize a given vector
 
-    Args:
-        v:
     """
     v_norm = norm(v)
     # Verifie if it is not a null vector
@@ -172,42 +161,33 @@ def normalize(v):
 
 
 def is_null_vector(v):
-    """Calculate the scalar product of two vectors
+    """
+    Calculate the scalar product of two vectors
 
-    Args:
-        v:
     """
     return v == (0, 0)
 
 
 def add_vectors(v1, v2):
-    """Calculate the scalar product of two vectors
+    """
+    Calculate the scalar product of two vectors
 
-    Args:
-        v1:
-        v2:
     """
     return (v1[0] + v2[0], v1[1] + v2[1])
 
 
 def product(v1, v2):
-    """Calculate the scalar product of two vectors
+    """
+    Calculate the scalar product of two vectors
 
-    Args:
-        v1:
-        v2:
     """
     return v1[0] * v2[0] + v1[1] * v2[1]
 
 
 def GetScaledEventPosition(event, dc, scaling):
-    """Function that calculates the nearest point of the grid defined by scaling
-    for the given point
+    """
+    Function that calculates the nearest point of the grid defined by scaling for the given point
 
-    Args:
-        event:
-        dc:
-        scaling:
     """
     pos = event.GetLogicalPosition(dc)
     if scaling:
@@ -217,12 +197,9 @@ def GetScaledEventPosition(event, dc, scaling):
 
 
 def DirectionChoice(v_base, v_target, dir_target):
-    """Function that choose a direction during the wire points generation
+    """
+    Function that choose a direction during the wire points generation
 
-    Args:
-        v_base:
-        v_target:
-        dir_target:
     """
     dir_product = product(v_base, v_target)
     if dir_product < 0:
@@ -233,12 +210,6 @@ def DirectionChoice(v_base, v_target, dir_target):
 
 
 def MiterPen(colour, width=1, style=wx.SOLID):
-    """
-    Args:
-        colour:
-        width:
-        style:
-    """
     pen = wx.Pen(colour, width, style)
     pen.SetJoin(wx.JOIN_MITER)
     pen.SetCap(wx.CAP_PROJECTING)
@@ -251,21 +222,11 @@ def MiterPen(colour, width=1, style=wx.SOLID):
 
 
 def AddHighlight(highlights, infos):
-    """
-    Args:
-        highlights:
-        infos:
-    """
     RemoveHighlight(highlights, infos)
     highlights.append(infos)
 
 
 def RemoveHighlight(highlights, infos):
-    """
-    Args:
-        highlights:
-        infos:
-    """
     if infos in highlights:
         highlights.remove(infos)
         return True
@@ -273,25 +234,12 @@ def RemoveHighlight(highlights, infos):
 
 
 def ClearHighlights(highlights, highlight_type=None):
-    """
-    Args:
-        highlights:
-        highlight_type:
-    """
     if highlight_type is not None:
         return [highlight for highlight in highlights if highlight[2] != highlight_type]
     return []
 
 
 def DrawHighlightedText(dc, text, highlights, x, y):
-    """
-    Args:
-        dc:
-        text:
-        highlights:
-        x:
-        y:
-    """
     current_pen = dc.GetPen()
     dc.SetPen(wx.TRANSPARENT_PEN)
     for start, end, highlight_type in highlights:
@@ -311,15 +259,12 @@ def DrawHighlightedText(dc, text, highlights, x, y):
 
 
 class Graphic_Element(ToolTipProducer):
-    """Class that implements a generic graphic element"""
+    """
+    Class that implements a generic graphic element
+    """
 
     # Create a new graphic element
     def __init__(self, parent, id=None):
-        """
-        Args:
-            parent:
-            id:
-        """
         ToolTipProducer.__init__(self, parent)
         self.Parent = parent
         self.Id = id
@@ -339,10 +284,6 @@ class Graphic_Element(ToolTipProducer):
         return [self.Id], []
 
     def TestVisible(self, screen):
-        """
-        Args:
-            screen:
-        """
         self.Visible = self.Selected or self.GetRedrawRect().Intersects(screen)
 
     def IsVisible(self):
@@ -352,18 +293,9 @@ class Graphic_Element(ToolTipProducer):
         pass
 
     def GetConnectorTranslation(self, element):
-        """
-        Args:
-            element:
-        """
         return {}
 
     def FindNearestConnector(self, position, connectors):
-        """
-        Args:
-            position:
-            connectors:
-        """
         distances = []
         for connector in connectors:
             connector_pos = connector.GetRelPosition()
@@ -380,18 +312,9 @@ class Graphic_Element(ToolTipProducer):
         return None
 
     def IsOfType(self, type, reference):
-        """
-        Args:
-            type:
-            reference:
-        """
         return self.Parent.IsOfType(type, reference)
 
     def IsEndType(self, type):
-        """
-        Args:
-            type:
-        """
         return self.Parent.IsEndType(type)
 
     def GetDragging(self):
@@ -399,19 +322,10 @@ class Graphic_Element(ToolTipProducer):
 
     # Make a clone of this element
     def Clone(self, parent):
-        """
-        Args:
-            parent:
-        """
         return Graphic_Element(parent, self.Id)
 
     # Changes the block position
     def SetPosition(self, x, y):
-        """
-        Args:
-            x:
-            y:
-        """
         self.Pos.x = x
         self.Pos.y = y
         self.RefreshConnected()
@@ -423,11 +337,6 @@ class Graphic_Element(ToolTipProducer):
 
     # Changes the element size
     def SetSize(self, width, height):
-        """
-        Args:
-            width:
-            height:
-        """
         self.Size.SetWidth(width)
         self.Size.SetHeight(height)
         self.RefreshConnectors()
@@ -443,12 +352,6 @@ class Graphic_Element(ToolTipProducer):
 
     # Set size of the element to the minimum size
     def SetBestSize(self, scaling, x_factor=0.5, y_factor=0.5):
-        """
-        Args:
-            scaling:
-            x_factor:
-            y_factor:
-        """
         width, height = self.GetSize()
         posx, posy = self.GetPosition()
         min_width, min_height = self.GetMinSize()
@@ -472,18 +375,10 @@ class Graphic_Element(ToolTipProducer):
 
     # Refresh the position of wires connected to element inputs and outputs
     def RefreshConnected(self, exclude=None):
-        """
-        Args:
-            exclude:
-        """
         pass
 
     # Change the parent
     def SetParent(self, parent):
-        """
-        Args:
-            parent:
-        """
         self.Parent = parent
 
     # Override this method for defining the method to call for deleting this element
@@ -496,11 +391,6 @@ class Graphic_Element(ToolTipProducer):
 
     # Returns if the point given is in the bounding box
     def HitTest(self, pt, connectors=True):
-        """
-        Args:
-            pt:
-            connectors:
-        """
         if connectors:
             rect = self.BoundingBox
         else:
@@ -509,10 +399,6 @@ class Graphic_Element(ToolTipProducer):
 
     # Returns if the point given is in the bounding box
     def IsInSelection(self, rect):
-        """
-        Args:
-            rect:
-        """
         return rect.Contains(self.BoundingBox.x, self.BoundingBox.y) and rect.Contains(
             self.BoundingBox.x + self.BoundingBox.width, self.BoundingBox.y + self.BoundingBox.height)
 
@@ -526,11 +412,6 @@ class Graphic_Element(ToolTipProducer):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
-        """
-        Args:
-            movex:
-            movey:
-        """
         scalex, scaley = self.Parent.GetViewScale()
         rect = wx.Rect()
         rect.x = self.BoundingBox.x - int(HANDLE_SIZE / scalex) - 3 - abs(movex)
@@ -540,10 +421,6 @@ class Graphic_Element(ToolTipProducer):
         return rect
 
     def Refresh(self, rect=None):
-        """
-        Args:
-            rect:
-        """
         if self.Visible:
             if rect is not None:
                 self.Parent.RefreshRect(self.Parent.GetScrolledRect(rect), False)
@@ -552,32 +429,17 @@ class Graphic_Element(ToolTipProducer):
 
     # Change the variable that indicates if this element is selected
     def SetSelected(self, selected):
-        """
-        Args:
-            selected:
-        """
         self.Selected = selected
         self.Refresh()
 
     # Change the variable that indicates if this element is highlighted
     def SetHighlighted(self, highlighted):
-        """
-        Args:
-            highlighted:
-        """
         self.Highlighted = highlighted
         self.Refresh()
 
     # Test if the point is on a handle of this element
     def TestHandle(self, event, scalex, scaley, pt):
 
-        """
-        Args:
-            event:
-            scalex:
-            scaley:
-            pt:
-        """
         left = (self.BoundingBox.x - 2) * scalex - HANDLE_SIZE
         center = (self.BoundingBox.x + self.BoundingBox.width // 2) * scalex - HANDLE_SIZE // 2
         right = (self.BoundingBox.x + self.BoundingBox.width + 2) * scalex
@@ -618,12 +480,6 @@ class Graphic_Element(ToolTipProducer):
     # Method called when a LeftDown event have been generated
     def OnLeftDown(self, event, dc, scaling):
         # Test if an handle have been clicked
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         dc = self.Parent.GetLogicalDC()
         scalex, scaley = dc.GetUserScale()
         pos = event.GetPosition()
@@ -647,12 +503,6 @@ class Graphic_Element(ToolTipProducer):
     # Method called when a LeftUp event have been generated
     def OnLeftUp(self, event, dc, scaling):
         # If a dragging have been initiated
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         if self.Dragging and self.oldPos:
             self.RefreshModel()
             self.Parent.RefreshBuffer()
@@ -662,22 +512,10 @@ class Graphic_Element(ToolTipProducer):
 
     # Method called when a RightDown event have been generated
     def OnRightDown(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         pass
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         if self.Dragging and self.oldPos:
             self.RefreshModel()
             self.Parent.RefreshBuffer()
@@ -689,23 +527,11 @@ class Graphic_Element(ToolTipProducer):
 
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         pass
 
     # Method called when a Motion event have been generated
     def OnMotion(self, event, dc, scaling):
         # If the cursor is dragging and the element have been clicked
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         if event.Dragging() and self.oldPos:
             # Calculate the movement of cursor
             pos = GetScaledEventPosition(event, dc, scaling)
@@ -741,12 +567,6 @@ class Graphic_Element(ToolTipProducer):
 
     # Moves the element
     def Move(self, dx, dy, exclude=None):
-        """
-        Args:
-            dx:
-            dy:
-            exclude:
-        """
         self.Pos.x += max(-self.BoundingBox.x, dx)
         self.Pos.y += max(-self.BoundingBox.y, dy)
         self.RefreshConnected(exclude)
@@ -754,27 +574,11 @@ class Graphic_Element(ToolTipProducer):
 
     # Resizes the element from position and size given
     def Resize(self, x, y, width, height):
-        """
-        Args:
-            x:
-            y:
-            width:
-            height:
-        """
         self.Move(x, y)
         self.SetSize(width, height)
 
     # Refreshes the element state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling, width_fac=1, height_fac=1):
-        """
-        Args:
-            movex:
-            movey:
-            event:
-            scaling:
-            width_fac:
-            height_fac:
-        """
         handle_type, handle = self.Handle
         # If it is a resize handle, calculate the values from resizing
         if handle_type == HANDLE_RESIZE:
@@ -855,48 +659,22 @@ class Graphic_Element(ToolTipProducer):
 
     # Override this method for defining the method to call for adding an highlight to this element
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         pass
 
     # Override this method for defining the method to call for removing an highlight from this element
     def RemoveHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         pass
 
     # Override this method for defining the method to call for removing all the highlights of one particular type from this element
     def ClearHighlight(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         pass
 
     # Override this method for defining the method to call for refreshing the model of this element
     def RefreshModel(self, move=True):
-        """
-        Args:
-            move:
-        """
         pass
 
     # Draws the highlightment of this element if it is highlighted (can be overwritten)
     def DrawHighlightment(self, dc):
-        """
-        Args:
-            dc:
-        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         dc.SetPen(MiterPen(HIGHLIGHTCOLOR))
@@ -911,10 +689,6 @@ class Graphic_Element(ToolTipProducer):
 
     # Draws the handles of this element if it is selected
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         if not getattr(dc, "printing", False):
             if self.Highlighted:
                 self.DrawHighlightment(dc)
@@ -946,14 +720,12 @@ class Graphic_Element(ToolTipProducer):
 
 
 class Graphic_Group(Graphic_Element):
-    """Class that implements a group of graphic elements"""
+    """
+    Class that implements a group of graphic elements
+    """
 
     # Create a new group of graphic elements
     def __init__(self, parent):
-        """
-        Args:
-            parent:
-        """
         Graphic_Element.__init__(self, parent)
         self.Elements = []
         self.RefreshWireExclusion()
@@ -974,11 +746,6 @@ class Graphic_Group(Graphic_Element):
 
     # Make a clone of this element
     def Clone(self, parent, pos=None):
-        """
-        Args:
-            parent:
-            pos:
-        """
         group = Graphic_Group(parent)
         connectors = {}
         exclude_names = {}
@@ -1020,10 +787,6 @@ class Graphic_Group(Graphic_Element):
         return group
 
     def CanAddBlocks(self, parent):
-        """
-        Args:
-            parent:
-        """
         valid = True
         for element in self.Elements:
             if not isinstance(element, Wire):
@@ -1048,11 +811,6 @@ class Graphic_Group(Graphic_Element):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
-        """
-        Args:
-            movex:
-            movey:
-        """
         rect = None
         for element in self.Elements:
             if rect is None:
@@ -1076,11 +834,6 @@ class Graphic_Group(Graphic_Element):
 
     # Returns if the point given is in the bounding box of one of the elements of this group
     def HitTest(self, pt, connectors=True):
-        """
-        Args:
-            pt:
-            connectors:
-        """
         result = False
         for element in self.Elements:
             result |= element.HitTest(pt, connectors)
@@ -1088,18 +841,10 @@ class Graphic_Group(Graphic_Element):
 
     # Returns if the element given is in this group
     def IsElementIn(self, element):
-        """
-        Args:
-            element:
-        """
         return element in self.Elements
 
     # Change the elements of the group
     def SetElements(self, elements):
-        """
-        Args:
-            elements:
-        """
         self.Elements = elements
         self.RefreshWireExclusion()
         self.RefreshBoundingBox()
@@ -1110,11 +855,6 @@ class Graphic_Group(Graphic_Element):
 
     # Align the group elements
     def AlignElements(self, horizontally, vertically):
-        """
-        Args:
-            horizontally:
-            vertically:
-        """
         minx = self.BoundingBox.x + self.BoundingBox.width
         miny = self.BoundingBox.y + self.BoundingBox.height
         maxx = self.BoundingBox.x
@@ -1151,18 +891,10 @@ class Graphic_Group(Graphic_Element):
 
     # Add the given element to the group of elements
     def AddElement(self, element):
-        """
-        Args:
-            element:
-        """
         self.Elements.append(element)
 
     # Remove or select the given element if it is or not in the group
     def SelectElement(self, element):
-        """
-        Args:
-            element:
-        """
         if element in self.Elements:
             self.Elements.remove(element)
         else:
@@ -1172,11 +904,6 @@ class Graphic_Group(Graphic_Element):
 
     # Move this group of elements
     def Move(self, movex, movey):
-        """
-        Args:
-            movex:
-            movey:
-        """
         movex = max(-self.BoundingBox.x, movex)
         movey = max(-self.BoundingBox.y, movey)
         # Move all the elements of the group
@@ -1208,19 +935,10 @@ class Graphic_Group(Graphic_Element):
 
     # Forbids to change the group position
     def SetPosition(self, x, y):
-        """
-        Args:
-            x:
-            y:
-        """
         pass
 
     # Returns the position of this group
     def GetPosition(self, exclude_wires=False):
-        """
-        Args:
-            exclude_wires:
-        """
         if exclude_wires:
             posx = posy = None
             for element in self.Elements:
@@ -1238,11 +956,6 @@ class Graphic_Group(Graphic_Element):
 
     # Forbids to change the group size
     def SetSize(self, width, height):
-        """
-        Args:
-            width:
-            height:
-        """
         pass
 
     # Returns the size of this group
@@ -1251,10 +964,6 @@ class Graphic_Group(Graphic_Element):
 
     # Set size of the group elements to their minimum size
     def SetBestSize(self, scaling):
-        """
-        Args:
-            scaling:
-        """
         max_movex = max_movey = 0
         for element in self.Elements:
             movex, movey = element.SetBestSize(scaling)
@@ -1264,13 +973,6 @@ class Graphic_Group(Graphic_Element):
 
     # Refreshes the group elements to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
-        """
-        Args:
-            movex:
-            movey:
-            event:
-            scaling:
-        """
         handle_type, _handle = self.Handle
         # If it is a move handle, Move this group elements
         if handle_type == HANDLE_MOVE:
@@ -1295,30 +997,16 @@ class Graphic_Group(Graphic_Element):
 
     # Change the variable that indicates if this element is highlighted
     def SetHighlighted(self, highlighted):
-        """
-        Args:
-            highlighted:
-        """
         for element in self.Elements:
             element.SetHighlighted(highlighted)
 
     def HighlightPoint(self, pos):
-        """
-        Args:
-            pos:
-        """
         for element in self.Elements:
             if isinstance(element, Wire):
                 element.HighlightPoint(pos)
 
     # Method called when a LeftDown event have been generated
     def OnLeftDown(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         Graphic_Element.OnLeftDown(self, event, dc, scaling)
         self.StartPos = wx.Point(*self.GetPosition(True))
         for element in self.Elements:
@@ -1326,39 +1014,21 @@ class Graphic_Group(Graphic_Element):
 
     # Change the variable that indicates if the elemente is selected
     def SetSelected(self, selected):
-        """
-        Args:
-            selected:
-        """
         for element in self.Elements:
             element.SetSelected(selected)
 
     # Method called when a RightUp event has been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the menu with special items for a group
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         self.Parent.PopupGroupMenu()
 
     # Refreshes the model of all the elements of this group
     def RefreshModel(self, move=True):
-        """
-        Args:
-            move:
-        """
         for element in self.Elements:
             element.RefreshModel(move)
 
     # Draws the handles of this element if it is selected
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         for element in self.Elements:
             element.Draw(dc)
 
@@ -1369,21 +1039,12 @@ class Graphic_Group(Graphic_Element):
 
 
 class Connector(DebugDataConsumer, ToolTipProducer):
-    """Class that implements a connector for any type of block"""
+    """
+    Class that implements a connector for any type of block
+    """
 
     # Create a new connector
     def __init__(self, parent, name, type, position, direction, negated=False, edge="none", onlyone=False):
-        """
-        Args:
-            parent:
-            name:
-            type:
-            position:
-            direction:
-            negated:
-            edge:
-            onlyone:
-        """
         DebugDataConsumer.__init__(self)
         ToolTipProducer.__init__(self, parent.Parent)
         self.ParentBlock = parent
@@ -1416,11 +1077,8 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
-        """
-        Args:
-            movex:
-            movey:
-        """
+        if self.ParentBlock == None:
+            return None
         parent_pos = self.ParentBlock.GetPosition()
         x = min(parent_pos[0] + self.Pos.x, parent_pos[0] + self.Pos.x + self.Direction[0] * CONNECTOR_SIZE)
         y = min(parent_pos[1] + self.Pos.y, parent_pos[1] + self.Pos.y + self.Direction[1] * CONNECTOR_SIZE)
@@ -1455,18 +1113,10 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Change the connector selection
     def SetSelected(self, selected):
-        """
-        Args:
-            selected:
-        """
         self.Selected = selected
 
     # Make a clone of the connector
     def Clone(self, parent=None):
-        """
-        Args:
-            parent:
-        """
         if parent is None:
             parent = self.ParentBlock
         return Connector(parent, self.Name, self.Type, wx.Point(self.Pos[0], self.Pos[1]),
@@ -1478,10 +1128,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Returns the connector type
     def GetType(self, raw=False):
-        """
-        Args:
-            raw:
-        """
         if self.ParentBlock.IsEndType(self.Type) or raw:
             return self.Type
         elif (self.Negated or self.Edge != "none") and self.ParentBlock.IsOfType("BOOL", self.Type):
@@ -1499,11 +1145,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Returns the connector type
     def GetConnectedRedrawRect(self, movex, movey):
-        """
-        Args:
-            movex:
-            movey:
-        """
         rect = None
         for wire, _handle in self.Wires:
             if rect is None:
@@ -1514,19 +1155,11 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Returns if connector type is compatible with type given
     def IsCompatible(self, type):
-        """
-        Args:
-            type:
-        """
         reference = self.GetType()
         return self.ParentBlock.IsOfType(type, reference) or self.ParentBlock.IsOfType(reference, type)
 
     # Changes the connector name
     def SetType(self, type):
-        """
-        Args:
-            type:
-        """
         self.Type = type
         for wire, _handle in self.Wires:
             wire.SetValid(wire.IsConnectedCompatible())
@@ -1537,18 +1170,10 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Changes the connector name
     def SetName(self, name):
-        """
-        Args:
-            name:
-        """
         self.Name = name
         self.RefreshNameSize()
 
     def SetForced(self, forced):
-        """
-        Args:
-            forced:
-        """
         if self.Forced != forced:
             self.Forced = forced
             if self.Visible:
@@ -1563,10 +1188,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
         return self.GetComputedValue()
 
     def SetValue(self, value):
-        """
-        Args:
-            value:
-        """
         if self.Value != value:
             self.Value = value
             computed_value = self.GetComputedValue()
@@ -1603,10 +1224,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
         return current
 
     def SpreadCurrent(self, spreading):
-        """
-        Args:
-            spreading:
-        """
         for wire, _handle in self.Wires:
             wire.SetValue(spreading)
 
@@ -1635,10 +1252,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Returns the connector absolute position
     def GetPosition(self, size=True):
-        """
-        Args:
-            size:
-        """
         parent_pos = self.ParentBlock.GetPosition()
         # If the position of the end of the connector is asked
         if size:
@@ -1651,10 +1264,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Change the connector relative position
     def SetPosition(self, pos):
-        """
-        Args:
-            pos:
-        """
         self.Pos = pos
 
     # Returns the connector direction
@@ -1663,29 +1272,14 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Change the connector direction
     def SetDirection(self, direction):
-        """
-        Args:
-            direction:
-        """
         self.Direction = direction
 
     # Connect a wire to this connector at the last place
     def Connect(self, wire, refresh=True):
-        """
-        Args:
-            wire:
-            refresh:
-        """
         self.InsertConnect(len(self.Wires), wire, refresh)
 
     # Connect a wire to this connector at the place given
     def InsertConnect(self, idx, wire, refresh=True):
-        """
-        Args:
-            idx:
-            wire:
-            refresh:
-        """
         if wire not in self.Wires:
             self.Wires.insert(idx, wire)
             if wire[1] == 0:
@@ -1697,10 +1291,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Returns the index of the wire given in the list of connected
     def GetWireIndex(self, wire):
-        """
-        Args:
-            wire:
-        """
         for i, (tmp_wire, _handle) in enumerate(self.Wires):
             if tmp_wire == wire:
                 return i
@@ -1708,12 +1298,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Unconnect a wire or all wires connected to the connector
     def UnConnect(self, wire=None, unconnect=True, delete=False):
-        """
-        Args:
-            wire:
-            unconnect:
-            delete:
-        """
         i = 0
         found = False
         while i < len(self.Wires) and not found:
@@ -1742,10 +1326,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Move the wires connected
     def MoveConnected(self, exclude=None):
-        """
-        Args:
-            exclude:
-        """
         if len(self.Wires) > 0:
             # Calculate the new position of the end point
             parent_pos = self.ParentBlock.GetPosition()
@@ -1770,10 +1350,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Highlight the parent block
     def HighlightParentBlock(self, highlight):
-        """
-        Args:
-            highlight:
-        """
         self.ParentBlock.SetHighlighted(highlight)
         self.ParentBlock.Refresh()
 
@@ -1799,10 +1375,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Changes the connector negated property
     def SetNegated(self, negated):
-        """
-        Args:
-            negated:
-        """
         if self.ParentBlock.IsOfType("BOOL", self.Type):
             self.Negated = negated
             self.Edge = "none"
@@ -1813,21 +1385,12 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Changes the connector edge property
     def SetEdge(self, edge):
-        """
-        Args:
-            edge:
-        """
         if self.ParentBlock.IsOfType("BOOL", self.Type):
             self.Edge = edge
             self.Negated = False
 
     # assume that pointer is already inside of this connector
     def ConnectionAvailable(self, direction=None, exclude=True):
-        """
-        Args:
-            direction:
-            exclude:
-        """
         wire_nums = len(self.Wires)
 
         connector_free = (wire_nums <= 0)
@@ -1841,12 +1404,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Tests if the point given is near from the end point of this connector
     def TestPoint(self, pt, direction=None, exclude=True):
-        """
-        Args:
-            pt:
-            direction:
-            exclude:
-        """
         inside = False
         check_point = (not exclude) and (direction is None or self.Direction == direction)
 
@@ -1864,10 +1421,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Draws the highlightment of this element if it is highlighted
     def DrawHighlightment(self, dc):
-        """
-        Args:
-            dc:
-        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         pen = MiterPen(HIGHLIGHTCOLOR, 2 * scalex + 5)
@@ -1891,13 +1444,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Adds an highlight to the connector
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if highlight_type == ERROR_HIGHLIGHT:
             for wire, _handle in self.Wires:
                 wire.SetValid(False)
@@ -1905,13 +1451,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Removes an highlight from the connector
     def RemoveHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         error = False
         highlights = []
         for highlight in self.Highlights:
@@ -1925,10 +1464,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Removes all the highlights of one particular type from the connector
     def ClearHighlight(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         error = False
         if highlight_type is None:
             self.Highlights = []
@@ -1945,10 +1480,6 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
     # Draws the connector
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         if self.Selected:
             dc.SetPen(MiterPen(wx.BLUE, 3))
             dc.SetBrush(wx.WHITE_BRUSH)
@@ -2044,16 +1575,12 @@ class Connector(DebugDataConsumer, ToolTipProducer):
 
 
 class Wire(Graphic_Element, DebugDataConsumer):
-    """Class that implements a wire for connecting two blocks"""
+    """
+    Class that implements a wire for connecting two blocks
+    """
 
     # Create a new wire
     def __init__(self, parent, start=None, end=None):
-        """
-        Args:
-            parent:
-            start:
-            end:
-        """
         Graphic_Element.__init__(self, parent)
         DebugDataConsumer.__init__(self)
         self.StartPoint = start
@@ -2092,11 +1619,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
-        """
-        Args:
-            movex:
-            movey:
-        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if self.StartConnected:
             rect = rect.Union(self.StartConnected.GetRedrawRect(movex, movey))
@@ -2124,13 +1646,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
         return rect
 
     def Clone(self, parent, connectors=None, dx=0, dy=0):
-        """
-        Args:
-            parent:
-            connectors:
-            dx:
-            dy:
-        """
         connectors = {} if connectors is None else connectors
         start_connector = connectors.get(self.StartConnected, None)
         end_connector = connectors.get(self.EndConnected, None)
@@ -2146,28 +1661,14 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Forbids to change the wire position
     def SetPosition(self, x, y):
-        """
-        Args:
-            x:
-            y:
-        """
         pass
 
     # Forbids to change the wire size
     def SetSize(self, width, height):
-        """
-        Args:
-            width:
-            height:
-        """
         pass
 
     # Moves and Resizes the element for fitting scaling
     def SetBestSize(self, scaling):
-        """
-        Args:
-            scaling:
-        """
         if scaling is not None:
             movex_max = movey_max = 0
             for idx, point in enumerate(self.Points):
@@ -2247,20 +1748,12 @@ class Wire(Graphic_Element, DebugDataConsumer):
         return None
 
     def GetOtherConnected(self, connector):
-        """
-        Args:
-            connector:
-        """
         if self.StartConnected == connector:
             return self.EndConnected
         else:
             return self.StartConnected
 
     def GetOtherConnectedType(self, handle):
-        """
-        Args:
-            handle:
-        """
         if handle == 0:
             return self.GetEndConnectedType()
         else:
@@ -2274,10 +1767,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
         return False
 
     def SetForced(self, forced):
-        """
-        Args:
-            forced:
-        """
         if self.Forced != forced:
             self.Forced = forced
             if self.StartConnected:
@@ -2296,17 +1785,9 @@ class Wire(Graphic_Element, DebugDataConsumer):
         return self.GetComputedValue()
 
     def SetModifier(self, modifier):
-        """
-        Args:
-            modifier:
-        """
         self.Modifier = modifier
 
     def SetValue(self, value):
-        """
-        Args:
-            value:
-        """
         if self.Modifier == "rising":
             value, self.PreviousValue = value and not self.PreviousValue, value
         elif self.Modifier == "falling":
@@ -2346,10 +1827,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
     # Select a segment and not the whole wire. It's useful for Ladder Diagram
     def SetSelectedSegment(self, segment):
         # The last segment is indicated
-        """
-        Args:
-            segment:
-        """
         if segment == -1:
             segment = len(self.Segments) - 1
         # The selected segment is reinitialised
@@ -2378,10 +1855,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
         self.Refresh()
 
     def SetValid(self, valid):
-        """
-        Args:
-            valid:
-        """
         self.Valid = valid
         if self.StartConnected:
             self.StartConnected.RefreshValid()
@@ -2462,11 +1935,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Returns if the point given is on one of the wire segments
     def HitTest(self, pt, connectors=True):
-        """
-        Args:
-            pt:
-            connectors:
-        """
         test = False
         for i in range(len(self.Points) - 1):
             rect = wx.Rect(0, 0, 0, 0)
@@ -2489,10 +1957,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
     # Returns the wire start or end point if the point given is on one of them
     def TestPoint(self, pt):
         # Test the wire start point
-        """
-        Args:
-            pt:
-        """
         rect = wx.Rect(self.Points[0].x - ANCHOR_DISTANCE, self.Points[0].y - ANCHOR_DISTANCE,
                        2 * ANCHOR_DISTANCE, 2 * ANCHOR_DISTANCE)
         if rect.Contains(pt.x, pt.y):
@@ -2507,11 +1971,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Returns the wire segment if the point given is on it
     def TestSegment(self, pt, all=False):
-        """
-        Args:
-            pt:
-            all:
-        """
         for i in range(len(self.Segments)):
             # If wire is not in a Ladder Diagram, first and last segments are excluded
             if all or 0 < i < len(self.Segments) - 1:
@@ -2526,11 +1985,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Define the wire points
     def SetPoints(self, points, merge_segments=True):
-        """
-        Args:
-            points:
-            merge_segments:
-        """
         if len(points) > 1:
             self.Points = []
             lx, ly = None, None
@@ -2581,20 +2035,12 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Returns the position of the point indicated
     def GetPoint(self, index):
-        """
-        Args:
-            index:
-        """
         if index < len(self.Points):
             return self.Points[index].x, self.Points[index].y
         return None
 
     # Returns a list of the position of all wire points
     def GetPoints(self, invert=False):
-        """
-        Args:
-            invert:
-        """
         points = self.VerifyPoints()
         points[0] = wx.Point(points[0].x - CONNECTOR_SIZE * self.StartPoint[1][0],
                              points[0].y - CONNECTOR_SIZE * self.StartPoint[1][1])
@@ -2628,10 +2074,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Returns the id of the block connected to the first or the last wire point
     def GetConnectedInfos(self, index):
-        """
-        Args:
-            index:
-        """
         if index == 0 and self.StartConnected:
             return self.StartConnected.GetBlockId(), self.StartConnected.GetName()
         elif index == -1 and self.EndConnected:
@@ -2640,10 +2082,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Update the wire points position by keeping at most possible the current positions
     def GeneratePoints(self, realpoints=True):
-        """
-        Args:
-            realpoints:
-        """
         i = 0
         # Calculate the start enad end points with the minimum segment size in the right direction
         end = wx.Point(self.EndPoint[0].x + self.EndPoint[1][0] * MIN_SEGMENT_SIZE,
@@ -2819,12 +2257,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Moves all the wire points except the first and the last if they are connected
     def Move(self, dx, dy, endpoints=False):
-        """
-        Args:
-            dx:
-            dy:
-            endpoints:
-        """
         for i, point in enumerate(self.Points):
             if endpoints or not (i == 0 and self.StartConnected) and not (
                     i == len(self.Points) - 1 and self.EndConnected):
@@ -2836,13 +2268,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Resize the wire from position and size given
     def Resize(self, x, y, width, height):
-        """
-        Args:
-            x:
-            y:
-            width:
-            height:
-        """
         if len(self.Points) > 1:
             # Calculate the new position of each point for testing the new size
             minx, miny = self.Pos.x, self.Pos.y
@@ -2906,10 +2331,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Moves the wire start point and update the wire points
     def MoveStartPoint(self, point):
-        """
-        Args:
-            point:
-        """
         if len(self.Points) > 1:
             self.StartPoint[0] = point
             self.Points[0] = point
@@ -2917,10 +2338,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Changes the wire start direction and update the wire points
     def SetStartPointDirection(self, dir):
-        """
-        Args:
-            dir:
-        """
         if len(self.Points) > 1:
             self.StartPoint[1] = dir
             self.Segments[0] = dir
@@ -2933,11 +2350,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
     # Connects wire start point to the connector given and moves wire start point
     # to given point
     def ConnectStartPoint(self, point, connector):
-        """
-        Args:
-            point:
-            connector:
-        """
         if point:
             self.MoveStartPoint(point)
         self.StartConnected = connector
@@ -2945,10 +2357,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Unconnects wire start point
     def UnConnectStartPoint(self, delete=False):
-        """
-        Args:
-            delete:
-        """
         if delete:
             self.StartConnected = None
             self.Delete()
@@ -2959,10 +2367,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Moves the wire end point and update the wire points
     def MoveEndPoint(self, point):
-        """
-        Args:
-            point:
-        """
         if len(self.Points) > 1:
             self.EndPoint[0] = point
             self.Points[-1] = point
@@ -2970,10 +2374,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Changes the wire end direction and update the wire points
     def SetEndPointDirection(self, dir):
-        """
-        Args:
-            dir:
-        """
         if len(self.Points) > 1:
             self.EndPoint[1] = dir
             self.GeneratePoints()
@@ -2985,11 +2385,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
     # Connects wire end point to the connector given and moves wire end point
     # to given point
     def ConnectEndPoint(self, point, connector):
-        """
-        Args:
-            point:
-            connector:
-        """
         if point:
             self.MoveEndPoint(point)
         self.EndConnected = connector
@@ -2997,10 +2392,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Unconnects wire end point
     def UnConnectEndPoint(self, delete=False):
-        """
-        Args:
-            delete:
-        """
         if delete:
             self.EndConnected = None
             self.Delete()
@@ -3011,13 +2402,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Moves the wire segment given by its index
     def MoveSegment(self, idx, movex, movey, scaling):
-        """
-        Args:
-            idx:
-            movex:
-            movey:
-            scaling:
-        """
         if 0 < idx < len(self.Segments) - 1:
             if self.Segments[idx] in (NORTH, SOUTH):
                 start_x = self.Points[idx].x
@@ -3103,12 +2487,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Method called when a LeftDown event have been generated
     def OnLeftDown(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         pos = GetScaledEventPosition(event, dc, scaling)
         # Test if a point have been handled
         # result = self.TestPoint(pos)
@@ -3131,12 +2509,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Method called when a RightUp event has been generated
     def OnRightUp(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         pos = GetScaledEventPosition(event, dc, scaling)
         # Test if a segment has been handled
         result = self.TestSegment(pos, True)
@@ -3150,12 +2522,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Method called when a LeftDClick event has been generated
     def OnLeftDClick(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         rect = self.GetRedrawRect()
         if event.ControlDown():
             direction = (self.StartPoint[1], self.EndPoint[1])
@@ -3211,12 +2577,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Method called when a Motion event has been generated
     def OnMotion(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         pos = GetScaledEventPosition(event, dc, scaling)
         if not event.Dragging():
             # Test if a segment has been handled
@@ -3236,13 +2596,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Refreshes the wire state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
-        """
-        Args:
-            movex:
-            movey:
-            event:
-            scaling:
-        """
         handle_type, handle = self.Handle
         # A point has been handled
         if handle_type == HANDLE_POINT:
@@ -3304,10 +2657,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Refreshes the wire model
     def RefreshModel(self, move=True):
-        """
-        Args:
-            move:
-        """
         if self.StartConnected and self.StartPoint[1] in [WEST, NORTH]:
             self.StartConnected.RefreshParentBlock()
         if self.EndConnected and self.EndPoint[1] in [WEST, NORTH]:
@@ -3315,10 +2664,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Change the variable that indicates if this element is highlighted
     def SetHighlighted(self, highlighted):
-        """
-        Args:
-            highlighted:
-        """
         self.Highlighted = highlighted
         if not highlighted:
             self.OverStart = False
@@ -3326,10 +2671,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
         self.Refresh()
 
     def HighlightPoint(self, pos):
-        """
-        Args:
-            pos:
-        """
         start, end = self.OverStart, self.OverEnd
         self.OverStart = False
         self.OverEnd = False
@@ -3345,10 +2686,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Draws the highlightment of this element if it is highlighted
     def DrawHighlightment(self, dc):
-        """
-        Args:
-            dc:
-        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         # If user trying to connect wire with wrong input, highlight will become red.
@@ -3388,10 +2725,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
     # Draws the wire lines and points
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         Graphic_Element.Draw(self, dc)
         if not self.Valid:
             dc.SetPen(MiterPen(wx.RED))
@@ -3466,12 +2799,6 @@ class Wire(Graphic_Element, DebugDataConsumer):
 
 
 def FilterHighlightsByRow(highlights, row, length):
-    """
-    Args:
-        highlights:
-        row:
-        length:
-    """
     _highlights = []
     for start, end, highlight_type in highlights:
         if start[0] <= row and end[0] >= row:
@@ -3484,12 +2811,6 @@ def FilterHighlightsByRow(highlights, row, length):
 
 
 def FilterHighlightsByColumn(highlights, start_col, end_col):
-    """
-    Args:
-        highlights:
-        start_col:
-        end_col:
-    """
     _highlights = []
     for start, end, highlight_type in highlights:
         if end[1] > start_col and start[1] < end_col:
@@ -3500,16 +2821,12 @@ def FilterHighlightsByColumn(highlights, start_col, end_col):
 
 
 class Comment(Graphic_Element):
-    """Class that implements a comment"""
+    """
+    Class that implements a comment
+    """
 
     # Create a new comment
     def __init__(self, parent, content, id=None):
-        """
-        Args:
-            parent:
-            content:
-            id:
-        """
         Graphic_Element.__init__(self, parent)
         self.Id = id
         self.Content = content
@@ -3519,12 +2836,6 @@ class Comment(Graphic_Element):
 
     # Make a clone of this comment
     def Clone(self, parent, id=None, pos=None):
-        """
-        Args:
-            parent:
-            id:
-            pos:
-        """
         comment = Comment(parent, self.Content, id)
         if pos is not None:
             comment.SetPosition(pos.x, pos.y)
@@ -3545,11 +2856,6 @@ class Comment(Graphic_Element):
 
     # Changes the comment size
     def SetSize(self, width, height):
-        """
-        Args:
-            width:
-            height:
-        """
         self.Size.SetWidth(width)
         self.Size.SetHeight(height)
         self.RefreshBoundingBox()
@@ -3573,21 +2879,12 @@ class Comment(Graphic_Element):
 
     # Changes the comment position
     def SetPosition(self, x, y):
-        """
-        Args:
-            x:
-            y:
-        """
         self.Pos.x = x
         self.Pos.y = y
         self.RefreshBoundingBox()
 
     # Changes the comment content
     def SetContent(self, content):
-        """
-        Args:
-            content:
-        """
         self.Content = content
         min_width, min_height = self.GetMinSize()
         self.Size[0] = max(self.Size[0], min_width)
@@ -3604,108 +2901,50 @@ class Comment(Graphic_Element):
 
     # Moves the comment
     def Move(self, dx, dy, connected=True):
-        """
-        Args:
-            dx:
-            dy:
-            connected:
-        """
         self.Pos.x += dx
         self.Pos.y += dy
         self.RefreshBoundingBox()
 
     # Resizes the comment with the position and the size given
     def Resize(self, x, y, width, height):
-        """
-        Args:
-            x:
-            y:
-            width:
-            height:
-        """
         self.Move(x, y)
         self.SetSize(width, height)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the default menu
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         self.Parent.PopupDefaultMenu()
 
     # Refreshes the wire state according to move defined and handle selected
     def ProcessDragging(self, movex, movey, event, scaling):
-        """
-        Args:
-            movex:
-            movey:
-            event:
-            scaling:
-        """
         if self.Parent.GetDrawingMode() != FREEDRAWING_MODE and self.Parent.CurrentLanguage == "LD":
             movex = movey = 0
         return Graphic_Element.ProcessDragging(self, movex, movey, event, scaling)
 
     # Refreshes the comment model
     def RefreshModel(self, move=True):
-        """
-        Args:
-            move:
-        """
         self.Parent.RefreshCommentModel(self)
 
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the comment content
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         self.Parent.EditCommentContent(self)
 
     # Adds an highlight to the comment
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if infos[0] == "content":
             AddHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes an highlight from the comment
     def RemoveHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         RemoveHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes all the highlights of one particular type from the comment
     def ClearHighlight(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         self.Highlights = ClearHighlights(self.Highlights, highlight_type)
 
     # Draws the highlightment of this element if it is highlighted
     def DrawHighlightment(self, dc):
-        """
-        Args:
-            dc:
-        """
         scalex, scaley = dc.GetUserScale()
         dc.SetUserScale(1, 1)
         dc.SetPen(MiterPen(HIGHLIGHTCOLOR))
@@ -3729,10 +2968,6 @@ class Comment(Graphic_Element):
 
     # Draws the comment and its content
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         Graphic_Element.Draw(self, dc)
         dc.SetPen(MiterPen(wx.BLACK))
         dc.SetBrush(wx.WHITE_BRUSH)

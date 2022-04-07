@@ -705,3 +705,8 @@ class ConfigTreeNode(object):
                                                                                         a3=str(exc))
                     self.GetCTRoot().logger.error(msg)
                     logger.debug(traceback.format_exc())
+
+    def FatalError(self, message):
+        """ Raise an exception that will trigger error message intended to 
+            the user, but without backtrace since it is not a software error """
+        raise UserAddressedException(message)
