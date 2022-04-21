@@ -12,6 +12,7 @@
 #define LOG_DEBUG 3
 
 #ifdef USE_MC
+#include "plc_open.h"
 #include"MotionFB_Def.h"
 #endif
 

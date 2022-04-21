@@ -173,7 +173,7 @@ class CustomToolTip(wx.PopupWindow):
         # Prevent to call this function if tool tip destroyed
         if self:
             # Refresh tool tip size and position
-            self.SetClientSize(self.GetToolTipSize())
+            self.SetClientSize(self.FromDIP(self.GetToolTipSize()))
 
             # Redraw tool tip
             self.Refresh()

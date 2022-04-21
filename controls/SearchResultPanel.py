@@ -317,7 +317,7 @@ class SearchResultPanel(wx.Panel):
             text_ctrl = wx.TextCtrl(id=-1, parent=self.SearchResultsTree, pos=wx.Point(0, 0),
                                     value=text, style=text_ctrl_style)
             width, height = text_ctrl.GetTextExtent(text)
-            text_ctrl.SetClientSize(wx.Size(width * 2, height))
+            text_ctrl.SetClientSize(text_ctrl.FromDIP(wx.Size(width * 2, height)))
             text_ctrl.SetBackgroundColour(self.SearchResultsTree.GetBackgroundColour())
             text_ctrl.Bind(wx.EVT_LEFT_DOWN, self.GetTextCtrlClickFunction(root))
             text_ctrl.Bind(wx.EVT_LEFT_DCLICK, self.GetTextCtrlDClickFunction(root))

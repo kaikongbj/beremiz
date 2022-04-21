@@ -84,17 +84,6 @@ def Bpath(*args):
 
 MAX_RECENT_PROJECTS = 9
 
-if wx.Platform == '__WXMSW__':
-    faces = {
-        'mono': 'Courier New',
-        'size': 8,
-    }
-else:
-    faces = {
-        'mono': 'Courier',
-        'size': 10,
-    }
-
 ID_FILEMENURECENTPROJECTS = wx.NewIdRef()
 # nest_asyncio.apply()
 
@@ -239,12 +228,21 @@ class Beremiz(IDEFrame):
         self.LogConsole.Bind(wx.stc.EVT_STC_UPDATEUI, self.OnLogConsoleUpdateUI)
         self.LogConsole.SetReadOnly(True)
         self.LogConsole.SetWrapMode(wx.stc.STC_WRAP_CHAR)
-
+        if wx.Platform == '__WXMSW__':
+            self.faces = {
+                'mono': 'Courier New',
+                'size': self.FromDIP(8),
+            }
+        else:
+            self.faces = {
+                'mono': 'Courier',
+                'size': 10,
+            }
         # Define Log Console styles
-        self.LogConsole.StyleSetSpec(wx.stc.STC_STYLE_DEFAULT, "face:%(mono)s,size:%(size)d" % faces)
+        self.LogConsole.StyleSetSpec(wx.stc.STC_STYLE_DEFAULT, "face:%(mono)s,size:%(size)d" % self.faces)
         self.LogConsole.StyleClearAll()
-        self.LogConsole.StyleSetSpec(1, "face:%(mono)s,fore:#FF0000,size:%(size)d" % faces)
-        self.LogConsole.StyleSetSpec(2, "face:%(mono)s,fore:#FF0000,back:#FFFF00,size:%(size)d" % faces)
+        self.LogConsole.StyleSetSpec(1, "face:%(mono)s,fore:#FF0000,size:%(size)d" % self.faces)
+        self.LogConsole.StyleSetSpec(2, "face:%(mono)s,fore:#FF0000,back:#FFFF00,size:%(size)d" % self.faces)
 
         # Define Log Console markers
         self.LogConsole.SetMarginSensitive(1, True)
@@ -282,7 +280,7 @@ class Beremiz(IDEFrame):
         self._init_coll_ConnectionStatusBar_Fields(self.ConnectionStatusBar)
         # self.updateBar = wx.StaticText(self.ConnectionStatusBar, )
         self.btnUpdate = wx.Button(self.ConnectionStatusBar, label=_('update'))
-        self.btnUpdate.Bind(wx.EVT_BUTTON, self.execUpdate)
+        # self.btnUpdate.Bind(wx.EVT_BUTTON, self.execUpdate)
         self.ProgressStatusBar = wx.Gauge(self.ConnectionStatusBar, -1, range=100)
         # self.ConnectionStatusBar.AddWidget(self.updateBar, esb.ESB_EXACT_FIT, esb.ESB_EXACT_FIT, pos=1)
         self.ConnectionStatusBar.AddWidget(self.btnUpdate, esb.ESB_ALIGN_LEFT, esb.ESB_ALIGN_CENTER_VERTICAL, pos=0)
@@ -290,9 +288,6 @@ class Beremiz(IDEFrame):
         self.ProgressStatusBar.Hide()
         self.btnUpdate.Hide()
         self.SetStatusBar(self.ConnectionStatusBar)
-
-    def execUpdate(self, event):
-        self.updateCmd.put({'act': 'update'})
 
     def __init_execute_path(self):
         if os.name == 'nt':
@@ -311,7 +306,7 @@ class Beremiz(IDEFrame):
         self.__init_execute_path()
 
         IDEFrame.__init__(self, None, debug)
-        self.Log = LogPseudoFile(self.LogConsole, self.SelectTab)
+        self.Log = LogPseudoFile(self.LogConsole, self.SelectTab, None)
 
         self.local_runtime = None
         self.runtime_port = None
@@ -373,8 +368,9 @@ class Beremiz(IDEFrame):
         self.LogConsole.SetFocus()
 
     def __del__(self):
-        self.app.shutdown()
-        self.app.cleanup()
+        pass
+        # self.app.shutdown()
+        # self.app.cleanup()
 
     def RefreshTitle(self):
         name = self.title

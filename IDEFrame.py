@@ -531,7 +531,7 @@ class IDEFrame(wx.MDIParentFrame):
 
     def _init_ctrls(self, prnt):
         self._init_icon(prnt)
-        self.SetClientSize(wx.Size(1000, 600))
+        self.SetClientSize(self.FromDIP(wx.Size(1000, 600)))
         self.Bind(wx.EVT_ACTIVATE, self.OnActivated)
 
         self.TabsImageList = wx.ImageList(31, 16)
@@ -958,7 +958,7 @@ class IDEFrame(wx.MDIParentFrame):
         if frame_size is None:
             self.Maximize()
         else:
-            self.SetClientSize(frame_size)
+            self.SetClientSize(self.FromDIP(frame_size))
 
     def SaveLastState(self):
         if not self.IsMaximized():

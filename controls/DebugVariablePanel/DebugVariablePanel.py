@@ -21,14 +21,19 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-'''
+"""
 @todo : 监控表
 @todo:调试变量名称长度限制
-'''
+"""
 from functools import reduce
 
 import matplotlib
+import numpy as np
 import wx.lib.buttons
+
+from .DebugVariableGraphicViewer import DebugVariableGraphicViewer, GRAPH_PARALLEL, GRAPH_ORTHOGONAL
+from .DebugVariableViewer import HIGHLIGHT_NONE, HIGHLIGHT_AFTER
+from .RingBuffer import RingBuffer
 
 matplotlib.use('WX')  # noqa
 
@@ -37,7 +42,7 @@ from ...util.BitmapLibrary import GetBitmap
 
 from .DebugVariableItem import DebugVariableItem
 from .DebugVariableTextViewer import DebugVariableTextViewer
-from .DebugVariableGraphicViewer import *
+
 _ = wx.GetTranslation
 MILLISECOND = 1000000  # Number of nanosecond in a millisecond
 SECOND = 1000 * MILLISECOND  # Number of nanosecond in a second
@@ -235,7 +240,7 @@ class DebugVariablePanel(wx.Panel, DebugViewer):
                 default_range_idx = idx
         self.CanvasRange.SetSelection(default_range_idx)
 
-        for name, bitmap, help in [
+        for name, bitmap, Help in [
             ("CurrentButton", "current", _("Go to current value")),
             ("LoadButton", "open", _("load vars")),
             ("SaveButton", "save", _("save vars")),
@@ -243,7 +248,7 @@ class DebugVariablePanel(wx.Panel, DebugViewer):
             button = wx.lib.buttons.GenBitmapButton(
                 self, bitmap=GetBitmap(bitmap),
                 size=wx.Size(28, 28), style=wx.NO_BORDER)
-            button.SetToolTip(help)
+            button.SetToolTip(Help)
             setattr(self, name, button)
             self.Bind(wx.EVT_BUTTON, getattr(self, "On" + name), button)
             graphics_button_sizer.Add(button, border=5, flag=wx.LEFT)
@@ -557,13 +562,13 @@ class DebugVariablePanel(wx.Panel, DebugViewer):
             tick_duration = int(tick * self.Ticktime)
             not_null = False
             duration = ""
-            for value, format in [(tick_duration // DAY, _("%dd")),
+            for value, FORMAT in [(tick_duration // DAY, _("%dd")),
                                   ((tick_duration % DAY) // HOUR, _("%dh")),
                                   ((tick_duration % HOUR) // MINUTE, _("%dm")),
                                   ((tick_duration % MINUTE) // SECOND, _("%ds"))]:
 
                 if value > 0 or not_null:
-                    duration += format % value
+                    duration += FORMAT % value
                     not_null = True
 
             duration += _("%03gms") % ((tick_duration % SECOND) / MILLISECOND)
@@ -577,8 +582,7 @@ class DebugVariablePanel(wx.Panel, DebugViewer):
         DebugViewer.SubscribeAllDataConsumers(self)
 
         if self.DataProducer is not None:
-            if self.DataProducer is not None:
-                self.SetTickTime(self.DataProducer.GetTicktime())
+            self.SetTickTime(self.DataProducer.GetTicktime())
 
         self.ResetCursorTick()
 
@@ -614,16 +618,16 @@ class DebugVariablePanel(wx.Panel, DebugViewer):
     def RefreshCanvasPosition(self):
         if len(self.Ticks.view) > 0:
             pos = int(self.StartTick - self.Ticks.view[0])
-            range = int(self.Ticks.view[-1] - self.Ticks.view[0])
+            _range = int(self.Ticks.view[-1] - self.Ticks.view[0])
         else:
             pos = 0
-            range = 0
-        self.CanvasPosition.SetScrollbar(pos, self.CurrentRange, range, self.CurrentRange)
+            _range = 0
+        self.CanvasPosition.SetScrollbar(pos, self.CurrentRange, _range, self.CurrentRange)
 
-    def ChangeRange(self, dir, tick=None):
+    def ChangeRange(self, _dir, tick=None):
         current_range = self.CurrentRange
         current_range_idx = self.CanvasRange.GetSelection()
-        new_range_idx = max(0, min(current_range_idx + dir, len(self.RANGE_VALUES) - 1))
+        new_range_idx = max(0, min(current_range_idx + _dir, len(self.RANGE_VALUES) - 1))
         if new_range_idx != current_range_idx:
             self.CanvasRange.SetSelection(new_range_idx)
             self.CurrentRange = self.RANGE_VALUES[new_range_idx][1] / self.Ticktime

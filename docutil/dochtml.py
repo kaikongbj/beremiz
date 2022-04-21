@@ -46,7 +46,7 @@ def OpenHtmlFrame(self, title, file, size):
         window = HtmlFrame(self, HtmlFrameOpened)
         window.SetTitle(title)
         window.SetHtmlPage(file)
-        window.SetClientSize(size)
+        window.SetClientSize(window.FromDIP(size))
         window.Show()
 
 
