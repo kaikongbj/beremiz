@@ -27,6 +27,8 @@ import re
 from types import FunctionType
 from xml.dom import minidom
 
+from loguru import logger
+
 from .xmlclass import getIndent, SIMPLETYPE, GetToken, ATTRIBUTE, COMPLEXTYPE, ATTRIBUTESGROUP, CHOICE, \
     ELEMENTSGROUP, ELEMENT, CONSTRAINT, TAG, ANY, ClassFactory, SYNTAXATTRIBUTE, GenerateModelNameExtraction, \
     LANGUAGE_model, NotSupportedYet, DecomposeQualifiedName, GetAttributeValue, GenerateParser, SYNTAXELEMENT, \
@@ -43,13 +45,20 @@ def GenerateDictFacets(facets):
 def GenerateSimpleTypeXMLText(function):
 
     def generateXMLTextMethod(value, name=None, indent=0):
+        logger.debug("generateXMLTextMethod")
         text = ""
         if name is not None:
+            logger.debug(value)
             ind1, _ind2 = getIndent(indent, name)
+            logger.debug("generateXMLTextMethod")
             text += ind1 + "<%s>" % name
+            logger.debug("generateXMLTextMethod")
+        logger.debug(function)
         text += function(value)
+        logger.debug("generateXMLTextMethod")
         if name is not None:
             text += "</%s>\n" % name
+        logger.debug(text)
         return text
 
     return generateXMLTextMethod
@@ -143,16 +152,16 @@ def GenerateFacetReducing(facetname, canbefixed):
 
 def ReduceList(factory, attributes, elements):
     annotations, children = factory.ReduceElements(elements)
-    list = {"type": "list", "itemType": attributes.get("itemType", None), "doc": annotations}
+    List = {"type": "list", "itemType": attributes.get("itemType", None), "doc": annotations}
 
     if len(children) > 0 and children[0]["type"] == SIMPLETYPE:
-        if list["itemType"] is None:
-            list["itemType"] = children[0]
+        if List["itemType"] is None:
+            List["itemType"] = children[0]
         else:
             raise ValueError("Only one base type can be defined for restriction!")
-    if list["itemType"] is None:
+    if List["itemType"] is None:
         raise ValueError("No base type has been defined for list!")
-    return list
+    return List
 
 
 def ReduceUnion(factory, attributes, elements):
@@ -736,9 +745,9 @@ def ReduceAttributeGroup(factory, attributes, elements):
 def ReduceAny(factory, attributes, elements):
     annotations, _children = factory.ReduceElements(elements)
 
-    any = {"type": ANY, "doc": annotations}
-    any.update(attributes)
-    return any
+    Any = {"type": ANY, "doc": annotations}
+    Any.update(attributes)
+    return Any
 
 
 def ReduceElement(factory, attributes, elements):
@@ -2276,8 +2285,8 @@ XSD_NAMESPACE = {
         "basename": "hexBinary",
         "extract": GetHexInteger,
         "facets": STRING_FACETS,
-        "generate": GenerateSimpleTypeXMLText(lambda x: x),  # ("%."+str(int(round(len("%X" % x)/2.)*2))+"X") % x),
-        "initial": lambda: '00',
+        "generate": GenerateSimpleTypeXMLText(lambda x: ("%." + str(int(round(len("%X" % x) / 2.) * 2)) + "X") % x),
+        "initial": lambda: 0,
         "check": lambda x: isinstance(x, (int,))
     },
 

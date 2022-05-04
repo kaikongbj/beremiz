@@ -21,17 +21,18 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
+from functools import reduce
 
 import wx.lib.agw.customtreectrl as CT
 import wx.lib.buttons
 
-from ..PLCControler import *
-from ..graphics.GraphicCommons import *
-from ..plcopen.types_enums import GetElementType
+from ..graphics import GraphicCommons
+from ..plcopen.types_enums import GetElementType, ITEM_CONFNODE
 from ..plcopen.types_enums import ITEM_PROJECT, ITEM_DATATYPE, ITEM_POU, ITEM_TRANSITION, ITEM_ACTION, \
     ITEM_RESOURCE, ITEM_CONFIGURATION
 from ..util.BitmapLibrary import GetBitmap
+
+_ = GraphicCommons.wx.GetTranslation
 
 
 def GenerateName(infos):
@@ -52,10 +53,10 @@ def GenerateName(infos):
 [
     ID_SEARCHRESULTPANEL, ID_SEARCHRESULTPANELHEADERLABEL,
     ID_SEARCHRESULTPANELSEARCHRESULTSTREE, ID_SEARCHRESULTPANELRESETBUTTON,
-] = [wx.NewIdRef() for _init_ctrls in range(4)]
+] = [GraphicCommons.wx.NewIdRef() for _init_ctrls in range(4)]
 
 
-class SearchResultPanel(wx.Panel):
+class SearchResultPanel(GraphicCommons.wx.Panel):
 
     def _init_coll_MainSizer_Items(self, parent):
         parent.Add(self.HeaderSizer, 0, border=0, flag=wx.GROW)
@@ -105,9 +106,7 @@ class SearchResultPanel(wx.Panel):
         self._init_sizers()
 
     def __init__(self, parent, window):
-        wx.Panel.__init__(self, id=ID_SEARCHRESULTPANEL,
-                          name='SearchResultPanel', parent=parent,
-                          pos=wx.Point(0, 0),
+        wx.Panel.__init__(self, id=ID_SEARCHRESULTPANEL, name='SearchResultPanel', parent=parent, pos=wx.Point(0, 0),
                           size=wx.Size(0, 0), style=wx.TAB_TRAVERSAL)
 
         self.ParentWindow = window
@@ -129,7 +128,8 @@ class SearchResultPanel(wx.Panel):
             ("DATATYPE", ITEM_DATATYPE),
             ("ACTION", "action_block"),
             ("IL", "IL"),
-            ("ST", "ST")]:
+            ("ST", "ST"),
+            ("FILE", ITEM_CONFNODE)]:
             self.TreeImageDict[itemtype] = self.TreeImageList.Add(GetBitmap(imgname))
 
         for itemtype in ["function", "functionBlock", "program",
@@ -328,7 +328,7 @@ class SearchResultPanel(wx.Panel):
         item, root_cookie = self.SearchResultsTree.GetFirstChild(root)
         for child in infos["children"]:
             if item is None:
-                item = self.SearchResultsTree.AppendItem(root, "")
+                self.SearchResultsTree.AppendItem(root, "")
                 item, root_cookie = self.SearchResultsTree.GetNextChild(root, root_cookie)
             self.GenerateSearchResultsTreeBranch(item, child)
             item, root_cookie = self.SearchResultsTree.GetNextChild(root, root_cookie)
@@ -340,7 +340,7 @@ class SearchResultPanel(wx.Panel):
             search_results = [data]
         else:
             search_results = self.SearchResults.get(data, [])
-        self.ParentWindow.ClearHighlights(SEARCH_RESULT_HIGHLIGHT)
+        self.ParentWindow.ClearHighlights(GraphicCommons.SEARCH_RESULT_HIGHLIGHT)
         for infos, start, end, _text in search_results:
             self.ParentWindow.ShowSearchResult(infos, start, end)
 

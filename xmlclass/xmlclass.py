@@ -578,7 +578,6 @@ def GenerateModelNameListExtraction(type, model):
 
 
 def GenerateAnyInfos(infos):
-
     def GetTextElement(tree):
         if infos["namespace"][0] == "##any":
             return tree.xpath("p")[0]
@@ -609,7 +608,6 @@ def GenerateAnyInfos(infos):
 
 
 def GenerateTagInfos(infos):
-
     def ExtractTag(tree):
         if len(tree._attrs) > 0:
             raise ValueError("\"%s\" musn't have attributes!" % infos["name"])
@@ -755,7 +753,6 @@ def DecomposeQualifiedName(name):
 
 def GenerateElement(element_name, attributes, elements_model,
                     accept_text=False):
-
     def ExtractElement(factory, node):
         attrs = factory.ExtractNodeAttrs(element_name, node, attributes)
         children_structure = ""
@@ -1385,28 +1382,45 @@ def generateSetattrMethod(factory, class_definition, classinfos):
     elements = OrderedDict([(element["name"], element) for element in classinfos["elements"]])
 
     def setattrMethod(self, name, value):
+        logger.debug(name, value, attributes)
         if name in attributes:
+            logger.debug(attributes)
             attribute_infos = attributes[name]
+            logger.debug(attribute_infos)
             attribute_infos["attr_type"] = FindTypeInfos(factory, attribute_infos["attr_type"])
+            logger.debug(attribute_infos)
             if optional_attributes.get(name, False):
+                logger.debug(attribute_infos)
                 default = attribute_infos.get("default", None)
+                logger.debug(attribute_infos)
                 if value is None or value == default:
+                    logger.debug(attribute_infos)
                     self.attrib.pop(name, None)
+                    logger.debug(attribute_infos)
                     return
             elif "fixed" in attribute_infos:
+                logger.debug(attribute_infos)
                 return
-            return self.set(name, attribute_infos["attr_type"]["generate"](value))
+            logger.debug(attribute_infos["attr_type"]["generate"])
+            v = attribute_infos["attr_type"]["generate"](value)
+            logger.debug(v)
+            r = self.set(name, v)
+            logger.debug(r)
+            return r
 
         elif name in elements:
+            logger.debug(name)
             element_infos = elements[name]
             element_infos["elmt_type"] = FindTypeInfos(factory, element_infos["elmt_type"])
             if element_infos["type"] == ANY:
                 element_infos["elmt_type"]["generate"](self, value)
 
             elif name == "content" and element_infos["elmt_type"]["type"] == SIMPLETYPE:
+                logger.debug(name)
                 self.text = element_infos["elmt_type"]["generate"](value)
 
             else:
+                logger.debug(name)
                 prefix = ("%s:" % factory.TargetNamespace
                           if factory.TargetNamespace is not None else "")
                 element_xpath = (prefix + name
@@ -1440,9 +1454,11 @@ def generateSetattrMethod(factory, class_definition, classinfos):
                         self.insert(insertion_point, element)
 
         elif "base" in classinfos:
+            logger.debug(name)
             return classinfos["base"].__setattr__(self, name, value)
 
         else:
+            logger.debug(name)
             raise AttributeError("'%s' can't have an attribute '%s'." % (self.__class__.__name__, name))
 
     return setattrMethod
@@ -1467,7 +1483,6 @@ def gettypeinfos(name, facets):
 
 
 def generateGetElementAttributes(factory, classinfos):
-
     def getElementAttributes(self):
         attr_list = []
         if "base" in classinfos:
@@ -1640,7 +1655,6 @@ def generateInitMethod(factory, classinfos):
 
 
 def generateSetMethod(attr):
-
     def setMethod(self, value):
         setattr(self, attr, value)
 
@@ -1648,7 +1662,6 @@ def generateSetMethod(attr):
 
 
 def generateGetMethod(attr):
-
     def getMethod(self):
         return getattr(self, attr, None)
 
@@ -1656,7 +1669,6 @@ def generateGetMethod(attr):
 
 
 def generateAddMethod(attr, factory, infos):
-
     def addMethod(self):
         if infos["type"] == ATTRIBUTE:
             infos["attr_type"] = FindTypeInfos(factory, infos["attr_type"])
@@ -1675,7 +1687,6 @@ def generateAddMethod(attr, factory, infos):
 
 
 def generateDeleteMethod(attr):
-
     def deleteMethod(self):
         setattr(self, attr, None)
 
@@ -1683,7 +1694,6 @@ def generateDeleteMethod(attr):
 
 
 def generateAppendMethod(attr, maxOccurs, factory, infos):
-
     def appendMethod(self, value):
         infos["elmt_type"] = FindTypeInfos(factory, infos["elmt_type"])
         attr_list = getattr(self, attr)
@@ -1699,7 +1709,6 @@ def generateAppendMethod(attr, maxOccurs, factory, infos):
 
 
 def generateInsertMethod(attr, maxOccurs, factory, infos):
-
     def insertMethod(self, index, value):
         infos["elmt_type"] = FindTypeInfos(factory, infos["elmt_type"])
         attr_list = getattr(self, attr)
@@ -1717,7 +1726,6 @@ def generateInsertMethod(attr, maxOccurs, factory, infos):
 
 
 def generateGetChoicesMethod(choice_types):
-
     def getChoicesMethod(self):
         return [choice["name"] for choice in choice_types]
 
@@ -1776,7 +1784,6 @@ def generateInsertChoiceByTypeMethod(maxOccurs, factory, choice_types):
 
 
 def generateRemoveMethod(attr, minOccurs):
-
     def removeMethod(self, index):
         attr_list = getattr(self, attr)
         if len(attr_list) > minOccurs:
@@ -1788,7 +1795,6 @@ def generateRemoveMethod(attr, minOccurs):
 
 
 def generateCountMethod(attr):
-
     def countMethod(self):
         return len(getattr(self, attr))
 

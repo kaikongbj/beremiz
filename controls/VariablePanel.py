@@ -122,6 +122,8 @@ class VariableTable(CustomTable):
 
     def GetValueByName(self, row, colname):
         if row < self.GetNumberRows():
+            if colname == "Initial Value":
+                colname = "InitialValue"
             return getattr(self.data[row], colname)
 
     def SetValueByName(self, row, colname, value):

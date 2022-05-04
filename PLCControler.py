@@ -26,43 +26,46 @@
 
 import datetime
 from copy import deepcopy
+from functools import reduce
 
-from .PLCGenerator import *
-from .graphics.GraphicCommons import *
-from .plcopen import *
+from . import PLCGenerator
+from . import plcopen
+from .graphics import GraphicCommons
+from .plcopen import LoadPou
 from .plcopen.BlockInstanceCollector import BlockInstanceCollector
 from .plcopen.InstanceTagnameCollector import InstanceTagnameCollector
 from .plcopen.InstancesPathCollector import InstancesPathCollector
 from .plcopen.POUVariablesCollector import POUVariablesCollector
 from .plcopen.VariableInfoCollector import VariableInfoCollector
+from .plcopen.definitions import TypeHierarchy_list
 from .plcopen.types_enums import ITEM_PROJECT, DATA_TYPES, ITEM_DATATYPES, FUNCTIONS, ITEM_FUNCTION, FUNCTION_BLOCKS, \
     ITEM_FUNCTIONBLOCK, PROGRAMS, ITEM_PROGRAM, ITEM_DATATYPE, ITEM_POU, ITEM_TRANSITION, TRANSITIONS, ITEM_ACTION, \
     ACTIONS, CONFIGURATIONS, ITEM_CONFIGURATIONS, RESOURCES, ITEM_RESOURCES, ITEM_RESOURCE, ITEM_ACTIONS, \
     ITEM_TRANSITIONS, ITEM_CONFIGURATION, \
     VAR_CLASS_INFOS, USER_DEFINED_POUS
 
-_ = wx.GetTranslation
-duration_model = re.compile(
+_ = GraphicCommons.wx.GetTranslation
+duration_model = PLCGenerator.re.compile(
     r"(?:([0-9]{1,2})h)?(?:([0-9]{1,2})m(?!s))?(?:([0-9]{1,2})s)?(?:([0-9]{1,3}(?:\.[0-9]*)?)ms)?")
-VARIABLE_NAME_SUFFIX_MODEL = re.compile(r'(\d+)$')
+VARIABLE_NAME_SUFFIX_MODEL = PLCGenerator.re.compile(r'(\d+)$')
 
-ScriptDirectory = os.path.dirname(__file__)
+ScriptDirectory = PLCGenerator.os.path.dirname(__file__)
 
 # Length of the buffer
 UNDO_BUFFER_LENGTH = 20
 reversed_word = ['AUTO']
 
+
 class UndoBuffer(object):
-    """Undo Buffer for PLCOpenEditor Class implementing a buffer of changes made
-    on the current editing model
+    """
+    Undo Buffer for PLCOpenEditor
+    Class implementing a buffer of changes made on the current editing model
     """
 
     def __init__(self, currentstate, issaved=False):
-        """Constructor initialising buffer
 
-        Args:
-            currentstate:
-            issaved:
+        """
+        Constructor initialising buffer
         """
         self.Buffer = []
         self.CurrentIndex = -1
@@ -86,10 +89,9 @@ class UndoBuffer(object):
             self.LastSave = -1
 
     def Buffering(self, currentstate):
-        """Add a new state in buffer
 
-        Args:
-            currentstate:
+        """
+        Add a new state in buffer
         """
         self.CurrentIndex = (self.CurrentIndex + 1) % UNDO_BUFFER_LENGTH
         self.Buffer[self.CurrentIndex] = currentstate
@@ -103,7 +105,9 @@ class UndoBuffer(object):
         self.MinIndex = max(self.MinIndex, 0)
 
     def Current(self):
-        """Return current state of buffer"""
+        """
+        Return current state of buffer
+        """
         return self.Buffer[self.CurrentIndex]
 
     # Change current state to previous in buffer and return new current state
@@ -138,12 +142,14 @@ class UndoBuffer(object):
 
 
 class PLCControler(object):
-    """Controler for PLCOpenEditor Class which controls the operations made on
-    the plcopen model and answers to view requests
+    """
+    Controler for PLCOpenEditor
+    Class which controls the operations made on the plcopen model and answers to view requests
     """
 
     # Create a new PLCControler
     def __init__(self):
+        self.CurrentElementEditing = None
         self.LastNewIndex = 0
         self.Reset()
         self.InstancesPathCollector = InstancesPathCollector(self)
@@ -151,6 +157,21 @@ class PLCControler(object):
         self.InstanceTagnameCollector = InstanceTagnameCollector(self)
         self.BlockInstanceCollector = BlockInstanceCollector(self)
         self.VariableInfoCollector = VariableInfoCollector(self)
+        self.Project = None
+        self.ProjectBufferEnabled = True
+        self.ProjectBuffer = None
+        self.ProjectSaved = True
+        self.Buffering = False
+        self.FilePath = ""
+        self.FileName = ""
+        self.ProgramChunks = []
+        self.ProgramOffset = 0
+        self.NextCompiledProject = None
+        self.CurrentCompiledProject = None
+        self.ConfNodeTypes = []
+        self.TotalTypesDict = PLCGenerator.StdBlckDct.copy()
+        self.TotalTypes = PLCGenerator.StdBlckLst[:]
+        self.ProgramFilePath = ""
 
     # Reset PLCControler internal variables
     def Reset(self):
@@ -166,18 +187,14 @@ class PLCControler(object):
         self.NextCompiledProject = None
         self.CurrentCompiledProject = None
         self.ConfNodeTypes = []
-        self.TotalTypesDict = StdBlckDct.copy()
-        self.TotalTypes = StdBlckLst[:]
+        self.TotalTypesDict = PLCGenerator.StdBlckDct.copy()
+        self.TotalTypes = PLCGenerator.StdBlckLst[:]
         self.ProgramFilePath = ""
 
     def GetQualifierTypes(self):
-        return QualifierList
+        return plcopen.QualifierList
 
     def GetProject(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         if debug and self.CurrentCompiledProject is not None:
             return self.CurrentCompiledProject
         else:
@@ -194,30 +211,28 @@ class PLCControler(object):
     # Create a new project by replacing the current one
     def CreateNewProject(self, properties):
         # Create the project
-        """
-        Args:
-            properties:
-        """
-        self.Project = PLCOpenParser.CreateRoot()
+        self.Project = plcopen.PLCOpenParser.CreateRoot()
         # properties["creationDateTime"] = datetime.datetime(*localtime()[:6])
+        PLCGenerator.logger.debug("CreateNewProject")
         self.Project.setfileHeader(properties)
+        PLCGenerator.logger.debug(properties)
         self.Project.setcontentHeader(properties)
+        PLCGenerator.logger.debug("CreateNewProject")
         self.SetFilePath("")
 
         # Initialize the project buffer
+        PLCGenerator.logger.debug("CreateNewProject")
         self.CreateProjectBuffer(False)
         self.ProgramChunks = []
         self.ProgramOffset = 0
+        PLCGenerator.logger.debug("CreateNewProject")
         self.NextCompiledProject = self.Copy(self.Project)
         self.CurrentCompiledProject = None
         self.Buffering = False
+        PLCGenerator.logger.debug("CreateNewProject")
 
     # Return project data type names
     def GetProjectDataTypeNames(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             return [datatype.getname() for datatype in project.getdataTypes()]
@@ -225,10 +240,6 @@ class PLCControler(object):
 
     # Return project pou names
     def GetProjectPouNames(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             return [pou.getname() for pou in project.getpous()]
@@ -236,10 +247,6 @@ class PLCControler(object):
 
     # Return project pou names
     def GetProjectConfigNames(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             return [config.getname() for config in project.getconfigurations()]
@@ -247,11 +254,6 @@ class PLCControler(object):
 
     # Return project pou variable names
     def GetProjectPouVariableNames(self, pou_name=None, debug=False):
-        """
-        Args:
-            pou_name:
-            debug:
-        """
         variables = []
         project = self.GetProject(debug)
         if project is not None:
@@ -283,25 +285,15 @@ class PLCControler(object):
 
     # Change file path and save file name or create a default one if file path not defined
     def SetFilePath(self, filepath):
-        """
-        Args:
-            filepath:
-        """
         self.FilePath = filepath
         if filepath == "":
             self.LastNewIndex += 1
             self.FileName = _("Unnamed%d") % self.LastNewIndex
         else:
-            self.FileName = os.path.splitext(os.path.basename(filepath))[0]
+            self.FileName = PLCGenerator.os.path.splitext(PLCGenerator.os.path.basename(filepath))[0]
 
     # Change project properties
     def SetProjectProperties(self, name=None, properties=None, buffer=True):
-        """
-        Args:
-            name:
-            properties:
-            buffer:
-        """
         if self.Project is not None:
             if name is not None:
                 self.Project.setname(name)
@@ -313,10 +305,6 @@ class PLCControler(object):
 
     # Return project name
     def GetProjectName(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             return project.getname()
@@ -324,10 +312,6 @@ class PLCControler(object):
 
     # Return project properties
     def GetProjectProperties(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             properties = project.getfileHeader()
@@ -337,10 +321,6 @@ class PLCControler(object):
 
     # Return project informations
     def GetProjectInfos(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             infos = {"name": project.getname(), "type": ITEM_PROJECT}
@@ -349,7 +329,7 @@ class PLCControler(object):
                 datatypes["values"].append({
                     "name": datatype.getname(),
                     "type": ITEM_DATATYPE,
-                    "tagname": ComputeDataTypeName(datatype.getname()),
+                    "tagname": PLCGenerator.ComputeDataTypeName(datatype.getname()),
                     "values": []})
             pou_types = {
                 "function": {
@@ -371,7 +351,7 @@ class PLCControler(object):
             for pou in project.getpous():
                 pou_type = pou.getpouType()
                 pou_infos = {"name": pou.getname(), "type": ITEM_POU,
-                             "tagname": ComputePouName(pou.getname())}
+                             "tagname": PLCGenerator.ComputePouName(pou.getname())}
                 pou_values = []
                 if pou.getbodyType() == "SFC":
                     transitions = []
@@ -379,7 +359,7 @@ class PLCControler(object):
                         transitions.append({
                             "name": transition.getname(),
                             "type": ITEM_TRANSITION,
-                            "tagname": ComputePouTransitionName(pou.getname(), transition.getname()),
+                            "tagname": PLCGenerator.ComputePouTransitionName(pou.getname(), transition.getname()),
                             "values": []})
                     pou_values.append({"name": TRANSITIONS, "type": ITEM_TRANSITIONS, "values": transitions})
                     actions = []
@@ -387,7 +367,7 @@ class PLCControler(object):
                         actions.append({
                             "name": action.getname(),
                             "type": ITEM_ACTION,
-                            "tagname": ComputePouActionName(pou.getname(), action.getname()),
+                            "tagname": PLCGenerator.ComputePouActionName(pou.getname(), action.getname()),
                             "values": []})
                     pou_values.append({"name": ACTIONS, "type": ITEM_ACTIONS, "values": actions})
                 if pou_type in pou_types:
@@ -399,7 +379,7 @@ class PLCControler(object):
                 config_infos = {
                     "name": config_name,
                     "type": ITEM_CONFIGURATION,
-                    "tagname": ComputeConfigurationName(config.getname()),
+                    "tagname": PLCGenerator.ComputeConfigurationName(config.getname()),
                     "values": []}
                 resources = {"name": RESOURCES, "type": ITEM_RESOURCES, "values": []}
                 for resource in config.getresource():
@@ -407,7 +387,7 @@ class PLCControler(object):
                     resource_infos = {
                         "name": resource_name,
                         "type": ITEM_RESOURCE,
-                        "tagname": ComputeConfigurationResourceName(config.getname(), resource.getname()),
+                        "tagname": PLCGenerator.ComputeConfigurationResourceName(config.getname(), resource.getname()),
                         "values": []}
                     resources["values"].append(resource_infos)
                 config_infos["values"] = [resources]
@@ -419,11 +399,6 @@ class PLCControler(object):
 
     # @functools.lru_cache(maxsize=5)
     def GetPouVariables(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             obj = None
@@ -439,20 +414,9 @@ class PLCControler(object):
 
     # @functools.lru_cache(maxsize=5)
     def GetInstanceList(self, root, name, debug=False):
-        """
-        Args:
-            root:
-            name:
-            debug:
-        """
         return self.InstancesPathCollector.Collect(root, name, debug)
 
     def SearchPouInstances(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             words = tagname.split("::")
@@ -465,16 +429,11 @@ class PLCControler(object):
             elif words[0] in ['T', 'A']:
                 return ["%s.%s" % (instance, words[2])
                         for instance in self.SearchPouInstances(
-                        ComputePouName(words[1]), debug)]
+                        PLCGenerator.ComputePouName(words[1]), debug)]
         return []
 
     # @functools.lru_cache(maxsize=5)
     def GetPouInstanceTagName(self, instance_path, debug=False):
-        """
-        Args:
-            instance_path:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             return self.InstanceTagnameCollector.Collect(project,
@@ -482,11 +441,6 @@ class PLCControler(object):
                                                          instance_path)
 
     def GetInstanceInfos(self, instance_path, debug=False):
-        """
-        Args:
-            instance_path:
-            debug:
-        """
         tagname = self.GetPouInstanceTagName(instance_path)
         if tagname is not None:
             infos = self.GetPouVariables(tagname, debug)
@@ -504,11 +458,6 @@ class PLCControler(object):
 
     # Return if data type given by name is used by another data type or pou
     def DataTypeIsUsed(self, name, debug=False):
-        """
-        Args:
-            name:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             return len(self.GetInstanceList(project, name, debug)) > 0
@@ -516,11 +465,6 @@ class PLCControler(object):
 
     # Return if pou given by name is used by another pou
     def PouIsUsed(self, name, debug=False):
-        """
-        Args:
-            name:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             return len(self.GetInstanceList(project, name, debug)) > 0
@@ -528,28 +472,18 @@ class PLCControler(object):
 
     # Return if pou given by name is directly or undirectly used by the reference pou
     def PouIsUsedBy(self, name, reference, debug=False):
-        """
-        Args:
-            name:
-            reference:
-            debug:
-        """
         pou_infos = self.GetPou(reference, debug)
         if pou_infos is not None:
             return len(self.GetInstanceList(pou_infos, name, debug)) > 0
         return False
 
     def GenerateProgram(self, filepath=None, logger=None):
-        """
-        Args:
-            filepath:
-            logger:
-        """
         errors = []
         warnings = []
         if self.Project is not None:
             try:
-                self.ProgramChunks = GenerateCurrentProgram(self, self.Project, errors, warnings, logger=logger)
+                self.ProgramChunks = PLCGenerator.GenerateCurrentProgram(self, self.Project, errors, warnings,
+                                                                         logger=logger)
                 self.NextCompiledProject = self.Copy(self.Project)
                 program_text = "".join([item[0] for item in self.ProgramChunks])
                 if filepath is not None:
@@ -559,7 +493,7 @@ class PLCControler(object):
                     self.ProgramFilePath = filepath
                 return program_text, errors, warnings
             except Exception as ex:
-                logger.debug(traceback.format_exc())
+                logger.debug(PLCGenerator.traceback.format_exc())
                 errors.append(ex)
         else:
             errors.append("No project opened")
@@ -575,11 +509,6 @@ class PLCControler(object):
             self.CurrentCompiledProject = self.Copy(self.Project)
 
     def GetChunkInfos(self, from_location, to_location):
-        """
-        Args:
-            from_location:
-            to_location:
-        """
         row = self.ProgramOffset + 1
         col = 1
         infos = []
@@ -605,37 +534,23 @@ class PLCControler(object):
 
     # Add a Data Type to Project
     def ProjectAddDataType(self, datatype_name=None):
-        """
-        Args:
-            datatype_name:
-        """
         if self.Project is not None:
             if datatype_name is None:
                 datatype_name = self.GenerateNewName(None, None, "datatype%d")
             # Add the datatype to project
             self.Project.appenddataType(datatype_name)
             self.BufferProject()
-            return ComputeDataTypeName(datatype_name)
+            return PLCGenerator.ComputeDataTypeName(datatype_name)
         return None
 
     # Remove a Data Type from project
     def ProjectRemoveDataType(self, datatype_name):
-        """
-        Args:
-            datatype_name:
-        """
         if self.Project is not None:
             self.Project.removedataType(datatype_name)
             self.BufferProject()
 
     # Add a Pou to Project
     def ProjectAddPou(self, pou_name, pou_type, body_type):
-        """
-        Args:
-            pou_name:
-            pou_type:
-            body_type:
-        """
         if pou_name.upper() in reversed_word:
             raise ValueError(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
@@ -644,15 +559,10 @@ class PLCControler(object):
             if pou_type == "function":
                 self.SetPouInterfaceReturnType(pou_name, "BOOL")
             self.BufferProject()
-            return ComputePouName(pou_name)
+            return PLCGenerator.ComputePouName(pou_name)
         return None
 
     def ProjectChangePouType(self, name, pou_type):
-        """
-        Args:
-            name:
-            pou_type:
-        """
         if self.Project is not None:
             pou = self.Project.getpou(name)
             if pou is not None:
@@ -679,10 +589,6 @@ class PLCControler(object):
                 self.BufferProject()
 
     def GetPouXml(self, pou_name):
-        """
-        Args:
-            pou_name:
-        """
         if self.Project is not None:
             pou = self.Project.getpou(pou_name)
             if pou is not None:
@@ -690,12 +596,9 @@ class PLCControler(object):
         return None
 
     def PastePou(self, pou_type, pou_xml):
-        """Adds the POU defined by 'pou_xml' to the current project with type
-        'pou_type'
+        """
+        Adds the POU defined by 'pou_xml' to the current project with type 'pou_type'
 
-        Args:
-            pou_type:
-            pou_xml:
         """
         try:
             new_pou, error = LoadPou(pou_xml)
@@ -734,14 +637,10 @@ class PLCControler(object):
         self.Project.insertpou(0, new_pou)
         self.BufferProject()
 
-        return ComputePouName(new_name),
+        return PLCGenerator.ComputePouName(new_name),
 
     # Remove a Pou from project
     def ProjectRemovePou(self, pou_name):
-        """
-        Args:
-            pou_name:
-        """
         if self.Project is not None:
             self.Project.removepou(pou_name)
             self.BufferProject()
@@ -757,62 +656,38 @@ class PLCControler(object):
 
     # Add a configuration to Project
     def ProjectAddConfiguration(self, config_name=None):
-        """
-        Args:
-            config_name:
-        """
         if self.Project is not None:
             if config_name is None:
                 config_name = self.GenerateNewName(None, None, "configuration%d")
             self.Project.addconfiguration(config_name)
             self.BufferProject()
-            return ComputeConfigurationName(config_name)
+            return PLCGenerator.ComputeConfigurationName(config_name)
         return None
 
     # Remove a configuration from project
     def ProjectRemoveConfiguration(self, config_name):
-        """
-        Args:
-            config_name:
-        """
         if self.Project is not None:
             self.Project.removeconfiguration(config_name)
             self.BufferProject()
 
     # Add a resource to a configuration of the Project
     def ProjectAddConfigurationResource(self, config_name, resource_name=None):
-        """
-        Args:
-            config_name:
-            resource_name:
-        """
         if self.Project is not None:
             if resource_name is None:
                 resource_name = self.GenerateNewName(None, None, "resource%d")
             self.Project.addconfigurationResource(config_name, resource_name)
             self.BufferProject()
-            return ComputeConfigurationResourceName(config_name, resource_name)
+            return PLCGenerator.ComputeConfigurationResourceName(config_name, resource_name)
         return None
 
     # Remove a resource from a configuration of the project
     def ProjectRemoveConfigurationResource(self, config_name, resource_name):
-        """
-        Args:
-            config_name:
-            resource_name:
-        """
         if self.Project is not None:
             self.Project.removeconfigurationResource(config_name, resource_name)
             self.BufferProject()
 
     # Add a Transition to a Project Pou
     def ProjectAddPouTransition(self, pou_name, transition_name, transition_type):
-        """
-        Args:
-            pou_name:
-            transition_name:
-            transition_type:
-        """
         if pou_name.upper() in reversed_word:
             raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
@@ -820,17 +695,12 @@ class PLCControler(object):
             if pou is not None:
                 pou.addtransition(transition_name, transition_type)
                 self.BufferProject()
-                return ComputePouTransitionName(pou_name, transition_name)
+                return PLCGenerator.ComputePouTransitionName(pou_name, transition_name)
         return None
 
     # Remove a Transition from a Project Pou
     def ProjectRemovePouTransition(self, pou_name, transition_name):
         # Search if the pou removed is currently opened
-        """
-        Args:
-            pou_name:
-            transition_name:
-        """
         if self.Project is not None:
             pou = self.Project.getpou(pou_name)
             if pou is not None:
@@ -839,12 +709,6 @@ class PLCControler(object):
 
     # Add an Action to a Project Pou
     def ProjectAddPouAction(self, pou_name, action_name, action_type):
-        """
-        Args:
-            pou_name:
-            action_name:
-            action_type:
-        """
         if pou_name.upper() in reversed_word:
             raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
@@ -852,17 +716,12 @@ class PLCControler(object):
             if pou is not None:
                 pou.addaction(action_name, action_type)
                 self.BufferProject()
-                return ComputePouActionName(pou_name, action_name)
+                return PLCGenerator.ComputePouActionName(pou_name, action_name)
         return None
 
     # Remove an Action from a Project Pou
     def ProjectRemovePouAction(self, pou_name, action_name):
         # Search if the pou removed is currently opened
-        """
-        Args:
-            pou_name:
-            action_name:
-        """
         if self.Project is not None:
             pou = self.Project.getpou(pou_name)
             if pou is not None:
@@ -871,11 +730,6 @@ class PLCControler(object):
 
     # Change the name of a pou
     def ChangeDataTypeName(self, old_name, new_name):
-        """
-        Args:
-            old_name:
-            new_name:
-        """
         if self.Project is not None:
             # Found the pou corresponding to old name and change its name to new name
             datatype = self.Project.getdataType(old_name)
@@ -886,11 +740,6 @@ class PLCControler(object):
 
     # Change the name of a pou
     def ChangePouName(self, old_name, new_name):
-        """
-        Args:
-            old_name:
-            new_name:
-        """
         if self.Project is not None:
             # Found the pou corresponding to old name and change its name to new name
             pou = self.Project.getpou(old_name)
@@ -901,12 +750,6 @@ class PLCControler(object):
 
     # Change the name of a pou transition
     def ChangePouTransitionName(self, pou_name, old_name, new_name):
-        """
-        Args:
-            pou_name:
-            old_name:
-            new_name:
-        """
         if pou_name.upper() in reversed_word:
             raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
@@ -921,12 +764,6 @@ class PLCControler(object):
 
     # Change the name of a pou action
     def ChangePouActionName(self, pou_name, old_name, new_name):
-        """
-        Args:
-            pou_name:
-            old_name:
-            new_name:
-        """
         if pou_name.upper() in reversed_word:
             raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
@@ -941,12 +778,6 @@ class PLCControler(object):
 
     # Change the name of a pou variable
     def ChangePouVariableName(self, pou_name, old_name, new_name):
-        """
-        Args:
-            pou_name:
-            old_name:
-            new_name:
-        """
         if pou_name.upper() in reversed_word:
             raise Exception(_('%s is reverd word .') % pou_name)
         if self.Project is not None:
@@ -961,11 +792,6 @@ class PLCControler(object):
 
     # Change the name of a configuration
     def ChangeConfigurationName(self, old_name, new_name):
-        """
-        Args:
-            old_name:
-            new_name:
-        """
         if self.Project is not None:
             # Found the configuration corresponding to old name and change its name to new name
             configuration = self.Project.getconfiguration(old_name)
@@ -975,12 +801,6 @@ class PLCControler(object):
 
     # Change the name of a configuration resource
     def ChangeConfigurationResourceName(self, config_name, old_name, new_name):
-        """
-        Args:
-            config_name:
-            old_name:
-            new_name:
-        """
         if self.Project is not None:
             # Found the resource corresponding to old name and change its name to new name
             resource = self.Project.getconfigurationResource(config_name, old_name)
@@ -990,11 +810,6 @@ class PLCControler(object):
 
     # Return the description of the pou given by its name
     def GetPouDescription(self, name, debug=False):
-        """
-        Args:
-            name:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the pou correponding to name and return its type
@@ -1005,12 +820,6 @@ class PLCControler(object):
 
     # Return the description of the pou given by its name
     def SetPouDescription(self, name, description, debug=False):
-        """
-        Args:
-            name:
-            description:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the pou correponding to name and return its type
@@ -1021,11 +830,6 @@ class PLCControler(object):
 
     # Return the type of the pou given by its name
     def GetPouType(self, name, debug=False):
-        """
-        Args:
-            name:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the pou correponding to name and return its type
@@ -1036,25 +840,16 @@ class PLCControler(object):
 
     # Return pous with SFC language
     def GetSFCPous(self, debug=False):
-        """
-        Args:
-            debug:
-        """
-        list = []
+        List = []
         project = self.GetProject(debug)
         if project is not None:
             for pou in project.getpous():
                 if pou.getBodyType() == "SFC":
-                    list.append(pou.getname())
-        return list
+                    List.append(pou.getname())
+        return List
 
     # Return the body language of the pou given by its name
     def GetPouBodyType(self, name, debug=False):
-        """
-        Args:
-            name:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the pou correponding to name and return its body language
@@ -1065,11 +860,6 @@ class PLCControler(object):
 
     # Return the actions of a pou
     def GetPouTransitions(self, pou_name, debug=False):
-        """
-        Args:
-            pou_name:
-            debug:
-        """
         transitions = []
         project = self.GetProject(debug)
         if project is not None:
@@ -1082,12 +872,6 @@ class PLCControler(object):
 
     # Return the body language of the transition given by its name
     def GetTransitionBodyType(self, pou_name, pou_transition, debug=False):
-        """
-        Args:
-            pou_name:
-            pou_transition:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the pou correponding to name
@@ -1101,11 +885,6 @@ class PLCControler(object):
 
     # Return the actions of a pou
     def GetPouActions(self, pou_name, debug=False):
-        """
-        Args:
-            pou_name:
-            debug:
-        """
         actions = []
         project = self.GetProject(debug)
         if project is not None:
@@ -1118,12 +897,6 @@ class PLCControler(object):
 
     # Return the body language of the pou given by its name
     def GetActionBodyType(self, pou_name, pou_action, debug=False):
-        """
-        Args:
-            pou_name:
-            pou_action:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the pou correponding to name and return its body language
@@ -1135,15 +908,11 @@ class PLCControler(object):
         return None
 
     # Extract varlists from a list of vars
-    def ExtractVarLists(self, vars):
-        """
-        Args:
-            vars:
-        """
+    def ExtractVarLists(self, Vars):
         varlist_list = []
         current_varlist = None
         current_type = None
-        for var in vars:
+        for var in Vars:
             next_type = (var.Class,
                          var.Option,
                          var.Location in ["", None] or
@@ -1155,9 +924,9 @@ class PLCControler(object):
                 current_type = next_type
                 infos = VAR_CLASS_INFOS.get(var.Class, None)
                 if infos is not None:
-                    current_varlist = PLCOpenParser.CreateElement(infos[0], "interface")
+                    current_varlist = plcopen.PLCOpenParser.CreateElement(infos[0], "interface")
                 else:
-                    current_varlist = PLCOpenParser.CreateElement("varList")
+                    current_varlist = plcopen.PLCOpenParser.CreateElement("varList")
                 varlist_list.append((var.Class, current_varlist))
                 if var.Option == "Constant":
                     current_varlist.setconstant(True)
@@ -1166,18 +935,18 @@ class PLCControler(object):
                 elif var.Option == "Non-Retain":
                     current_varlist.setnonretain(True)
             # Create variable and change its properties
-            tempvar = PLCOpenParser.CreateElement("variable", "varListPlain")
+            tempvar = plcopen.PLCOpenParser.CreateElement("variable", "varListPlain")
             tempvar.setname(var.Name)
 
-            var_type = PLCOpenParser.CreateElement("type", "variable")
+            var_type = plcopen.PLCOpenParser.CreateElement("type", "variable")
             if isinstance(var.Type, tuple):
                 if var.Type[0] == "array":
                     _array_type, base_type_name, dimensions = var.Type
-                    array = PLCOpenParser.CreateElement("array", "dataType")
-                    baseType = PLCOpenParser.CreateElement("baseType", "array")
+                    array = plcopen.PLCOpenParser.CreateElement("array", "dataType")
+                    baseType = plcopen.PLCOpenParser.CreateElement("baseType", "array")
                     array.setbaseType(baseType)
                     for i, dimension in enumerate(dimensions):
-                        dimension_range = PLCOpenParser.CreateElement("dimension", "array")
+                        dimension_range = plcopen.PLCOpenParser.CreateElement("dimension", "array")
                         if i == 0:
                             array.setdimension([dimension_range])
                         else:
@@ -1185,28 +954,28 @@ class PLCControler(object):
                         dimension_range.setlower(dimension[0])
                         dimension_range.setupper(dimension[1])
                     if base_type_name in self.GetBaseTypes():
-                        baseType.setcontent(PLCOpenParser.CreateElement(
+                        baseType.setcontent(plcopen.PLCOpenParser.CreateElement(
                             base_type_name.lower()
                             if base_type_name in ["STRING", "WSTRING"]
                             else base_type_name, "dataType"))
                     else:
-                        derived_datatype = PLCOpenParser.CreateElement("derived", "dataType")
+                        derived_datatype = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                         derived_datatype.setname(base_type_name)
                         baseType.setcontent(derived_datatype)
                     var_type.setcontent(array)
             elif var.Type in self.GetBaseTypes():
-                var_type.setcontent(PLCOpenParser.CreateElement(
+                var_type.setcontent(plcopen.PLCOpenParser.CreateElement(
                     var.Type.lower()
                     if var.Type in ["STRING", "WSTRING"]
                     else var.Type, "dataType"))
             else:
-                derived_type = PLCOpenParser.CreateElement("derived", "dataType")
+                derived_type = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                 derived_type.setname(var.Type)
                 var_type.setcontent(derived_type)
             tempvar.settype(var_type)
 
             if var.InitialValue != "":
-                value = PLCOpenParser.CreateElement("initialValue", "variable")
+                value = plcopen.PLCOpenParser.CreateElement("initialValue", "variable")
                 value.setvalue(var.InitialValue)
                 tempvar.setinitialValue(value)
             if var.Location != "":
@@ -1214,7 +983,7 @@ class PLCControler(object):
             else:
                 tempvar.setaddress(None)
             if var.Documentation != "":
-                ft = PLCOpenParser.CreateElement("documentation", "variable")
+                ft = plcopen.PLCOpenParser.CreateElement("documentation", "variable")
                 ft.setanyText(var.Documentation)
                 tempvar.setdocumentation(ft)
 
@@ -1224,12 +993,6 @@ class PLCControler(object):
 
     # @functools.lru_cache(maxsize=5)
     def GetVariableDictionary(self, object_with_vars, tree=False, debug=False):
-        """
-        Args:
-            object_with_vars:
-            tree:
-            debug:
-        """
         variables = []
         self.VariableInfoCollector.Collect(object_with_vars,
                                            debug, variables, tree)
@@ -1238,14 +1001,6 @@ class PLCControler(object):
     # Add a global var to configuration to configuration
     def AddConfigurationGlobalVar(self, config_name, var_type, var_name,
                                   location="", description=""):
-        """
-        Args:
-            config_name:
-            var_type:
-            var_name:
-            location:
-            description:
-        """
         if self.Project is not None:
             # Found the configuration corresponding to name
             configuration = self.Project.getconfiguration(config_name)
@@ -1256,12 +1011,7 @@ class PLCControler(object):
                     var_name, location, description)
 
     # Replace the configuration globalvars by those given
-    def SetConfigurationGlobalVars(self, name, vars):
-        """
-        Args:
-            name:
-            vars:
-        """
+    def SetConfigurationGlobalVars(self, name, Vars):
         if self.Project is not None:
             # Found the configuration corresponding to name
             configuration = self.Project.getconfiguration(name)
@@ -1269,14 +1019,9 @@ class PLCControler(object):
                 # Set configuration global vars
                 configuration.setglobalVars([
                     varlist for _vartype, varlist
-                    in self.ExtractVarLists(vars)])
+                    in self.ExtractVarLists(Vars)])
 
     def SetConfigurationGlobalVar(self, name, var):
-        """
-        Args:
-            name:
-            var:
-        """
         if self.Project is not None:
             # Found the configuration corresponding to name
             configuration = self.Project.getconfiguration(name)
@@ -1286,11 +1031,6 @@ class PLCControler(object):
 
     # Return the configuration globalvars
     def GetConfigurationGlobalVars(self, name, debug=False):
-        """
-        Args:
-            name:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the configuration corresponding to name
@@ -1303,11 +1043,6 @@ class PLCControler(object):
 
     # Return configuration variable names
     def GetConfigurationVariableNames(self, config_name=None, debug=False):
-        """
-        Args:
-            config_name:
-            debug:
-        """
         variables = []
         project = self.GetProject(debug)
         if project is not None:
@@ -1322,29 +1057,17 @@ class PLCControler(object):
         return variables
 
     # Replace the resource globalvars by those given
-    def SetConfigurationResourceGlobalVars(self, config_name, name, vars):
-        """
-        Args:
-            config_name:
-            name:
-            vars:
-        """
+    def SetConfigurationResourceGlobalVars(self, config_name, name, Vars):
         if self.Project is not None:
             # Found the resource corresponding to name
             resource = self.Project.getconfigurationResource(config_name, name)
             # Set resource global vars
             if resource is not None:
-                _vars = self.ExtractVarLists(vars)
+                _vars = self.ExtractVarLists(Vars)
                 var = [varlist for _vartype, varlist in _vars]
                 resource.setglobalVars(var)
 
     def SetConfigurationResourceGlobalVar(self, config_name, name, var):
-        """
-        Args:
-            config_name:
-            name:
-            var:
-        """
         if self.Project is not None:
             # Found the resource corresponding to name
             resource = self.Project.getconfigurationResource(config_name, name)
@@ -1354,12 +1077,6 @@ class PLCControler(object):
 
     # Return the resource globalvars
     def GetConfigurationResourceGlobalVars(self, config_name, name, debug=False):
-        """
-        Args:
-            config_name:
-            name:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             # Found the resource corresponding to name
@@ -1373,12 +1090,6 @@ class PLCControler(object):
     # Return resource variable names
     def GetConfigurationResourceVariableNames(
             self, config_name=None, resource_name=None, debug=False):
-        """
-        Args:
-            config_name:
-            resource_name:
-            debug:
-        """
         variables = []
         project = self.GetProject(debug)
         if project is not None:
@@ -1396,12 +1107,6 @@ class PLCControler(object):
 
     # Return the interface for the given pou
     def GetPouInterfaceVars(self, pou, tree=False, debug=False):
-        """
-        Args:
-            pou:
-            tree:
-            debug:
-        """
         interface = pou.interface
         # Verify that the pou has an interface
         if interface is not None:
@@ -1410,82 +1115,55 @@ class PLCControler(object):
         return []
 
     # Replace the Pou interface by the one given
-    def SetPouInterfaceVars(self, name, vars):
-        """
-        Args:
-            name:
-            vars:
-        """
+    def SetPouInterfaceVars(self, name, Vars):
         if self.Project is not None:
             # Found the pou corresponding to name and add interface if there isn't one yet
             pou = self.Project.getpou(name)
             if pou is not None:
                 if pou.interface is None:
-                    pou.interface = PLCOpenParser.CreateElement("interface", "pou")
+                    pou.interface = plcopen.PLCOpenParser.CreateElement("interface", "pou")
                 # Set Pou interface
-                lt = [varlist for _varlist_type, varlist in self.ExtractVarLists(vars)]
+                lt = [varlist for _varlist_type, varlist in self.ExtractVarLists(Vars)]
                 pou.setvars(lt)
 
     def SetPouInterfaceVar(self, name, row, var):
-        """
-        Args:
-            name:
-            row:
-            var:
-        """
         if self.Project is not None:
             # Found the pou corresponding to name and add interface if there isn't one yet
             pou = self.Project.getpou(name)
             if pou is not None:
                 if pou.interface is None:
-                    pou.interface = PLCOpenParser.CreateElement("interface", "pou")
+                    pou.interface = plcopen.PLCOpenParser.CreateElement("interface", "pou")
                 # Set Pou interface
                 pou.setvar(row, var)
 
     # Replace the return type of the pou given by its name (only for functions)
     def SetPouInterfaceReturnType(self, name, return_type):
-        """
-        Args:
-            name:
-            return_type:
-        """
         if self.Project is not None:
             pou = self.Project.getpou(name)
             if pou is not None:
                 if pou.interface is None:
-                    pou.interface = PLCOpenParser.CreateElement("interface", "pou")
+                    pou.interface = plcopen.PLCOpenParser.CreateElement("interface", "pou")
                 # If there isn't any return type yet, add it
                 return_type_obj = pou.interface.getreturnType()
                 if return_type_obj is None:
-                    return_type_obj = PLCOpenParser.CreateElement("returnType", "interface")
+                    return_type_obj = plcopen.PLCOpenParser.CreateElement("returnType", "interface")
                     pou.interface.setreturnType(return_type_obj)
                 # Change return type
                 if return_type in self.GetBaseTypes():
-                    return_type_obj.setcontent(PLCOpenParser.CreateElement(
+                    return_type_obj.setcontent(plcopen.PLCOpenParser.CreateElement(
                         return_type.lower()
                         if return_type in ["STRING", "WSTRING"]
                         else return_type, "dataType"))
                 else:
-                    derived_type = PLCOpenParser.CreateElement("derived", "dataType")
+                    derived_type = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                     derived_type.setname(return_type)
                     return_type_obj.setcontent(derived_type)
 
     def UpdateProjectUsedPous(self, old_name, new_name):
-        """
-        Args:
-            old_name:
-            new_name:
-        """
         if self.Project is not None:
             self.Project.updateElementName(old_name, new_name)
 
     def UpdateEditedElementUsedVariable(self, tagname, old_name, new_name):
-        """
-        Args:
-            tagname:
-            old_name:
-            new_name:
-        """
         pou = self.GetEditedElement(tagname)
         if pou is not None:
             pou.updateElementName(old_name, new_name)
@@ -1494,12 +1172,6 @@ class PLCControler(object):
     # @functools.lru_cache(maxsize=5)
     def GetPouInterfaceReturnType(self, pou, tree=False, debug=False):
         # Verify that the pou has an interface
-        """
-        Args:
-            pou:
-            tree:
-            debug:
-        """
         if pou.interface is not None:
             # Return the return type if there is one
             return_type = pou.interface.getreturnType()
@@ -1516,10 +1188,6 @@ class PLCControler(object):
 
     # Function that add a new confnode to the confnode list
     def AddConfNodeTypesList(self, typeslist):
-        """
-        Args:
-            typeslist:
-        """
         self.ConfNodeTypes.extend(typeslist)
         addedcat = [{"name": _("%s POUs") % confnodetypes["name"],
                      "list": [pou.getblockInfos()
@@ -1529,20 +1197,15 @@ class PLCControler(object):
         for cat in addedcat:
             for desc in cat["list"]:
                 BlkLst = self.TotalTypesDict.setdefault(desc["name"], [])
-                BlkLst.append((section["name"], desc))
+                BlkLst.append((PLCGenerator.section["name"], desc))
 
     # Function that clear the confnode list
     def ClearConfNodeTypes(self):
         self.ConfNodeTypes = []
-        self.TotalTypesDict = StdBlckDct.copy()
-        self.TotalTypes = StdBlckLst[:]
+        self.TotalTypesDict = PLCGenerator.StdBlckDct.copy()
+        self.TotalTypes = PLCGenerator.StdBlckLst[:]
 
     def GetConfNodeDataTypes(self, exclude=None, only_locatables=False):
-        """
-        Args:
-            exclude:
-            only_locatables:
-        """
         return [{"name": _("%s Data Types") % confnodetypes["name"],
                  "list": [
                      datatype.getname()
@@ -1560,23 +1223,23 @@ class PLCControler(object):
     def GetConfigurationExtraVariables(self):
         global_vars = []
         for var_name, var_type, var_initial in self.GetConfNodeGlobalInstances():
-            tempvar = PLCOpenParser.CreateElement("variable", "globalVars")
+            tempvar = plcopen.PLCOpenParser.CreateElement("variable", "globalVars")
             tempvar.setname(var_name)
 
-            tempvartype = PLCOpenParser.CreateElement("type", "variable")
+            tempvartype = plcopen.PLCOpenParser.CreateElement("type", "variable")
             if var_type in self.GetBaseTypes():
-                tempvartype.setcontent(PLCOpenParser.CreateElement(
+                tempvartype.setcontent(plcopen.PLCOpenParser.CreateElement(
                     var_type.lower()
                     if var_type in ["STRING", "WSTRING"]
                     else var_type, "dataType"))
             else:
-                tempderivedtype = PLCOpenParser.CreateElement("derived", "dataType")
+                tempderivedtype = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                 tempderivedtype.setname(var_type)
                 tempvartype.setcontent(tempderivedtype)
             tempvar.settype(tempvartype)
 
             if var_initial != "":
-                value = PLCOpenParser.CreateElement("initialValue", "variable")
+                value = plcopen.PLCOpenParser.CreateElement("initialValue", "variable")
                 value.setvalue(var_initial)
                 tempvar.setinitialValue(value)
 
@@ -1585,12 +1248,6 @@ class PLCControler(object):
 
     # Function that returns the block definition associated to the block type given
     def GetBlockType(self, typename, inputs=None, debug=False):
-        """
-        Args:
-            typename:
-            inputs:
-            debug:
-        """
         result_blocktype = {}
         for _sectioname, blocktype in self.TotalTypesDict.get(typename, []):
             if inputs is not None and inputs != "undefined":
@@ -1626,11 +1283,6 @@ class PLCControler(object):
 
     # Return Block types checking for recursion
     def GetBlockTypes(self, tagname="", debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         words = tagname.split("::")
         name = None
         project = self.GetProject(debug)
@@ -1639,18 +1291,18 @@ class PLCControler(object):
             if words[0] in ["P", "T", "A"]:
                 name = words[1]
                 pou_type = self.GetPouType(name, debug)
-            filter = (["function"]
+            Filter = (["function"]
                       if pou_type == "function" or words[0] == "T"
                       else ["functionBlock", "function"])
             blocktypes = [
                 {"name": category["name"],
                  "list": [block for block in category["list"]
-                          if block["type"] in filter]}
+                          if block["type"] in Filter]}
                 for category in self.TotalTypes]
             blocktypes.append({
                 "name": USER_DEFINED_POUS,
                 "list": [pou.getblockInfos()
-                         for pou in project.getpous(name, filter)
+                         for pou in project.getpous(name, Filter)
                          if (name is None or
                              len(self.GetInstanceList(pou, name, debug)) == 0)]
             })
@@ -1659,11 +1311,6 @@ class PLCControler(object):
 
     # Return Function Block types checking for recursion
     def GetFunctionBlockTypes(self, tagname="", debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         project = self.GetProject(debug)
         words = tagname.split("::")
         name = None
@@ -1684,12 +1331,8 @@ class PLCControler(object):
 
     # Return Block types checking for recursion
     def GetBlockResource(self, debug=False):
-        """
-        Args:
-            debug:
-        """
         blocktypes = []
-        for category in StdBlckLst[:-1]:
+        for category in PLCGenerator.StdBlckLst[:-1]:
             for blocktype in category["list"]:
                 if blocktype["type"] == "program":
                     blocktypes.append(blocktype["name"])
@@ -1702,14 +1345,6 @@ class PLCControler(object):
 
     # Return Data Types checking for recursion
     def GetDataTypes(self, tagname="", basetypes=True, confnodetypes=True, only_locatables=False, debug=False):
-        """
-        Args:
-            tagname:
-            basetypes:
-            confnodetypes:
-            only_locatables:
-            debug:
-        """
         if basetypes:
             datatypes = self.GetBaseTypes()
         else:
@@ -1732,17 +1367,12 @@ class PLCControler(object):
 
     # Return Data Type Object
     def GetPou(self, typename, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             result = project.getpou(typename)
             if result is not None:
                 return result
-        for standardlibrary in list(StdBlckLibs.values()):
+        for standardlibrary in list(PLCGenerator.StdBlckLibs.values()):
             result = standardlibrary.getpou(typename)
             if result is not None:
                 return result
@@ -1754,17 +1384,12 @@ class PLCControler(object):
 
     # Return Data Type Object
     def GetDataType(self, typename, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             result = project.getdataType(typename)
             if result is not None:
                 return result
-        for standardlibrary in list(StdBlckLibs.values()):
+        for standardlibrary in list(PLCGenerator.StdBlckLibs.values()):
             result = standardlibrary.getdataType(typename)
             if result is not None:
                 return result
@@ -1776,10 +1401,6 @@ class PLCControler(object):
 
     # Return Data Type Object Base Type
     def GetDataTypeBaseType(self, datatype):
-        """
-        Args:
-            datatype:
-        """
         basetype_content = datatype.baseType.getcontent()
         basetype_content_type = basetype_content.getLocalTag()
         if basetype_content_type in ["array", "subrangeSigned", "subrangeUnsigned"]:
@@ -1792,12 +1413,7 @@ class PLCControler(object):
 
     # Return Base Type of given possible derived type
     def GetBaseType(self, typename, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
-        if typename in TypeHierarchy:
+        if typename in PLCGenerator.TypeHierarchy:
             return typename
 
         datatype = self.GetDataType(typename, debug)
@@ -1817,16 +1433,10 @@ class PLCControler(object):
         return [x for x, _y in TypeHierarchy_list if not x.startswith("ANY")]
 
     def IsOfType(self, typename, reference, debug=False):
-        """
-        Args:
-            typename:
-            reference:
-            debug:
-        """
         if reference is None or typename == reference:
             return True
 
-        basetype = TypeHierarchy.get(typename)
+        basetype = PLCGenerator.TypeHierarchy.get(typename)
         if basetype is not None:
             return self.IsOfType(basetype, reference)
 
@@ -1839,20 +1449,11 @@ class PLCControler(object):
         return False
 
     def IsEndType(self, typename):
-        """
-        Args:
-            typename:
-        """
         if typename is not None and isinstance(typename, str):
             return not typename.startswith("ANY")
         return True
 
     def IsLocatableDataType(self, datatype, debug=False):
-        """
-        Args:
-            datatype:
-            debug:
-        """
         basetype_content = datatype.baseType.getcontent()
         basetype_content_type = basetype_content.getLocalTag()
         if basetype_content_type in ["enum", "struct"]:
@@ -1866,11 +1467,6 @@ class PLCControler(object):
         return True
 
     def IsLocatableType(self, typename, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
         if isinstance(typename, tuple) or self.GetBlockType(typename) is not None:
             return False
 
@@ -1884,11 +1480,6 @@ class PLCControler(object):
         return True
 
     def IsEnumeratedType(self, typename, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
         if isinstance(typename, tuple):
             typename = typename[1]
         datatype = self.GetDataType(typename, debug)
@@ -1901,12 +1492,6 @@ class PLCControler(object):
         return False
 
     def IsSubrangeType(self, typename, exclude=None, debug=False):
-        """
-        Args:
-            typename:
-            exclude:
-            debug:
-        """
         if typename == exclude:
             return False
         if isinstance(typename, tuple):
@@ -1923,23 +1508,12 @@ class PLCControler(object):
         return False
 
     def IsNumType(self, typename, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
-        return self.IsOfType(typename, "ANY_NUM", debug) or \
-               self.IsOfType(typename, "ANY_BIT", debug)
+        return self.IsOfType(typename, "ANY_NUM", debug) or self.IsOfType(typename, "ANY_BIT", debug)
 
     def GetDataTypeRange(self, typename, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
-        range = DataTypeRange.get(typename)
-        if range is not None:
-            return range
+        Range = PLCGenerator.DataTypeRange.get(typename)
+        if Range is not None:
+            return Range
         datatype = self.GetDataType(typename, debug)
         if datatype is not None:
             basetype_content = datatype.baseType.getcontent()
@@ -1953,12 +1527,7 @@ class PLCControler(object):
 
     # Return Subrange types
     def GetSubrangeBaseTypes(self, exclude, debug=False):
-        """
-        Args:
-            exclude:
-            debug:
-        """
-        subrange_basetypes = list(DataTypeRange.keys())
+        subrange_basetypes = list(PLCGenerator.DataTypeRange.keys())
         project = self.GetProject(debug)
         if project is not None:
             subrange_basetypes.extend(
@@ -1972,11 +1541,6 @@ class PLCControler(object):
 
     # Return Enumerated Values
     def GetEnumeratedDataValues(self, typename=None, debug=False):
-        """
-        Args:
-            typename:
-            debug:
-        """
         values = []
         if typename is not None:
             datatype_obj = self.GetDataType(typename, debug)
@@ -1987,7 +1551,7 @@ class PLCControler(object):
                     return [value.getname()
                             for value in basetype_content.xpath(
                             "ppx:values/ppx:value",
-                            namespaces=PLCOpenParser.NSMAP)]
+                            namespaces=plcopen.PLCOpenParser.NSMAP)]
                 elif basetype_content_type == "derived":
                     return self.GetEnumeratedDataValues(basetype_content.getname(), debug)
         else:
@@ -2004,11 +1568,6 @@ class PLCControler(object):
 
     # Return the data type informations
     def GetDataTypeInfos(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             words = tagname.split("::")
@@ -2031,7 +1590,7 @@ class PLCControler(object):
                 elif basetype_content_type == "enum":
                     infos["type"] = "Enumerated"
                     infos["values"] = []
-                    for value in basetype_content.xpath("ppx:values/ppx:value", namespaces=PLCOpenParser.NSMAP):
+                    for value in basetype_content.xpath("ppx:values/ppx:value", namespaces=plcopen.PLCOpenParser.NSMAP):
                         infos["values"].append(value.getname())
                 elif basetype_content_type == "array":
                     infos["type"] = "Array"
@@ -2091,56 +1650,51 @@ class PLCControler(object):
 
     # Change the data type informations
     def SetDataTypeInfos(self, tagname, infos):
-        """
-        Args:
-            tagname:
-            infos:
-        """
         words = tagname.split("::")
         if self.Project is not None and words[0] == "D":
             datatype = self.Project.getdataType(words[1])
             if infos["type"] == "Directly":
                 if infos["base_type"] in self.GetBaseTypes():
-                    datatype.baseType.setcontent(PLCOpenParser.CreateElement(
+                    datatype.baseType.setcontent(plcopen.PLCOpenParser.CreateElement(
                         infos["base_type"].lower()
                         if infos["base_type"] in ["STRING", "WSTRING"]
                         else infos["base_type"], "dataType"))
                 else:
-                    derived_datatype = PLCOpenParser.CreateElement("derived", "dataType")
+                    derived_datatype = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                     derived_datatype.setname(infos["base_type"])
                     datatype.baseType.setcontent(derived_datatype)
             elif infos["type"] == "Subrange":
-                subrange = PLCOpenParser.CreateElement(
+                subrange = plcopen.PLCOpenParser.CreateElement(
                     "subrangeUnsigned"
-                    if infos["base_type"] in GetSubTypes("ANY_UINT")
+                    if infos["base_type"] in PLCGenerator.GetSubTypes("ANY_UINT")
                     else "subrangeSigned", "dataType")
                 datatype.baseType.setcontent(subrange)
                 subrange.range.setlower(infos["min"])
                 subrange.range.setupper(infos["max"])
                 if infos["base_type"] in self.GetBaseTypes():
                     subrange.baseType.setcontent(
-                        PLCOpenParser.CreateElement(infos["base_type"], "dataType"))
+                        plcopen.PLCOpenParser.CreateElement(infos["base_type"], "dataType"))
                 else:
-                    derived_datatype = PLCOpenParser.CreateElement("derived", "dataType")
+                    derived_datatype = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                     derived_datatype.setname(infos["base_type"])
                     subrange.baseType.setcontent(derived_datatype)
             elif infos["type"] == "Enumerated":
-                enumerated = PLCOpenParser.CreateElement("enum", "dataType")
+                enumerated = plcopen.PLCOpenParser.CreateElement("enum", "dataType")
                 datatype.baseType.setcontent(enumerated)
-                values = PLCOpenParser.CreateElement("values", "enum")
+                values = plcopen.PLCOpenParser.CreateElement("values", "enum")
                 enumerated.setvalues(values)
                 for i, enum_value in enumerate(infos["values"]):
-                    value = PLCOpenParser.CreateElement("value", "values")
+                    value = plcopen.PLCOpenParser.CreateElement("value", "values")
                     value.setname(enum_value)
                     if i == 0:
                         values.setvalue([value])
                     else:
                         values.appendvalue(value)
             elif infos["type"] == "Array":
-                array = PLCOpenParser.CreateElement("array", "dataType")
+                array = plcopen.PLCOpenParser.CreateElement("array", "dataType")
                 datatype.baseType.setcontent(array)
                 for i, dimension in enumerate(infos["dimensions"]):
-                    dimension_range = PLCOpenParser.CreateElement("dimension", "array")
+                    dimension_range = plcopen.PLCOpenParser.CreateElement("dimension", "array")
                     dimension_range.setlower(dimension[0])
                     dimension_range.setupper(dimension[1])
                     if i == 0:
@@ -2148,30 +1702,30 @@ class PLCControler(object):
                     else:
                         array.appenddimension(dimension_range)
                 if infos["base_type"] in self.GetBaseTypes():
-                    array.baseType.setcontent(PLCOpenParser.CreateElement(
+                    array.baseType.setcontent(plcopen.PLCOpenParser.CreateElement(
                         infos["base_type"].lower()
                         if infos["base_type"] in ["STRING", "WSTRING"]
                         else infos["base_type"], "dataType"))
                 else:
-                    derived_datatype = PLCOpenParser.CreateElement("derived", "dataType")
+                    derived_datatype = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                     derived_datatype.setname(infos["base_type"])
                     array.baseType.setcontent(derived_datatype)
             elif infos["type"] == "Structure":
-                struct = PLCOpenParser.CreateElement("struct", "dataType")
+                struct = plcopen.PLCOpenParser.CreateElement("struct", "dataType")
                 datatype.baseType.setcontent(struct)
                 for i, element_infos in enumerate(infos["elements"]):
-                    element = PLCOpenParser.CreateElement("variable", "struct")
+                    element = plcopen.PLCOpenParser.CreateElement("variable", "struct")
                     element.setname(element_infos["Name"])
-                    element_type = PLCOpenParser.CreateElement("type", "variable")
+                    element_type = plcopen.PLCOpenParser.CreateElement("type", "variable")
                     if isinstance(element_infos["Type"], tuple):
                         if element_infos["Type"][0] == "array":
                             _array_type, base_type_name, dimensions = element_infos["Type"]
-                            array = PLCOpenParser.CreateElement("array", "dataType")
-                            baseType = PLCOpenParser.CreateElement("baseType", "array")
+                            array = plcopen.PLCOpenParser.CreateElement("array", "dataType")
+                            baseType = plcopen.PLCOpenParser.CreateElement("baseType", "array")
                             array.setbaseType(baseType)
                             element_type.setcontent(array)
                             for j, dimension in enumerate(dimensions):
-                                dimension_range = PLCOpenParser.CreateElement("dimension", "array")
+                                dimension_range = plcopen.PLCOpenParser.CreateElement("dimension", "array")
                                 dimension_range.setlower(dimension[0])
                                 dimension_range.setupper(dimension[1])
                                 if j == 0:
@@ -2179,31 +1733,31 @@ class PLCControler(object):
                                 else:
                                     array.appenddimension(dimension_range)
                             if base_type_name in self.GetBaseTypes():
-                                baseType.setcontent(PLCOpenParser.CreateElement(
+                                baseType.setcontent(plcopen.PLCOpenParser.CreateElement(
                                     base_type_name.lower()
                                     if base_type_name in ["STRING", "WSTRING"]
                                     else base_type_name, "dataType"))
                             else:
-                                derived_datatype = PLCOpenParser.CreateElement("derived", "dataType")
+                                derived_datatype = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                                 derived_datatype.setname(base_type_name)
                                 array.baseType.setcontent(derived_datatype)
                     elif element_infos["Type"] in self.GetBaseTypes():
                         element_type.setcontent(
-                            PLCOpenParser.CreateElement(
+                            plcopen.PLCOpenParser.CreateElement(
                                 element_infos["Type"].lower()
                                 if element_infos["Type"] in ["STRING", "WSTRING"]
                                 else element_infos["Type"], "dataType"))
                     else:
-                        derived_datatype = PLCOpenParser.CreateElement("derived", "dataType")
+                        derived_datatype = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
                         derived_datatype.setname(element_infos["Type"])
                         element_type.setcontent(derived_datatype)
                     element.settype(element_type)
                     if element_infos["Initial Value"] != "":
-                        value = PLCOpenParser.CreateElement("initialValue", "variable")
+                        value = plcopen.PLCOpenParser.CreateElement("initialValue", "variable")
                         value.setvalue(element_infos["Initial Value"])
                         element.setinitialValue(value)
                     if element_infos["documentation"] != "":
-                        value = PLCOpenParser.CreateElement("documentation", "variable")
+                        value = plcopen.PLCOpenParser.CreateElement("documentation", "variable")
                         value.setanyText(element_infos["documentation"])
                         element.setdocumentation(value)
                     if i == 0:
@@ -2212,13 +1766,13 @@ class PLCControler(object):
                         struct.appendvariable(element)
             if infos["initial"] != "":
                 if datatype.initialValue is None:
-                    datatype.initialValue = PLCOpenParser.CreateElement("initialValue", "dataType")
+                    datatype.initialValue = plcopen.PLCOpenParser.CreateElement("initialValue", "dataType")
                 datatype.initialValue.setvalue(infos["initial"])
             else:
                 datatype.initialValue = None
             if infos["documentation"] != "":
                 if datatype.documentation is None:
-                    datatype.documentation = PLCOpenParser.CreateElement("documentation", "dataType")
+                    datatype.documentation = plcopen.PLCOpenParser.CreateElement("documentation", "dataType")
                 datatype.documentation.setanyText(infos["documentation"])
             else:
                 datatype.documentation = None
@@ -2230,11 +1784,6 @@ class PLCControler(object):
 
     # Return edited element
     def GetEditedElement(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         project = self.GetProject(debug)
         if project is not None:
             words = tagname.split("::")
@@ -2257,24 +1806,14 @@ class PLCControler(object):
 
     # Return edited element name
     def GetEditedElementName(self, tagname):
-        """
-        Args:
-            tagname:
-        """
         words = tagname.split("::")
         if words[0] in ["P", "C", "D"]:
             return words[1]
         else:
             return words[2]
-        return None
 
     # Return edited element name and type
     def GetEditedElementType(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         words = tagname.split("::")
         if words[0] in ["P", "T", "A"]:
             return words[1], self.GetPouType(words[1], debug)
@@ -2282,11 +1821,6 @@ class PLCControler(object):
 
     # Return language in which edited element is written
     def GetEditedElementBodyType(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         words = tagname.split("::")
         if words[0] == "P":
             return self.GetPouBodyType(words[1], debug)
@@ -2298,12 +1832,6 @@ class PLCControler(object):
 
     # Return the edited element variables
     def GetEditedElementInterfaceVars(self, tagname, tree=False, debug=False):
-        """
-        Args:
-            tagname:
-            tree:
-            debug:
-        """
         words = tagname.split("::")
         if words[0] in ["P", "T", "A"]:
             project = self.GetProject(debug)
@@ -2315,12 +1843,6 @@ class PLCControler(object):
 
     # Return the edited element return type
     def GetEditedElementInterfaceReturnType(self, tagname, tree=False, debug=False):
-        """
-        Args:
-            tagname:
-            tree:
-            debug:
-        """
         words = tagname.split("::")
         if words[0] == "P":
             project = self.GetProject(debug)
@@ -2334,11 +1856,6 @@ class PLCControler(object):
 
     # Change the edited element text
     def SetEditedElementText(self, tagname, text):
-        """
-        Args:
-            tagname:
-            text:
-        """
         if self.Project is not None:
             element = self.GetEditedElement(tagname)
             if element is not None:
@@ -2346,11 +1863,6 @@ class PLCControler(object):
 
     # Return the edited element text
     def GetEditedElementText(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         element = self.GetEditedElement(tagname, debug)
         if element is not None:
             return element.gettext()
@@ -2358,11 +1870,6 @@ class PLCControler(object):
 
     # Return the edited element transitions
     def GetEditedElementTransitions(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         pou = self.GetEditedElement(tagname, debug)
         if pou is not None and pou.getbodyType() == "SFC":
             transitions = []
@@ -2373,11 +1880,6 @@ class PLCControler(object):
 
     # Return edited element transitions
     def GetEditedElementActions(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         pou = self.GetEditedElement(tagname, debug)
         if pou is not None and pou.getbodyType() == "SFC":
             actions = []
@@ -2388,11 +1890,6 @@ class PLCControler(object):
 
     # Return the names of the pou elements
     def GetEditedElementVariables(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         words = tagname.split("::")
         if words[0] in ["P", "T", "A"]:
             return self.GetProjectPouVariableNames(words[1], debug)
@@ -2405,61 +1902,40 @@ class PLCControler(object):
         return []
 
     def GetEditedElementCopy(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         element = self.GetEditedElement(tagname, debug)
         if element is not None:
             return element.tostring()
         return ""
 
     def GetEditedElementInstancesCopy(self, tagname, blocks_id=None, wires=None, debug=False):
-        """
-        Args:
-            tagname:
-            blocks_id:
-            wires:
-            debug:
-        """
         element = self.GetEditedElement(tagname, debug)
         text = ""
         if element is not None:
             wires = dict([(wire, True)
                           for wire in wires
                           if wire[0] in blocks_id and wire[1] in blocks_id])
-            copy_body = PLCOpenParser.CreateElement("body", "pou")
+            copy_body = plcopen.PLCOpenParser.CreateElement("body", "pou")
             element.append(copy_body)
             copy_body.setcontent(
-                PLCOpenParser.CreateElement(element.getbodyType(), "body"))
-            for id in blocks_id:
-                instance = element.getinstance(id)
+                plcopen.PLCOpenParser.CreateElement(element.getbodyType(), "body"))
+            for Id in blocks_id:
+                instance = element.getinstance(Id)
                 if instance is not None:
                     copy_body.appendcontentInstance(self.Copy(instance))
-                    instance_copy = copy_body.getcontentInstance(id)
+                    instance_copy = copy_body.getcontentInstance(Id)
                     instance_copy.filterConnections(wires)
                     text += instance_copy.tostring()
             element.remove(copy_body)
         return text
 
-    def GenerateNewName(self, tagname, name, format, start_idx=0, exclude=None, debug=False):
-        """
-        Args:
-            tagname:
-            name:
-            format:
-            start_idx:
-            exclude:
-            debug:
-        """
+    def GenerateNewName(self, tagname, name, Format, start_idx=0, exclude=None, debug=False):
         if name is not None:
-            result = re.search(VARIABLE_NAME_SUFFIX_MODEL, name)
+            result = PLCGenerator.re.search(VARIABLE_NAME_SUFFIX_MODEL, name)
             if result is not None:
-                format = name[:result.start(1)] + '%d'
+                Format = name[:result.start(1)] + '%d'
                 start_idx = int(result.group(1))
             else:
-                format = name + '%d'
+                Format = name + '%d'
 
         names = {} if exclude is None else exclude.copy()
         if tagname is not None:
@@ -2472,9 +1948,9 @@ class PLCControler(object):
                     for instance in element.getinstances():
                         if isinstance(
                                 instance,
-                                (PLCOpenParser.GetElementClass("step", "sfcObjects"),
-                                 PLCOpenParser.GetElementClass("connector", "commonObjects"),
-                                 PLCOpenParser.GetElementClass("continuation", "commonObjects"))):
+                                (plcopen.PLCOpenParser.GetElementClass("step", "sfcObjects"),
+                                 plcopen.PLCOpenParser.GetElementClass("connector", "commonObjects"),
+                                 plcopen.PLCOpenParser.GetElementClass("continuation", "commonObjects"))):
                             names[instance.getname().upper()] = True
             elif words[0] == 'R':
                 element = self.GetEditedElement(tagname, debug)
@@ -2504,19 +1980,11 @@ class PLCControler(object):
 
         i = start_idx
         while name is None or names.get(name.upper(), False):
-            name = (format % i)
+            name = (Format % i)
             i += 1
         return name
 
     def PasteEditedElementInstances(self, tagname, text, new_pos, middle=False, debug=False):
-        """
-        Args:
-            tagname:
-            text:
-            new_pos:
-            middle:
-            debug:
-        """
         element = self.GetEditedElement(tagname, debug)
         _element_name, element_type = self.GetEditedElementType(tagname, debug)
         if element is not None:
@@ -2534,7 +2002,7 @@ class PLCControler(object):
             new_id = {}
 
             try:
-                instances, error = LoadPouInstances(text, bodytype)
+                instances, error = plcopen.LoadPouInstances(text, bodytype)
             except Exception:
                 instances, error = [], ""
             if error is not None or len(instances) == 0:
@@ -2572,7 +2040,7 @@ class PLCControler(object):
 
             idx = 1
             translate_id = {}
-            bbox = rect()
+            bbox = plcopen.rect()
             for instance in instances:
                 localId = instance.getlocalId()
                 bbox.union(instance.getBoundingBox())
@@ -2588,9 +2056,9 @@ class PLCControler(object):
                 new_pos[0] -= width // 2
                 new_pos[1] -= height // 2
             else:
-                new_pos = list(map(lambda x: x + 30, new_pos))
+                new_pos = list(map(lambda xx: xx + 30, new_pos))
             if scaling[0] != 0 and scaling[1] != 0:
-                min_pos = list(map(lambda x: 30 / x, scaling))
+                min_pos = list(map(lambda xx: 30 / xx, scaling))
                 minx = round(min_pos[0])
                 if int(min_pos[0]) == round(min_pos[0]):
                     minx += 1
@@ -2616,40 +2084,22 @@ class PLCControler(object):
 
     # @functools.lru_cache(maxsize=5)
     def GetEditedElementInstancesInfos(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         element = self.GetEditedElement(tagname, debug)
         if element is not None:
             return self.BlockInstanceCollector.Collect(element, debug)
         return {}
 
     def ClearEditedElementExecutionOrder(self, tagname):
-        """
-        Args:
-            tagname:
-        """
         element = self.GetEditedElement(tagname)
         if element is not None:
             element.resetexecutionOrder()
 
     def ResetEditedElementExecutionOrder(self, tagname):
-        """
-        Args:
-            tagname:
-        """
         element = self.GetEditedElement(tagname)
         if element is not None:
             element.compileexecutionOrder()
 
     def SetConnectionWires(self, connection, connector):
-        """
-        Args:
-            connection:
-            connector:
-        """
         wires = connector.GetWires()
         idx = 0
         for wire, handle in wires:
@@ -2672,29 +2122,18 @@ class PLCControler(object):
                 idx += 1
 
     def GetVarTypeObject(self, var_type):
-        """
-        Args:
-            var_type:
-        """
-        var_type_obj = PLCOpenParser.CreateElement("type", "variable")
-        if not var_type.startswith("ANY") and TypeHierarchy.get(var_type):
-            var_type_obj.setcontent(PLCOpenParser.CreateElement(
+        var_type_obj = plcopen.PLCOpenParser.CreateElement("type", "variable")
+        if not var_type.startswith("ANY") and PLCGenerator.TypeHierarchy.get(var_type):
+            var_type_obj.setcontent(plcopen.PLCOpenParser.CreateElement(
                 var_type.lower() if var_type in ["STRING", "WSTRING"]
                 else var_type, "dataType"))
         else:
-            derived_type = PLCOpenParser.CreateElement("derived", "dataType")
+            derived_type = plcopen.PLCOpenParser.CreateElement("derived", "dataType")
             derived_type.setname(var_type)
             var_type_obj.setcontent(derived_type)
         return var_type_obj
 
     def AddEditedElementPouVar(self, tagname, var_type, name, **args):
-        """
-        Args:
-            tagname:
-            var_type:
-            name:
-            **args:
-        """
         if self.Project is not None:
             words = tagname.split("::")
             if words[0] in ['P', 'T', 'A']:
@@ -2705,12 +2144,6 @@ class PLCControler(object):
                         name, **args)
 
     def AddEditedElementPouExternalVar(self, tagname, var_type, name):
-        """
-        Args:
-            tagname:
-            var_type:
-            name:
-        """
         if self.Project is not None:
             words = tagname.split("::")
             if words[0] in ['P', 'T', 'A']:
@@ -2720,14 +2153,6 @@ class PLCControler(object):
                         self.GetVarTypeObject(var_type), name)
 
     def ChangeEditedElementPouVar(self, tagname, old_type, old_name, new_type, new_name):
-        """
-        Args:
-            tagname:
-            old_type:
-            old_name:
-            new_type:
-            new_name:
-        """
         if self.Project is not None:
             words = tagname.split("::")
             if words[0] in ['P', 'T', 'A']:
@@ -2735,32 +2160,19 @@ class PLCControler(object):
                 if pou is not None:
                     pou.changepouVar(old_type, old_name, new_type, new_name)
 
-    def RemoveEditedElementPouVar(self, tagname, type, name):
-        """
-        Args:
-            tagname:
-            type:
-            name:
-        """
+    def RemoveEditedElementPouVar(self, tagname, Type, name):
         if self.Project is not None:
             words = tagname.split("::")
             if words[0] in ['P', 'T', 'A']:
                 pou = self.Project.getpou(words[1])
                 if pou is not None:
-                    pou.removepouVar(type, name)
+                    pou.removepouVar(Type, name)
 
-    def AddEditedElementBlock(self, tagname, id, blocktype, blockname=None):
-        """
-        Args:
-            tagname:
-            id:
-            blocktype:
-            blockname:
-        """
+    def AddEditedElementBlock(self, tagname, Id, blocktype, blockname=None):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            block = PLCOpenParser.CreateElement("block", "fbdObjects")
-            block.setlocalId(id)
+            block = plcopen.PLCOpenParser.CreateElement("block", "fbdObjects")
+            block.setlocalId(Id)
             block.settypeName(blocktype)
             blocktype_infos = self.GetBlockType(blocktype)
             if blocktype_infos["type"] != "function" and blockname is not None:
@@ -2768,16 +2180,10 @@ class PLCControler(object):
                 self.AddEditedElementPouVar(tagname, blocktype, blockname)
             element.addinstance(block)
 
-    def SetEditedElementBlockInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementBlockInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            block = element.getinstance(id)
+            block = element.getinstance(Id)
             if block is None:
                 return
             old_name = block.getinstanceName()
@@ -2820,7 +2226,7 @@ class PLCControler(object):
                     block.inputVariables.setvariable([])
                     block.outputVariables.setvariable([])
                     for connector in value["inputs"]:
-                        variable = PLCOpenParser.CreateElement("variable", "inputVariables")
+                        variable = plcopen.PLCOpenParser.CreateElement("variable", "inputVariables")
                         block.inputVariables.appendvariable(variable)
                         variable.setformalParameter(connector.GetName())
                         if connector.IsNegated():
@@ -2831,7 +2237,7 @@ class PLCControler(object):
                         variable.connectionPointIn.setrelPositionXY(position.x, position.y)
                         self.SetConnectionWires(variable.connectionPointIn, connector)
                     for connector in value["outputs"]:
-                        variable = PLCOpenParser.CreateElement("variable", "outputVariables")
+                        variable = plcopen.PLCOpenParser.CreateElement("variable", "outputVariables")
                         block.outputVariables.appendvariable(variable)
                         variable.setformalParameter(connector.GetName())
                         if connector.IsNegated():
@@ -2843,32 +2249,20 @@ class PLCControler(object):
                         variable.connectionPointOut.setrelPositionXY(position.x, position.y)
             block.tostring()
 
-    def AddEditedElementVariable(self, tagname, id, var_type):
-        """
-        Args:
-            tagname:
-            id:
-            var_type:
-        """
+    def AddEditedElementVariable(self, tagname, Id, var_type):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            variable = PLCOpenParser.CreateElement(
-                {INPUT: "inVariable",
-                 OUTPUT: "outVariable",
-                 INOUT: "inOutVariable"}[var_type], "fbdObjects")
-            variable.setlocalId(id)
+            variable = plcopen.PLCOpenParser.CreateElement(
+                {GraphicCommons.INPUT: "inVariable",
+                 GraphicCommons.OUTPUT: "outVariable",
+                 GraphicCommons.INOUT: "inOutVariable"}[var_type], "fbdObjects")
+            variable.setlocalId(Id)
             element.addinstance(variable)
 
-    def SetEditedElementVariableInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementVariableInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            variable = element.getinstance(id)
+            variable = element.getinstance(Id)
             if variable is None:
                 return
             for param, value in infos.items():
@@ -2897,43 +2291,31 @@ class PLCControler(object):
                         variable.addconnectionPointOut()
                         variable.connectionPointOut.setrelPositionXY(position.x, position.y)
                     if len(value["inputs"]) > 0:
-                        input = value["inputs"][0]
+                        Input = value["inputs"][0]
                         if len(value["outputs"]) > 0:
-                            variable.setnegatedIn(input.IsNegated())
-                            variable.setedgeIn(input.GetEdge())
+                            variable.setnegatedIn(Input.IsNegated())
+                            variable.setedgeIn(Input.GetEdge())
                         else:
-                            variable.setnegated(input.IsNegated())
-                            variable.setedge(input.GetEdge())
-                        position = input.GetRelPosition()
+                            variable.setnegated(Input.IsNegated())
+                            variable.setedge(Input.GetEdge())
+                        position = Input.GetRelPosition()
                         variable.addconnectionPointIn()
                         variable.connectionPointIn.setrelPositionXY(position.x, position.y)
-                        self.SetConnectionWires(variable.connectionPointIn, input)
+                        self.SetConnectionWires(variable.connectionPointIn, Input)
 
-    def AddEditedElementConnection(self, tagname, id, connection_type):
-        """
-        Args:
-            tagname:
-            id:
-            connection_type:
-        """
+    def AddEditedElementConnection(self, tagname, Id, connection_type):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            connection = PLCOpenParser.CreateElement(
-                {CONNECTOR: "connector",
-                 CONTINUATION: "continuation"}[connection_type], "commonObjects")
-            connection.setlocalId(id)
+            connection = plcopen.PLCOpenParser.CreateElement(
+                {GraphicCommons.CONNECTOR: "connector",
+                 GraphicCommons.CONTINUATION: "continuation"}[connection_type], "commonObjects")
+            connection.setlocalId(Id)
             element.addinstance(connection)
 
-    def SetEditedElementConnectionInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementConnectionInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            connection = element.getinstance(id)
+            connection = element.getinstance(Id)
             if connection is None:
                 return
             for param, value in infos.items():
@@ -2949,36 +2331,25 @@ class PLCControler(object):
                     connection.sety(value)
                 elif param == "connector":
                     position = value.GetRelPosition()
-                    if isinstance(connection, PLCOpenParser.GetElementClass("continuation", "commonObjects")):
+                    if isinstance(connection, plcopen.PLCOpenParser.GetElementClass("continuation", "commonObjects")):
                         connection.addconnectionPointOut()
                         connection.connectionPointOut.setrelPositionXY(position.x, position.y)
-                    elif isinstance(connection, PLCOpenParser.GetElementClass("connector", "commonObjects")):
+                    elif isinstance(connection, plcopen.PLCOpenParser.GetElementClass("connector", "commonObjects")):
                         connection.addconnectionPointIn()
                         connection.connectionPointIn.setrelPositionXY(position.x, position.y)
                         self.SetConnectionWires(connection.connectionPointIn, value)
 
-    def AddEditedElementComment(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def AddEditedElementComment(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            comment = PLCOpenParser.CreateElement("comment", "commonObjects")
-            comment.setlocalId(id)
+            comment = plcopen.PLCOpenParser.CreateElement("comment", "commonObjects")
+            comment.setlocalId(Id)
             element.addinstance(comment)
 
-    def SetEditedElementCommentInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementCommentInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            comment = element.getinstance(id)
+            comment = element.getinstance(Id)
             for param, value in infos.items():
                 if param == "content":
                     comment.setcontentText(value)
@@ -2991,31 +2362,19 @@ class PLCControler(object):
                 elif param == "y":
                     comment.sety(value)
 
-    def AddEditedElementPowerRail(self, tagname, id, powerrail_type):
-        """
-        Args:
-            tagname:
-            id:
-            powerrail_type:
-        """
+    def AddEditedElementPowerRail(self, tagname, Id, powerrail_type):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            powerrail = PLCOpenParser.CreateElement(
-                {LEFTRAIL: "leftPowerRail",
-                 RIGHTRAIL: "rightPowerRail"}[powerrail_type], "ldObjects")
-            powerrail.setlocalId(id)
+            powerrail = plcopen.PLCOpenParser.CreateElement(
+                {GraphicCommons.LEFTRAIL: "leftPowerRail",
+                 GraphicCommons.RIGHTRAIL: "rightPowerRail"}[powerrail_type], "ldObjects")
+            powerrail.setlocalId(Id)
             element.addinstance(powerrail)
 
-    def SetEditedElementPowerRailInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementPowerRailInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            powerrail = element.getinstance(id)
+            powerrail = element.getinstance(Id)
             if powerrail is None:
                 return
             for param, value in infos.items():
@@ -3028,44 +2387,33 @@ class PLCControler(object):
                 elif param == "y":
                     powerrail.sety(value)
                 elif param == "connectors":
-                    if isinstance(powerrail, PLCOpenParser.GetElementClass("leftPowerRail", "ldObjects")):
+                    if isinstance(powerrail, plcopen.PLCOpenParser.GetElementClass("leftPowerRail", "ldObjects")):
                         powerrail.setconnectionPointOut([])
                         for connector in value["outputs"]:
                             position = connector.GetRelPosition()
-                            connection = PLCOpenParser.CreateElement("connectionPointOut", "leftPowerRail")
+                            connection = plcopen.PLCOpenParser.CreateElement("connectionPointOut", "leftPowerRail")
                             powerrail.appendconnectionPointOut(connection)
                             connection.setrelPositionXY(position.x, position.y)
-                    elif isinstance(powerrail, PLCOpenParser.GetElementClass("rightPowerRail", "ldObjects")):
+                    elif isinstance(powerrail, plcopen.PLCOpenParser.GetElementClass("rightPowerRail", "ldObjects")):
                         powerrail.setconnectionPointIn([])
                         for connector in value["inputs"]:
                             position = connector.GetRelPosition()
-                            connection = PLCOpenParser.CreateElement("connectionPointIn", "rightPowerRail")
+                            connection = plcopen.PLCOpenParser.CreateElement("connectionPointIn", "rightPowerRail")
                             powerrail.appendconnectionPointIn(connection)
                             connection.setrelPositionXY(position.x, position.y)
                             self.SetConnectionWires(connection, connector)
 
-    def AddEditedElementContact(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def AddEditedElementContact(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            contact = PLCOpenParser.CreateElement("contact", "ldObjects")
-            contact.setlocalId(id)
+            contact = plcopen.PLCOpenParser.CreateElement("contact", "ldObjects")
+            contact.setlocalId(Id)
             element.addinstance(contact)
 
-    def SetEditedElementContactInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementContactInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            contact = element.getinstance(id)
+            contact = element.getinstance(Id)
             if contact is None:
                 return
             for param, value in infos.items():
@@ -3073,10 +2421,10 @@ class PLCControler(object):
                     contact.setvariable(value)
                 elif param == "type":
                     negated, edge = {
-                        CONTACT_NORMAL: (False, "none"),
-                        CONTACT_REVERSE: (True, "none"),
-                        CONTACT_RISING: (False, "rising"),
-                        CONTACT_FALLING: (False, "falling")}[value]
+                        GraphicCommons.CONTACT_NORMAL: (False, "none"),
+                        GraphicCommons.CONTACT_REVERSE: (True, "none"),
+                        GraphicCommons.CONTACT_RISING: (False, "rising"),
+                        GraphicCommons.CONTACT_FALLING: (False, "falling")}[value]
                     contact.setnegated(negated)
                     contact.setedge(edge)
                 elif param == "height":
@@ -3098,28 +2446,17 @@ class PLCControler(object):
                     contact.addconnectionPointOut()
                     contact.connectionPointOut.setrelPositionXY(position.x, position.y)
 
-    def AddEditedElementCoil(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def AddEditedElementCoil(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            coil = PLCOpenParser.CreateElement("coil", "ldObjects")
-            coil.setlocalId(id)
+            coil = plcopen.PLCOpenParser.CreateElement("coil", "ldObjects")
+            coil.setlocalId(Id)
             element.addinstance(coil)
 
-    def SetEditedElementCoilInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementCoilInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            coil = element.getinstance(id)
+            coil = element.getinstance(Id)
             if coil is None:
                 return
             for param, value in infos.items():
@@ -3127,12 +2464,12 @@ class PLCControler(object):
                     coil.setvariable(value)
                 elif param == "type":
                     negated, storage, edge = {
-                        COIL_NORMAL: (False, "none", "none"),
-                        COIL_REVERSE: (True, "none", "none"),
-                        COIL_SET: (False, "set", "none"),
-                        COIL_RESET: (False, "reset", "none"),
-                        COIL_RISING: (False, "none", "rising"),
-                        COIL_FALLING: (False, "none", "falling")}[value]
+                        GraphicCommons.COIL_NORMAL: (False, "none", "none"),
+                        GraphicCommons.COIL_REVERSE: (True, "none", "none"),
+                        GraphicCommons.COIL_SET: (False, "set", "none"),
+                        GraphicCommons.COIL_RESET: (False, "reset", "none"),
+                        GraphicCommons.COIL_RISING: (False, "none", "rising"),
+                        GraphicCommons.COIL_FALLING: (False, "none", "falling")}[value]
                     coil.setnegated(negated)
                     coil.setstorage(storage)
                     coil.setedge(edge)
@@ -3155,28 +2492,17 @@ class PLCControler(object):
                     coil.addconnectionPointOut()
                     coil.connectionPointOut.setrelPositionXY(position.x, position.y)
 
-    def AddEditedElementStep(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def AddEditedElementStep(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            step = PLCOpenParser.CreateElement("step", "sfcObjects")
-            step.setlocalId(id)
+            step = plcopen.PLCOpenParser.CreateElement("step", "sfcObjects")
+            step.setlocalId(Id)
             element.addinstance(step)
 
-    def SetEditedElementStepInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementStepInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            step = element.getinstance(id)
+            step = element.getinstance(Id)
             if step is None:
                 return
             for param, value in infos.items():
@@ -3216,28 +2542,17 @@ class PLCControler(object):
                     else:
                         step.deleteconnectionPointOutAction()
 
-    def AddEditedElementTransition(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def AddEditedElementTransition(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            transition = PLCOpenParser.CreateElement("transition", "sfcObjects")
-            transition.setlocalId(id)
+            transition = plcopen.PLCOpenParser.CreateElement("transition", "sfcObjects")
+            transition.setlocalId(Id)
             element.addinstance(transition)
 
-    def SetEditedElementTransitionInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementTransitionInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            transition = element.getinstance(id)
+            transition = element.getinstance(Id)
             if transition is None:
                 return
             for param, value in infos.items():
@@ -3270,50 +2585,34 @@ class PLCControler(object):
                     transition.setconditionContent("connection", None)
                     self.SetConnectionWires(transition.condition.content, value)
 
-    def AddEditedElementDivergence(self, tagname, id, divergence_type):
-        """
-        Args:
-            tagname:
-            id:
-            divergence_type:
-        """
+    def AddEditedElementDivergence(self, tagname, Id, divergence_type):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            divergence = PLCOpenParser.CreateElement(
-                {SELECTION_DIVERGENCE: "selectionDivergence",
-                 SELECTION_CONVERGENCE: "selectionConvergence",
-                 SIMULTANEOUS_DIVERGENCE: "simultaneousDivergence",
-                 SIMULTANEOUS_CONVERGENCE: "simultaneousConvergence"}.get(
+            divergence = plcopen.PLCOpenParser.CreateElement(
+                {GraphicCommons.SELECTION_DIVERGENCE: "selectionDivergence",
+                 GraphicCommons.SELECTION_CONVERGENCE: "selectionConvergence",
+                 GraphicCommons.SIMULTANEOUS_DIVERGENCE: "simultaneousDivergence",
+                 GraphicCommons.SIMULTANEOUS_CONVERGENCE: "simultaneousConvergence"}.get(
                     divergence_type), "sfcObjects")
-            divergence.setlocalId(id)
+            divergence.setlocalId(Id)
             element.addinstance(divergence)
 
     DivergenceTypes = [
         (divergence_type,
-         PLCOpenParser.GetElementClass(divergence_type, "sfcObjects"))
+         plcopen.PLCOpenParser.GetElementClass(divergence_type, "sfcObjects"))
         for divergence_type in ["selectionDivergence", "simultaneousDivergence",
                                 "selectionConvergence", "simultaneousConvergence"]]
 
     def GetDivergenceType(self, divergence):
-        """
-        Args:
-            divergence:
-        """
         for divergence_type, divergence_class in self.DivergenceTypes:
             if isinstance(divergence, divergence_class):
                 return divergence_type
         return None
 
-    def SetEditedElementDivergenceInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementDivergenceInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            divergence = element.getinstance(id)
+            divergence = element.getinstance(Id)
             if divergence is None:
                 return
             for param, value in infos.items():
@@ -3337,7 +2636,7 @@ class PLCControler(object):
                         divergence.setconnectionPointIn([])
                         for input_connector in input_connectors:
                             position = input_connector.GetRelPosition()
-                            connection = PLCOpenParser.CreateElement("connectionPointIn", divergence_type)
+                            connection = plcopen.PLCOpenParser.CreateElement("connectionPointIn", divergence_type)
                             divergence.appendconnectionPointIn(connection)
                             connection.setrelPositionXY(position.x, position.y)
                             self.SetConnectionWires(connection, input_connector)
@@ -3350,32 +2649,21 @@ class PLCControler(object):
                         divergence.setconnectionPointOut([])
                         for output_connector in output_connectors:
                             position = output_connector.GetRelPosition()
-                            connection = PLCOpenParser.CreateElement("connectionPointOut", divergence_type)
+                            connection = plcopen.PLCOpenParser.CreateElement("connectionPointOut", divergence_type)
                             divergence.appendconnectionPointOut(connection)
                             connection.setrelPositionXY(position.x, position.y)
 
-    def AddEditedElementJump(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def AddEditedElementJump(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            jump = PLCOpenParser.CreateElement("jumpStep", "sfcObjects")
-            jump.setlocalId(id)
+            jump = plcopen.PLCOpenParser.CreateElement("jumpStep", "sfcObjects")
+            jump.setlocalId(Id)
             element.addinstance(jump)
 
-    def SetEditedElementJumpInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementJumpInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            jump = element.getinstance(id)
+            jump = element.getinstance(Id)
             if jump is None:
                 return
             for param, value in infos.items():
@@ -3395,28 +2683,17 @@ class PLCControler(object):
                     jump.connectionPointIn.setrelPositionXY(position.x, position.y)
                     self.SetConnectionWires(jump.connectionPointIn, value)
 
-    def AddEditedElementActionBlock(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def AddEditedElementActionBlock(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            actionBlock = PLCOpenParser.CreateElement("actionBlock", "commonObjects")
-            actionBlock.setlocalId(id)
+            actionBlock = plcopen.PLCOpenParser.CreateElement("actionBlock", "commonObjects")
+            actionBlock.setlocalId(Id)
             element.addinstance(actionBlock)
 
-    def SetEditedElementActionBlockInfos(self, tagname, id, infos):
-        """
-        Args:
-            tagname:
-            id:
-            infos:
-        """
+    def SetEditedElementActionBlockInfos(self, tagname, Id, infos):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            actionBlock = element.getinstance(id)
+            actionBlock = element.getinstance(Id)
             if actionBlock is None:
                 return
             for param, value in infos.items():
@@ -3436,25 +2713,15 @@ class PLCControler(object):
                     actionBlock.connectionPointIn.setrelPositionXY(position.x, position.y)
                     self.SetConnectionWires(actionBlock.connectionPointIn, value)
 
-    def RemoveEditedElementInstance(self, tagname, id):
-        """
-        Args:
-            tagname:
-            id:
-        """
+    def RemoveEditedElementInstance(self, tagname, Id):
         element = self.GetEditedElement(tagname)
         if element is not None:
-            instance = element.getinstance(id)
-            if isinstance(instance, PLCOpenParser.GetElementClass("block", "fbdObjects")):
+            instance = element.getinstance(Id)
+            if isinstance(instance, plcopen.PLCOpenParser.GetElementClass("block", "fbdObjects")):
                 self.RemoveEditedElementPouVar(tagname, instance.gettypeName(), instance.getinstanceName())
-            element.removeinstance(id)
+            element.removeinstance(Id)
 
     def GetEditedResourceVariables(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         varlist = []
         words = tagname.split("::")
         for var in self.GetConfigurationGlobalVars(words[1], debug):
@@ -3466,19 +2733,13 @@ class PLCControler(object):
         return varlist
 
     def SetEditedResourceInfos(self, tagname, tasks, instances):
-        """
-        Args:
-            tagname:
-            tasks:
-            instances:
-        """
         resource = self.GetEditedElement(tagname)
         if resource is not None:
             resource.settask([])
             resource.setpouInstance([])
             task_list = {}
             for task in tasks:
-                new_task = PLCOpenParser.CreateElement("task", "resource")
+                new_task = plcopen.PLCOpenParser.CreateElement("task", "resource")
                 resource.appendtask(new_task)
                 new_task.setname(task["Name"])
                 if task["Triggering"] == "Interrupt":
@@ -3502,20 +2763,15 @@ class PLCControler(object):
             for instance in instances:
                 task = task_list.get(instance["Task"])
                 if task is not None:
-                    new_instance = PLCOpenParser.CreateElement("pouInstance", "task")
+                    new_instance = plcopen.PLCOpenParser.CreateElement("pouInstance", "task")
                     task.appendpouInstance(new_instance)
                 else:
-                    new_instance = PLCOpenParser.CreateElement("pouInstance", "resource")
+                    new_instance = plcopen.PLCOpenParser.CreateElement("pouInstance", "resource")
                     resource.appendpouInstance(new_instance)
                 new_instance.setname(instance["Name"])
                 new_instance.settypeName(instance["Type"])
 
     def GetEditedResourceInfos(self, tagname, debug=False):
-        """
-        Args:
-            tagname:
-            debug:
-        """
         resource = self.GetEditedElement(tagname, debug)
         if resource is not None:
             tasks = resource.gettask()
@@ -3571,13 +2827,9 @@ class PLCControler(object):
             return tasks_data, instances_data
 
     def OpenXMLFile(self, filepath):
-        """
-        Args:
-            filepath:
-        """
-        self.Project, error = LoadProject(filepath)
+        self.Project, error = plcopen.LoadProject(filepath)
         if self.Project is None:
-            logger.debug(_("Project file syntax error:\n\n") + error)
+            PLCGenerator.logger.debug(_("Project file syntax error:\n\n") + error)
             return _("Project file syntax error:\n\n") + error
         self.SetFilePath(filepath)
         self.CreateProjectBuffer(True)
@@ -3590,10 +2842,6 @@ class PLCControler(object):
         return error
 
     def SaveXMLFile(self, filepath=None):
-        """
-        Args:
-            filepath:
-        """
         if not filepath and self.FilePath == "":
             return False
         else:
@@ -3601,9 +2849,9 @@ class PLCControler(object):
             self.Project.setcontentHeader(contentheader)
 
             if filepath:
-                SaveProject(self.Project, filepath)
+                plcopen.SaveProject(self.Project, filepath)
             else:
-                SaveProject(self.Project, self.FilePath)
+                plcopen.SaveProject(self.Project, self.FilePath)
 
             self.MarkProjectAsSaved()
             if filepath:
@@ -3615,21 +2863,11 @@ class PLCControler(object):
     # -------------------------------------------------------------------------------
 
     def SearchInProject(self, criteria):
-        """
-        Args:
-            criteria:
-        """
         project_matches = self.Project.Search(criteria)
         ctn_matches = self.CTNSearch(criteria)
         return project_matches + ctn_matches
 
     def SearchInPou(self, tagname, criteria, debug=False):
-        """
-        Args:
-            tagname:
-            criteria:
-            debug:
-        """
         pou = self.GetEditedElement(tagname, debug)
         if pou is not None:
             search_results = pou.Search(criteria, [tagname])
@@ -3647,20 +2885,13 @@ class PLCControler(object):
     # -------------------------------------------------------------------------------
 
     def Copy(self, model):
-        """Return a copy of the project
+        """Return a copy of the project"""
 
-        Args:
-            model:
-        """
         return deepcopy(model)
 
     def CreateProjectBuffer(self, saved):
-        """
-        Args:
-            saved:
-        """
         if self.ProjectBufferEnabled:
-            self.ProjectBuffer = UndoBuffer(PLCOpenParser.Dumps(self.Project), saved)
+            self.ProjectBuffer = UndoBuffer(plcopen.PLCOpenParser.Dumps(self.Project), saved)
         else:
             self.ProjectBuffer = None
             self.ProjectSaved = saved
@@ -3669,10 +2900,6 @@ class PLCControler(object):
         return self.ProjectBufferEnabled
 
     def EnableProjectBuffer(self, enable):
-        """
-        Args:
-            enable:
-        """
         self.ProjectBufferEnabled = enable
         if self.Project is not None:
             if enable:
@@ -3683,7 +2910,7 @@ class PLCControler(object):
 
     def BufferProject(self):
         if self.ProjectBuffer is not None:
-            self.ProjectBuffer.Buffering(PLCOpenParser.Dumps(self.Project))
+            self.ProjectBuffer.Buffering(plcopen.PLCOpenParser.Dumps(self.Project))
         else:
             self.ProjectSaved = False
 
@@ -3695,7 +2922,7 @@ class PLCControler(object):
 
     def EndBuffering(self):
         if self.ProjectBuffer is not None and self.Buffering:
-            self.ProjectBuffer.Buffering(PLCOpenParser.Dumps(self.Project))
+            self.ProjectBuffer.Buffering(plcopen.PLCOpenParser.Dumps(self.Project))
             self.Buffering = False
 
     def MarkProjectAsSaved(self):
@@ -3715,11 +2942,11 @@ class PLCControler(object):
     def LoadPrevious(self):
         self.EndBuffering()
         if self.ProjectBuffer is not None:
-            self.Project = PLCOpenParser.Loads(self.ProjectBuffer.Previous())
+            self.Project = plcopen.PLCOpenParser.Loads(self.ProjectBuffer.Previous())
 
     def LoadNext(self):
         if self.ProjectBuffer is not None:
-            self.Project = PLCOpenParser.Loads(self.ProjectBuffer.Next())
+            self.Project = plcopen.PLCOpenParser.Loads(self.ProjectBuffer.Next())
 
     def GetBufferState(self):
         if self.ProjectBuffer is not None:

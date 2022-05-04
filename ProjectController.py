@@ -471,6 +471,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return _("Chosen folder isn't empty. You can't use it for a new project!")
 
         # Create PLCOpen program
+        logger.debug("NewProject")
         creationDateTime = datetime.now()
         self.CreateNewProject(
             {"projectName": _("Unnamed"),
@@ -478,18 +479,24 @@ class ProjectController(ConfigTreeNode, PLCControler):
              "productVersion": "1",
              "companyName": _("Unknown"),
              "creationDateTime": creationDateTime})
+        logger.debug("NewProject")
         self.AddProjectDefaultConfiguration()
+        logger.debug("NewProject")
 
         # Change XSD into class members
         self._AddParamsMembers()
+        logger.debug("NewProject")
         self.Children = {}
         # Keep track of the root confnode (i.e. project path)
         self.ProjectPath = ProjectPath
         self._setBuildPath(BuildPath)
         # get confnodes bloclist (is that usefull at project creation?)
+        logger.debug("NewProject")
         await self.RefreshConfNodesBlockLists()
         # this will create files base XML files
+        logger.debug("NewProject")
         await self.SaveProject()
+        logger.debug("NewProject")
         return None
 
     def LoadProject(self, ProjectPath, BuildPath=None):

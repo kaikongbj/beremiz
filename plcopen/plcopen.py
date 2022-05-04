@@ -27,12 +27,14 @@ import re
 import traceback
 from collections import OrderedDict
 
+import wx
 from loguru import logger
 from lxml import etree
 
-from ..xmlclass import *
+from ..xmlclass import GenerateParserFromXSD, time_model
 from ..xsd import XSD_NAME
 
+_ = wx.GetTranslation
 #: Dictionary that makes the relation between var names
 #: in plcopen and displayed values
 
@@ -343,7 +345,6 @@ def SaveProject(project, filepath):
 
 
 def _updateFormattedTextClass(cls):
-
     def updateElementName(self, old_name, new_name):
         text = self.getanyText()
         pattern = re.compile('\\b' + old_name + '\\b', re.IGNORECASE)
@@ -388,7 +389,6 @@ if cls:
 
 
 def _updateProjectClass(cls):
-
     def setname(self, name):
         self.contentHeader.setname(name)
 
@@ -404,13 +404,13 @@ def _updateProjectClass(cls):
         return {
             attr: value if value is not None else ""
             for attr, value in [
-            ("companyName", fileheader_obj.getcompanyName()),
-            ("companyURL", fileheader_obj.getcompanyURL()),
-            ("productName", fileheader_obj.getproductName()),
-            ("productVersion", fileheader_obj.getproductVersion()),
-            ("productRelease", fileheader_obj.getproductRelease()),
-            ("creationDateTime", fileheader_obj.getcreationDateTime()),
-            ("contentDescription", fileheader_obj.getcontentDescription())]
+                ("companyName", fileheader_obj.getcompanyName()),
+                ("companyURL", fileheader_obj.getcompanyURL()),
+                ("productName", fileheader_obj.getproductName()),
+                ("productVersion", fileheader_obj.getproductVersion()),
+                ("productRelease", fileheader_obj.getproductRelease()),
+                ("creationDateTime", fileheader_obj.getcreationDateTime()),
+                ("contentDescription", fileheader_obj.getcontentDescription())]
         }
 
     setattr(cls, "getfileHeader", getfileHeader)
@@ -431,12 +431,12 @@ def _updateProjectClass(cls):
         contentheader = {
             attr: value if value is not None else ""
             for attr, value in [
-            ("projectName", contentheader_obj.getname()),
-            ("projectVersion", contentheader_obj.getversion()),
-            ("modificationDateTime", contentheader_obj.getmodificationDateTime()),
-            ("organization", contentheader_obj.getorganization()),
-            ("authorName", contentheader_obj.getauthor()),
-            ("language", contentheader_obj.getlanguage())]
+                ("projectName", contentheader_obj.getname()),
+                ("projectVersion", contentheader_obj.getversion()),
+                ("modificationDateTime", contentheader_obj.getmodificationDateTime()),
+                ("organization", contentheader_obj.getorganization()),
+                ("authorName", contentheader_obj.getauthor()),
+                ("language", contentheader_obj.getlanguage())]
         }
         contentheader["pageSize"] = self.contentHeader.getpageSize()
         contentheader["scaling"] = self.contentHeader.getscaling()
@@ -446,16 +446,26 @@ def _updateProjectClass(cls):
 
     def setcontentHeader(self, contentheader):
         contentheader_obj = self.contentHeader
-        for attr, value in contentheader.items():
-            func = {"projectName": contentheader_obj.setname,
-                    "projectVersion": contentheader_obj.setversion,
-                    "authorName": contentheader_obj.setauthor,
-                    "pageSize": lambda v: contentheader_obj.setpageSize(*v),
-                    "scaling": contentheader_obj.setscaling}.get(attr)
+        logger.debug(contentheader_obj)
+        logger.debug(contentheader)
+        funcs = {"projectName": contentheader_obj.setname,
+                 "projectVersion": contentheader_obj.setversion,
+                 "authorName": contentheader_obj.setauthor,
+                 "pageSize": lambda v: contentheader_obj.setpageSize(*v),
+                 "scaling": contentheader_obj.setscaling}
+        for attr, value in list(contentheader.items()):
+            logger.debug(contentheader)
+            logger.debug(attr)
+            func = funcs.get(attr)
+            logger.debug(func)
             if func is not None and value is not None:
+                logger.debug(value)
                 func(value)
+                logger.debug(func)
             elif attr in ["modificationDateTime", "organization", "language"]:
+                logger.debug(attr)
                 setattr(contentheader_obj, attr, value)
+        logger.debug('setcontentHeader')
 
     setattr(cls, "setcontentHeader", setcontentHeader)
 
@@ -501,14 +511,14 @@ def _updateProjectClass(cls):
 
     setattr(cls, "removedataType", removedataType)
 
-    def getpous(self, exclude=None, filter=None):
-        filter = [] if filter is None else filter
+    def getpous(self, exclude=None, Filter=None):
+        Filter = [] if Filter is None else Filter
         return self.xpath(
             "ppx:types/ppx:pous/ppx:pou%s%s" %
             (("[@name!='%s']" % exclude) if exclude is not None else '',
              ("[%s]" % " or ".join(
-                 list(map(lambda x: "@pouType='%s'" % x, filter))))
-             if len(filter) > 0 else ""),
+                 list(map(lambda x: "@pouType='%s'" % x, Filter))))
+             if len(Filter) > 0 else ""),
             namespaces=PLCOpenParser.NSMAP)
 
     setattr(cls, "getpous", getpous)
@@ -669,7 +679,6 @@ if cls:
 
 
 def _updateContentHeaderProjectClass(cls):
-
     def setpageSize(self, width, height):
         self.coordinateInfo.setpageSize(width, height)
 
@@ -683,6 +692,7 @@ def _updateContentHeaderProjectClass(cls):
     def setscaling(self, scaling):
         for language, (x, y) in scaling.items():
             self.coordinateInfo.setscaling(language, x, y)
+
     setattr(cls, "setscaling", setscaling)
 
     def getscaling(self):
@@ -704,7 +714,6 @@ if cls:
 
 
 def _updateCoordinateInfoContentHeaderClass(cls):
-
     def setpageSize(self, width, height):
         if width == 0 and height == 0:
             self.deletepageSize()
@@ -733,6 +742,7 @@ def _updateCoordinateInfoContentHeaderClass(cls):
         elif language == "SFC":
             self.sfc.scaling.setx(x)
             self.sfc.scaling.sety(y)
+
     setattr(cls, "setscaling", setscaling)
 
     def getscaling(self, language):
@@ -827,7 +837,6 @@ def _SearchInConfigurationResource(self, criteria, parent_infos=None):
 
 
 def _updateConfigurationConfigurationsClass(cls):
-
     def addglobalVar(self, var_type, name, location="", description=""):
         globalvars = self.getglobalVars()
         if len(globalvars) == 0:
@@ -866,8 +875,8 @@ def _updateConfigurationConfigurationsClass(cls):
         parent_infos = [] if parent_infos is None else parent_infos
         search_result = []
         parent_infos = parent_infos + ["C::%s" % self.getname()]
-        filter = criteria["filter"]
-        if filter == "all" or "configuration" in filter:
+        Filter = criteria["filter"]
+        if Filter == "all" or "configuration" in Filter:
             search_result = _SearchInConfigurationResource(self, criteria, parent_infos)
             for resource in self.getresource():
                 search_result.extend(resource.Search(criteria, parent_infos))
@@ -885,7 +894,6 @@ if cls:
 
 
 def _updateResourceConfigurationClass(cls):
-
     def updateElementName(self, old_name, new_name):
         _updateConfigurationResourceElementName(self, old_name, new_name)
         for instance in self.getpouInstance():
@@ -940,7 +948,6 @@ if cls:
 
 
 def _updateTaskResourceClass(cls):
-
     def updateElementName(self, old_name, new_name):
         if TextMatched(self.single, old_name):
             self.single = new_name
@@ -978,7 +985,6 @@ if cls:
 
 
 def _updatePouInstanceClass(cls):
-
     def updateElementName(self, old_name, new_name):
         if TextMatched(self.typeName, old_name):
             self.typeName = new_name
@@ -1003,7 +1009,6 @@ if cls:
 
 
 def _updateVariableVarListPlain(cls):
-
     def gettypeAsText(self):
         vartype_content = self.gettype().getcontent()
         vartype_content_name = vartype_content.getLocalTag()
@@ -1060,7 +1065,6 @@ if cls:
 
 
 def _updateTypesProjectClass(cls):
-
     def getdataTypeElements(self):
         return self.dataTypes.getdataType()
 
@@ -1174,8 +1178,8 @@ def _updateDataTypeDataTypesClass(cls):
     def Search(self, criteria, parent_infos=None):
         parent_infos = [] if parent_infos is None else parent_infos
         search_result = []
-        filter = criteria["filter"]
-        if filter == "all" or "datatype" in filter:
+        Filter = criteria["filter"]
+        if Filter == "all" or "datatype" in Filter:
             parent_infos = parent_infos + ["D::%s" % self.getname()]
             search_result.extend(_Search([("name", self.getname())], criteria, parent_infos))
             search_result.extend(self.baseType.Search(criteria, parent_infos))
@@ -1195,7 +1199,6 @@ if cls:
 
 
 def _updateDataTypeClass(cls):
-
     def updateElementName(self, old_name, new_name):
         content_name = self.content.getLocalTag()
         if content_name in ["derived", "array", "subrangeSigned", "subrangeUnsigned"]:
@@ -1233,7 +1236,6 @@ if cls:
 
 
 def _updateDerivedDataTypeClass(cls):
-
     def updateElementName(self, old_name, new_name):
         if TextMatched(self.name, old_name):
             self.name = new_name
@@ -1305,7 +1307,6 @@ if cls:
 
 
 def _updateEnumDataTypeClass(cls):
-
     def updateElementName(self, old_name, new_name):
         pass
 
@@ -1341,7 +1342,6 @@ def _getvariableTypeinfos(variable_type):
 
 
 def _updatePouPousClass(cls):
-
     def getblockInfos(self):
         block_infos = {
             "name": self.getname(),
@@ -1475,14 +1475,14 @@ def _updatePouPousClass(cls):
     setattr(cls, "gettext", gettext)
 
     def getvars(self):
-        vars = []
+        Vars = []
         if self.interface is not None:
             reverse_types = {}
             for name, value in VarTypes.items():
                 reverse_types[value] = name
             for varlist in self.interface.getcontent():
-                vars.append((reverse_types[varlist.getLocalTag()], varlist))
-        return vars
+                Vars.append((reverse_types[varlist.getLocalTag()], varlist))
+        return Vars
 
     setattr(cls, "getvars", getvars)
 
@@ -1630,7 +1630,7 @@ def _updatePouPousClass(cls):
     def addtransition(self, name, body_type):
         if self.transitions is None:
             self.addtransitions()
-            self.transitions.settransition([])
+        self.transitions.settransition([])
         transition = PLCOpenParser.CreateElement("transition", "transitions")
         self.transitions.appendtransition(transition)
         transition.setname(name)
@@ -1677,7 +1677,7 @@ def _updatePouPousClass(cls):
     def addaction(self, name, body_type):
         if self.actions is None:
             self.addactions()
-            self.actions.setaction([])
+        self.actions.setaction([])
         action = PLCOpenParser.CreateElement("action", "actions")
         self.actions.appendaction(action)
         action.setname(name)
@@ -1780,8 +1780,8 @@ def _updatePouPousClass(cls):
     def Search(self, criteria, parent_infos=None):
         parent_infos = [] if parent_infos is None else parent_infos
         search_result = []
-        filter = criteria["filter"]
-        if filter == "all" or self.getpouType() in filter:
+        Filter = criteria["filter"]
+        if Filter == "all" or self.getpouType() in Filter:
             if parent_infos == []:
                 parent_infos = parent_infos + ["P::%s" % self.getname()]
             search_result.extend(_Search([("name", self.getname())], criteria, parent_infos))
@@ -2360,7 +2360,6 @@ def _initElementClass(name, parent, connectionPointInType="none"):
 
 
 def _updateCommentCommonObjectsClass(cls):
-
     def setcontentText(self, text):
         self.content.setanyText(text)
 
@@ -2397,7 +2396,6 @@ if cls:
 
 
 def _updateBlockFbdObjectsClass(cls):
-
     def getBoundingBox(self):
         bbox = _getBoundingBox(self)
         for input in self.inputVariables.getvariable():
@@ -2471,7 +2469,6 @@ def _UpdateLDElementAddress(self, address_model, new_leading):
 
 
 def _getSearchInLDElement(ld_element_type):
-
     def SearchInLDElement(self, criteria, parent_infos=None):
         parent_infos = [] if parent_infos is None else parent_infos
         return _Search([("reference", self.variable)], criteria, parent_infos + [ld_element_type, self.getlocalId()])
@@ -2502,7 +2499,6 @@ if cls:
 
 
 def _updateStepSfcObjectSingleClass(cls):
-
     def Search(self, criteria, parent_infos=None):
         parent_infos = [] if parent_infos is None else parent_infos
         return _Search([("name", self.getname())], criteria, parent_infos + ["step", self.getlocalId()])
@@ -2519,7 +2515,6 @@ if cls:
 
 
 def _updateTransitionSfcObjectsClass(cls):
-
     def setconditionContent(self, condition_type, value):
         if self.condition is None:
             self.addcondition()
@@ -2657,7 +2652,6 @@ _initElementClass("simultaneousConvergence", "sfcObjects", "multiple")
 
 
 def _updateJumpStepSfcObjectSingleClass(cls):
-
     def Search(self, criteria, parent_infos):
         return _Search([("target", self.gettargetName())], criteria, parent_infos + ["jump", self.getlocalId()])
 
@@ -2673,7 +2667,6 @@ if cls:
 
 
 def _updateActionActionBlockClass(cls):
-
     def setreferenceName(self, name):
         if self.reference is not None:
             self.reference.setname(name)
@@ -2741,7 +2734,6 @@ if cls:
 
 
 def _updateActionBlockCommonObjectsSingleClass(cls):
-
     def setactions(self, actions):
         self.action = []
         for params in actions:
@@ -2894,7 +2886,6 @@ if cls:
 
 
 def _updateConnectionClass(cls):
-
     def setpoints(self, points):
         positions = []
         for point in points:
@@ -2924,7 +2915,6 @@ if cls:
 
 
 def _updateConnectionPointInClass(cls):
-
     def setrelPositionXY(self, x, y):
         self.relPosition = PLCOpenParser.CreateElement("relPosition", "connectionPointIn")
         self.relPosition.setx(x)
@@ -3045,7 +3035,6 @@ if cls:
 
 
 def _updateValueClass(cls):
-
     def setvalue(self, value):
         value = value.strip()
         if value.startswith("[") and value.endswith("]"):
@@ -3089,7 +3078,6 @@ def extractValues(values):
 
 
 def _updateArrayValueValueClass(cls):
-
     def setvalue(self, value):
         elements = []
         for item in extractValues(value[1:-1]):
@@ -3136,7 +3124,6 @@ if cls:
 
 
 def _updateStructValueValueClass(cls):
-
     def setvalue(self, value):
         elements = []
         for item in extractValues(value[1:-1]):

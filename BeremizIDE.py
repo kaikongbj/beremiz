@@ -851,40 +851,59 @@ class Beremiz(IDEFrame):
         self.RefreshStatusToolBar()
 
     def OnNewProjectMenu(self, event):
+        logger.info('OnNewProjectMenu')
         if self.CTR is not None and not self.CheckSaveBeforeClosing():
             return
-
         try:
-            defaultpath = DecodeFileSystemPath(self.Config.Read("lastopenedfolder").encode())
-        except Exception:
-            defaultpath = os.path.expanduser("~")
+            try:
+                defaultpath = DecodeFileSystemPath(self.Config.Read("lastopenedfolder").encode())
+            except Exception:
+                defaultpath = os.path.expanduser("~")
 
-        dialog = wx.DirDialog(self, _("Choose an empty directory for new project"), defaultpath)
-        if dialog.ShowModal() == wx.ID_OK:
-            projectpath = dialog.GetPath()
-            self.Config.Write("lastopenedfolder",
-                              EncodeFileSystemPath(os.path.dirname(projectpath)))
-            self.Config.Flush()
-            self.ResetView()
-            ctr = ProjectController(self, self.Log)
-            result = ctr.NewProject(projectpath)
-            if not result:
-                self.CTR = ctr
-                self.Controler = self.CTR
-                self.LibraryPanel.SetController(self.Controler)
-                self.ProjectTree.Enable(True)
-                self.PouInstanceVariablesPanel.SetController(self.Controler)
-                self.RefreshConfigRecentProjects(projectpath)
-                if self.EnableDebug:
-                    self.DebugVariablePanel.SetDataProducer(self.CTR)
-                self.RefreshAfterLoad()
-                IDEFrame.OnAddNewProject(self, event)
-            else:
+            dialog = wx.DirDialog(self, _("Choose an empty directory for new project"), defaultpath)
+            if dialog.ShowModal() == wx.ID_OK:
+                logger.info('OnNewProjectMenu')
+                projectpath = dialog.GetPath()
+                self.Config.Write("lastopenedfolder",
+                                  EncodeFileSystemPath(os.path.dirname(projectpath)))
+                logger.info('OnNewProjectMenu')
+                self.Config.Flush()
+                logger.info('OnNewProjectMenu')
                 self.ResetView()
-                self.ShowErrorMessage(result)
-            self.RefreshAll()
-            self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU)
-        dialog.Destroy()
+                logger.info('OnNewProjectMenu')
+                ctr = ProjectController(self, self.Log)
+                logger.info('OnNewProjectMenu')
+                result = ctr.NewProject(projectpath)
+                logger.info('OnNewProjectMenu')
+                if not result:
+                    self.CTR = ctr
+                    self.Controler = self.CTR
+                    logger.info('OnNewProjectMenu')
+                    self.LibraryPanel.SetController(self.Controler)
+                    logger.info('OnNewProjectMenu')
+                    self.ProjectTree.Enable(True)
+                    logger.info('OnNewProjectMenu')
+                    self.PouInstanceVariablesPanel.SetController(self.Controler)
+                    logger.info('OnNewProjectMenu')
+                    self.RefreshConfigRecentProjects(projectpath)
+                    if self.EnableDebug:
+                        self.DebugVariablePanel.SetDataProducer(self.CTR)
+                    logger.info('OnNewProjectMenu')
+                    self.RefreshAfterLoad()
+                    logger.info('OnNewProjectMenu')
+                    IDEFrame.OnAddNewProject(self, event)
+                    logger.info('OnNewProjectMenu')
+                else:
+                    self.ResetView()
+                    self.ShowErrorMessage(result)
+                logger.info('OnNewProjectMenu')
+                self.RefreshAll()
+                logger.info('OnNewProjectMenu')
+                self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU)
+                logger.info('OnNewProjectMenu')
+            dialog.Destroy()
+        except Exception:
+            logger.error(traceback.format_exc())
 
     def OnOpenProjectMenu(self, event):
         if self.CTR is not None and not self.CheckSaveBeforeClosing():
