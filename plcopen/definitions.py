@@ -52,7 +52,7 @@ StdTC6Libs = [(_("Standard function blocks"), join(sd, "Standard_Function_Blocks
               (_("Additional function blocks"), join(sd, "Additional_Function_Blocks.xml"))]
 
 StdFuncsCSV = [join(sd, "iec_std.csv"), ]
-pouExt =os.path.realpath( os.path.join(sd,'..','..', "POUs"))
+pouExt = os.path.realpath(os.path.join(sd, '..', '..', "POUs"))
 logger.debug(pouExt)
 if exists(pouExt):
     for root, dirs, files in os.walk(pouExt):

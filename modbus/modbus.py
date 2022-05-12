@@ -33,6 +33,7 @@ from .mb_utils import modbus_serial_baudrate_list, modbus_serial_databits_list, 
     GetRTUSlaveNodePrinted, GetCTVal, GetTCPClientNodePrinted, GetTcpClientRequestPrinted, GetRTUClientNodePrinted, \
     GetClientRequestPrinted
 from ..ConfigTreeNode import ConfigTreeNode
+from ..plcopen.definitions import LOCATIONDATATYPES
 from ..plcopen.types_enums import LOCATION_CONFNODE, LOCATION_VAR_MEMORY, LOCATION_VAR_OUTPUT, LOCATION_VAR_INPUT
 
 _ = wx.GetTranslation
@@ -1044,6 +1045,7 @@ class RootClass(object):
                         server_mem_words_t += '{%d, %d, %s},\n' % (start_address, Nr_of_Channels, memarea)
                     inx += 1
                     for iecvar in subchild.GetLocations():
+                        assert iecvar["IEC_TYPE"] in LOCATIONDATATYPES[iecvar["SIZE"]]
                         # print repr(iecvar)
                         absloute_address = iecvar["LOC"][3]
                         relative_addr = absloute_address - start_address
@@ -1148,6 +1150,7 @@ class RootClass(object):
                     inx += 1
                     for iecvar in subchild.GetLocations():
                         # print repr(iecvar)
+                        assert iecvar["IEC_TYPE"] in LOCATIONDATATYPES[iecvar["SIZE"]]
                         absloute_address = iecvar["LOC"][3]
                         relative_addr = absloute_address - start_address
                         # test if relative address in request specified range
@@ -1296,6 +1299,7 @@ class RootClass(object):
                     }
                     for iecvar in subchild.GetLocations():
                         # print repr(iecvar)
+                        assert iecvar["IEC_TYPE"] in LOCATIONDATATYPES[iecvar["SIZE"]]
                         absloute_address = iecvar["LOC"][3]
                         relative_addr = absloute_address - start_address
                         # test if relative address in request specified range

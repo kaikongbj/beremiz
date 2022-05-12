@@ -22,19 +22,20 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import operator
+import re
 import traceback
+from functools import reduce
 
 import wx
 from loguru import logger
 
 from .plcopen import PLCOpenParser
-from .plcopen.structures import *
 # Dictionary associating PLCOpen variable categories to the corresponding
 # IEC 61131-3 variable categories
 from .plcopen.types_enums import ComputePouActionName, ComputePouTransitionName, ComputePouName, \
     ComputeConfigurationName, ComputeConfigurationResourceName, ComputeDataTypeName
 
-_=wx.GetTranslation
+_ = wx.GetTranslation
 varTypeNames = {"localVars": "VAR", "tempVars": "VAR_TEMP", "inputVars": "VAR_INPUT",
                 "outputVars": "VAR_OUTPUT", "inOutVars": "VAR_IN_OUT", "externalVars": "VAR_EXTERNAL",
                 "globalVars": "VAR_GLOBAL", "accessVars": "VAR_ACCESS"}
@@ -108,7 +109,7 @@ class PLCGenException(Exception):
 class ProgramGenerator(object):
 
     # Create a new PCL program generator
-    def __init__(self, controler, project, errors, warnings, logger=None):
+    def __init__(self, controler, project, errors, warnings, Logger=None):
         # Keep reference of the controler and project
         self.Controler = controler
         self.Project = project
@@ -118,7 +119,7 @@ class ProgramGenerator(object):
         self.PouComputed = {}
         self.Errors = errors
         self.Warnings = warnings
-        self.logger = logger
+        self.logger = Logger
 
     # Compute value according to type given
     def ComputeValue(self, value, var_type):
@@ -415,8 +416,8 @@ class ProgramGenerator(object):
             if single is not None:
                 if len(single) == 0:
                     raise PLCGenException(
-                        _("Source signal has to be defined for single task '{a1}' in resource '{a2}.{a3}'.").
-                            format(a1=task.getname(), a2=config_name, a3=resource.getname()))
+                        _("Source signal has to be defined for single task '{a1}' in resource '{a2}.{a3}'.").format(
+                            a1=task.getname(), a2=config_name, a3=resource.getname()))
 
                 if single[0] == '[' and single[-1] == ']':
                     SNGLKW = "MULTI"
@@ -529,11 +530,11 @@ ActionObjClass = PLCOpenParser.GetElementClass("action", "actions")
 class PouProgramGenerator(object):
 
     # Create a new POU program generator
-    def __init__(self, parent, name, type, errors, warnings):
+    def __init__(self, parent, name, Type, errors, warnings):
         # Keep Reference to the parent generator
         self.ParentGenerator = parent
         self.Name = name
-        self.Type = type
+        self.Type = Type
         self.TagName = ComputePouName(name)
         self.CurrentIndent = "  "
         self.ReturnType = None
@@ -551,9 +552,10 @@ class PouProgramGenerator(object):
         self.Warnings = warnings
         self.Contact = {}
         self.Coil = {}
+        self.retains = []
 
-    def GetBlockType(self, type, inputs=None):
-        return self.ParentGenerator.Controler.GetBlockType(type, inputs)
+    def GetBlockType(self, Type, inputs=None):
+        return self.ParentGenerator.Controler.GetBlockType(Type, inputs)
 
     def IndentLeft(self):
         if len(self.CurrentIndent) >= 2:
@@ -569,8 +571,8 @@ class PouProgramGenerator(object):
 
     # Test if a variable has already been defined
     def IsAlreadyDefined(self, name):
-        for _list_type, _option, _located, vars in self.Interface:
-            for _var_type, var_name, _var_address, _var_initial in vars:
+        for _list_type, _option, _located, Vars in self.Interface:
+            for _var_type, var_name, _var_address, _var_initial in Vars:
                 if name == var_name:
                     return True
         return False
@@ -581,8 +583,8 @@ class PouProgramGenerator(object):
         current_type = None
         if len(parts) > 0:
             name = parts.pop(0)
-            for _list_type, _option, _located, vars in self.Interface:
-                for var_type, var_name, _var_address, _var_initial in vars:
+            for _list_type, _option, _located, Vars in self.Interface:
+                for var_type, var_name, _var_address, _var_initial in Vars:
                     if name == var_name:
                         current_type = var_type
                         break
@@ -614,23 +616,24 @@ class PouProgramGenerator(object):
             return self.GetLinkedConnector(links[0], body)
         return None
 
-    def GetLinkedConnector(self, link, body):
+    @staticmethod
+    def GetLinkedConnector(link, body):
         parameter = link.getformalParameter()
         instance = body.getcontentInstance(link.getrefLocalId())
         if isinstance(instance, (InVariableClass, InOutVariableClass,
                                  ContinuationClass, ContactClass, CoilClass)):
             return instance.connectionPointOut
         elif isinstance(instance, BlockClass):
-            outputvariables = instance.outputVariables.getvariable()
-            if len(outputvariables) == 1:
-                return outputvariables[0].connectionPointOut
+            outputVariables = instance.outputVariables.getvariable()
+            if len(outputVariables) == 1:
+                return outputVariables[0].connectionPointOut
             elif parameter:
-                for variable in outputvariables:
+                for variable in outputVariables:
                     if variable.getformalParameter() == parameter:
                         return variable.connectionPointOut
             else:
                 point = link.getposition()[-1]
-                for variable in outputvariables:
+                for variable in outputVariables:
                     relposition = variable.connectionPointOut.getrelPositionXY()
                     blockposition = instance.getposition()
                     if point.x == blockposition.x + relposition[0] and point.y == blockposition.y + relposition[1]:
@@ -648,12 +651,6 @@ class PouProgramGenerator(object):
                         1]:
                         return outputconnection
         return None
-
-    def ExtractRelatedConnections(self, connection):
-        for i, related in enumerate(self.RelatedConnections):
-            if connection in related:
-                return self.RelatedConnections.pop(i)
-        return [connection]
 
     def ComputeInterface(self, pou):
         interface = pou.getinterface()
@@ -713,6 +710,12 @@ class PouProgramGenerator(object):
                     self.Interface.append((varTypeNames[varlist_type], option, False, variables))
                 if len(located) > 0:
                     self.Interface.append((varTypeNames[varlist_type], option, True, located))
+
+    def ExtractRelatedConnections(self, connection):
+        for i, related in enumerate(self.RelatedConnections):
+            if connection in related:
+                return self.RelatedConnections.pop(i)
+        return [connection]
 
     LITERAL_TYPES = {
         "T": "TIME",
@@ -921,7 +924,8 @@ class PouProgramGenerator(object):
                 for connection in related:
                     self.ConnectionTypes[connection] = var_type
 
-    def GetUsedEno(self, body, connections):
+    @staticmethod
+    def GetUsedEno(body, connections):
         """
             Function checks whether value on given connection
             comes from block, that has used EN input and
@@ -1019,7 +1023,7 @@ class PouProgramGenerator(object):
 
             orderedInstances = sorted(orderedInstances)
             otherInstances["outVariables&coils"] = sorted(otherInstances["outVariables&coils"],
-                                                          key=lambda x: (x.gety(), x.getx()))
+                                                          key=lambda xx: (xx.gety(), xx.getx()))
             # otherInstances["blocks"] = sorted(otherInstances["blocks"], key=lambda x:(x.getposition().y, x.getposition().x))
             instances = [instance for (executionOrderId, instance) in orderedInstances]
             instances.extend(
@@ -1148,24 +1152,24 @@ class PouProgramGenerator(object):
 
     def GenerateBlock(self, block, block_infos, body, link, order=False, to_inout=False):
 
-        def _GetBlockName(name, type):
+        def _GetBlockName(Name, Type):
             """function returns name of function or function block instance"""
-            if name:
+            if Name:
                 # function blocks
-                blockname = "{a1}({a2})".format(a1=name, a2=type)
+                Blockname = "{a1}({a2})".format(a1=Name, a2=Type)
             else:
                 # functions
-                blockname = type
-            return blockname
+                Blockname = Type
+            return Blockname
 
-        def _RaiseUnconnectedInOutError(name, type, parameter, place):
-            blockname = _GetBlockName(name, type)
+        def _RaiseUnconnectedInOutError(Name, Type, Parameter, place):
+            Blockname = _GetBlockName(Name, Type)
             raise ValueError(
                 _("InOut variable {a1} in block {a2} in POU {a3} must be connected.").
-                    format(a1=parameter, a2=blockname, a3=place))
+                    format(a1=Parameter, a2=Blockname, a3=place))
 
         name = block.getinstanceName()
-        type = block.gettypeName()
+        Type = block.gettypeName()
         executionOrderId = block.getexecutionOrderId() or 1
         input_variables = block.inputVariables.getvariable()
         output_variables = block.outputVariables.getvariable()
@@ -1174,7 +1178,7 @@ class PouProgramGenerator(object):
             for output_variable in output_variables:
                 if input_variable.getformalParameter() == output_variable.getformalParameter():
                     inout_variables[input_variable.getformalParameter()] = ""
-        input_names = [input[0] for input in block_infos["inputs"]]
+        input_names = [Input[0] for Input in block_infos["inputs"]]
         output_names = [output[0] for output in block_infos["outputs"]]
         if block_infos["type"] == "function":
             if not self.ComputedBlocks.get(block, False) and not order:
@@ -1212,7 +1216,7 @@ class PouProgramGenerator(object):
                                 if expression is not None:
                                     inout_variables[parameter] = expression
                                 else:
-                                    _RaiseUnconnectedInOutError(name, type, parameter, self.Name)
+                                    _RaiseUnconnectedInOutError(name, Type, parameter, self.Name)
                             else:
                                 expression = self.ComputeExpression(body, connections, executionOrderId > 0)
                             if expression is not None:
@@ -1223,17 +1227,17 @@ class PouProgramGenerator(object):
                     else:
                         all_input_connected = False
                 if len(output_variables) > 1 or not all_input_connected:
-                    vars = [name + value for name, value in connected_vars]
+                    Vars = [name + value for name, value in connected_vars]
                 else:
-                    vars = [value for name, value in connected_vars]
+                    Vars = [value for name, value in connected_vars]
                 if one_input_connected:
                     for i, variable in enumerate(output_variables):
                         parameter = variable.getformalParameter()
                         if parameter not in inout_variables and parameter in output_names + ["", "ENO"]:
                             if variable.getformalParameter() == "":
-                                variable_name = "%s%d" % (type, block.getlocalId())
+                                variable_name = "%s%d" % (Type, block.getlocalId())
                             else:
-                                variable_name = "_TMP_%s%d_%s" % (type, block.getlocalId(), parameter)
+                                variable_name = "_TMP_%s%d_%s" % (Type, block.getlocalId(), parameter)
                             if self.Interface[-1][0] != "VAR" or self.Interface[-1][1] is not None or \
                                     self.Interface[-1][2]:
                                 self.Interface.append(("VAR", None, False, []))
@@ -1243,7 +1247,7 @@ class PouProgramGenerator(object):
                             else:
                                 self.Interface[-1][3].append(("ANY", variable_name, None, None))
                             if len(output_variables) > 1 and parameter not in ["", "OUT"]:
-                                vars.append([(parameter, (self.TagName, "block", block.getlocalId(), "output", i)),
+                                Vars.append([(parameter, (self.TagName, "block", block.getlocalId(), "output", i)),
                                              (" => %s" % variable_name, ())])
                             else:
                                 output_info = (self.TagName, "block", block.getlocalId(), "output", i)
@@ -1251,18 +1255,18 @@ class PouProgramGenerator(object):
                     self.Program += [(self.CurrentIndent, ()),
                                      (output_name, output_info),
                                      (" := ", ()),
-                                     (type, (self.TagName, "block", block.getlocalId(), "type")),
+                                     (Type, (self.TagName, "block", block.getlocalId(), "type")),
                                      ("(", ())]
-                    self.Program += JoinList([(", ", ())], vars)
+                    self.Program += JoinList([(", ", ())], Vars)
                     self.Program += [(");\n", ())]
                 else:
-                    msg = _("\"{a1}\" function cancelled in \"{a2}\" POU: No input connected").format(a1=type, a2=
+                    msg = _("\"{a1}\" function cancelled in \"{a2}\" POU: No input connected").format(a1=Type, a2=
                     self.TagName.split("::")[-1])
                     self.Warnings.append(msg)
         elif block_infos["type"] == "functionBlock":
             if not self.ComputedBlocks.get(block, False) and not order:
                 self.ComputedBlocks[block] = True
-                vars = []
+                Vars = []
                 offset_idx = 0
                 for variable in input_variables:
                     parameter = variable.getformalParameter()
@@ -1278,14 +1282,14 @@ class PouProgramGenerator(object):
                             expression = self.ComputeExpression(body, connections, executionOrderId > 0,
                                                                 parameter in inout_variables)
                             if expression is not None:
-                                vars.append([(parameter, input_info),
+                                Vars.append([(parameter, input_info),
                                              (" := ", ())] + self.ExtractModifier(variable, expression, input_info))
                             elif parameter in inout_variables:
-                                _RaiseUnconnectedInOutError(name, type, parameter, self.Name)
+                                _RaiseUnconnectedInOutError(name, Type, parameter, self.Name)
                 self.Program += [(self.CurrentIndent, ()),
                                  (name, (self.TagName, "block", block.getlocalId(), "name")),
                                  ("(", ())]
-                self.Program += JoinList([(", ", ())], vars)
+                self.Program += JoinList([(", ", ())], Vars)
                 self.Program += [(");\n", ())]
 
         if link is not None:
@@ -1328,9 +1332,9 @@ class PouProgramGenerator(object):
                                 break
                 else:
                     if output_parameter == "":
-                        output_name = "%s%d" % (type, block.getlocalId())
+                        output_name = "%s%d" % (Type, block.getlocalId())
                     else:
-                        output_name = "_TMP_%s%d_%s" % (type, block.getlocalId(), output_parameter)
+                        output_name = "_TMP_%s%d_%s" % (Type, block.getlocalId(), output_parameter)
                     output_value = [(output_name, output_info)]
                 return self.ExtractModifier(output_variable, output_value, output_info)
             if block_infos["type"] == "functionBlock":
@@ -1356,7 +1360,7 @@ class PouProgramGenerator(object):
         if link is not None:
             if output_parameter is None:
                 output_parameter = ""
-            blockname = _GetBlockName(name, type)
+            blockname = _GetBlockName(name, Type)
             raise ValueError(
                 _("No output {a1} variable found in block {a2} in POU {a3}. Connection must be broken").
                     format(a1=output_parameter, a2=blockname, a3=self.Name))
@@ -1365,17 +1369,17 @@ class PouProgramGenerator(object):
         paths = []
         for connection in connections:
             localId = connection.getrefLocalId()
-            next = body.getcontentInstance(localId)
-            if isinstance(next, LeftPowerRailClass):
+            Next = body.getcontentInstance(localId)
+            if isinstance(Next, LeftPowerRailClass):
                 paths.append(None)
-            elif isinstance(next, (InVariableClass, InOutVariableClass)):
-                paths.append(str([(next.getexpression(), (self.TagName, "io_variable", localId, "expression"))]))
-            elif isinstance(next, BlockClass):
-                block_type = next.gettypeName()
+            elif isinstance(Next, (InVariableClass, InOutVariableClass)):
+                paths.append(str([(Next.getexpression(), (self.TagName, "io_variable", localId, "expression"))]))
+            elif isinstance(Next, BlockClass):
+                block_type = Next.gettypeName()
                 self.ParentGenerator.GeneratePouProgram(block_type)
                 block_infos = self.GetBlockType(block_type, tuple(
                     [self.ConnectionTypes.get(variable.connectionPointIn, "ANY") for variable in
-                     next.inputVariables.getvariable() if variable.getformalParameter() != "EN"]))
+                     Next.inputVariables.getvariable() if variable.getformalParameter() != "EN"]))
                 if block_infos is None:
                     block_infos = self.GetBlockType(block_type)
                 if block_infos is None:
@@ -1383,12 +1387,12 @@ class PouProgramGenerator(object):
                         _("Undefined block type \"{a1}\" in \"{a2}\" POU").
                             format(a1=block_type, a2=self.Name))
                 try:
-                    paths.append(str(self.GenerateBlock(next, block_infos, body, connection, order, to_inout)))
+                    paths.append(str(self.GenerateBlock(Next, block_infos, body, connection, order, to_inout)))
                 except ValueError as e:
                     logger.debug(traceback.format_exc())
                     raise PLCGenException(str(e))
-            elif isinstance(next, ContinuationClass):
-                name = next.getname()
+            elif isinstance(Next, ContinuationClass):
+                name = Next.getname()
                 computed_value = self.ComputedConnectors.get(name, None)
                 if computed_value is not None:
                     paths.append(str(computed_value))
@@ -1413,14 +1417,14 @@ class PouProgramGenerator(object):
                         raise PLCGenException(
                             _("No connector found corresponding to \"{a1}\" continuation in \"{a2}\" POU").
                                 format(a1=name, a2=self.Name))
-            elif isinstance(next, ContactClass):
-                contact_info = (self.TagName, "contact", next.getlocalId())
+            elif isinstance(Next, ContactClass):
+                contact_info = (self.TagName, "contact", Next.getlocalId())
                 variable = str(
-                    self.ExtractModifier(next, [(next.getvariable(), contact_info + ("reference",))], contact_info))
-                result = self.GeneratePaths(next.connectionPointIn.getconnections(), body, order)
+                    self.ExtractModifier(Next, [(Next.getvariable(), contact_info + ("reference",))], contact_info))
+                result = self.GeneratePaths(Next.connectionPointIn.getconnections(), body, order)
                 if len(result) == 0:
                     raise PLCGenException(_("Contact \"{a1}\" in POU \"{a2}\" must be connected.").
-                                          format(a1=next.getvariable(), a2=self.Name))
+                                          format(a1=Next.getvariable(), a2=self.Name))
                 if len(result) > 1:
                     factorized_paths = self.FactorizePaths(result)
                     if len(factorized_paths) > 1:
@@ -1433,8 +1437,8 @@ class PouProgramGenerator(object):
                     paths.append([variable, result[0]])
                 else:
                     paths.append(variable)
-            elif isinstance(next, CoilClass):
-                paths.append(self.GeneratePaths(next.connectionPointIn.getconnections(), body, order))
+            elif isinstance(Next, CoilClass):
+                paths.append(self.GeneratePaths(Next.connectionPointIn.getconnections(), body, order))
         return paths
 
     def ComputePaths(self, paths, first=False):
@@ -1442,14 +1446,14 @@ class PouProgramGenerator(object):
             if None in paths:
                 return [("TRUE", ())]
             else:
-                vars = [self.ComputePaths(path) for path in paths]
+                Vars = [self.ComputePaths(path) for path in paths]
                 if first:
-                    return JoinList([(" OR ", ())], vars)
+                    return JoinList([(" OR ", ())], Vars)
                 else:
-                    return [("(", ())] + JoinList([(" OR ", ())], vars) + [(")", ())]
+                    return [("(", ())] + JoinList([(" OR ", ())], Vars) + [(")", ())]
         elif isinstance(paths, list):
-            vars = [self.ComputePaths(path) for path in paths]
-            return JoinList([(" AND ", ())], vars)
+            Vars = [self.ComputePaths(path) for path in paths]
+            return JoinList([(" AND ", ())], Vars)
         elif paths is None:
             return [("TRUE", ())]
         else:
@@ -1502,7 +1506,8 @@ class PouProgramGenerator(object):
         self.Program += [(");\n", ())]
         return [("%s.Q" % name, var_info)]
 
-    def ExtractDivergenceInput(self, divergence, pou):
+    @staticmethod
+    def ExtractDivergenceInput(divergence, pou):
         connectionPointIn = divergence.getconnectionPointIn()
         if connectionPointIn is not None:
             connections = connectionPointIn.getconnections()
@@ -1514,7 +1519,8 @@ class PouProgramGenerator(object):
                 return body.getcontentInstance(instanceLocalId)
         return None
 
-    def ExtractConvergenceInputs(self, convergence, pou):
+    @staticmethod
+    def ExtractConvergenceInputs(convergence, pou):
         instances = []
         for connectionPointIn in convergence.getconnectionPointIn():
             connections = connectionPointIn.getconnections()
@@ -1859,7 +1865,7 @@ class PouProgramGenerator(object):
         return program
 
 
-def GenerateCurrentProgram(controler, project, errors, warnings, logger=None):
-    generator = ProgramGenerator(controler, project, errors, warnings, logger)
+def GenerateCurrentProgram(controler, project, errors, warnings, Logger=None):
+    generator = ProgramGenerator(controler, project, errors, warnings, Logger)
     generator.GenerateProgram()
     return generator.GetGeneratedProgram()
