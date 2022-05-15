@@ -471,10 +471,12 @@ class ProgramGenerator(object):
         return resrce
 
     # Generate the entire program for current project
-    def GenerateProgram(self):
+    def GenerateProgram(self, log):
+        log("Collecting data types")
         # Find all data types defined
         for datatype in self.Project.getdataTypes():
             self.DatatypeComputed[datatype.getname()] = False
+        log("Collecting POUs")
         # Find all data types defined
         for pou in self.Project.getpous():
             self.PouComputed[pou.getname()] = False
@@ -484,13 +486,15 @@ class ProgramGenerator(object):
             self.Program += [("TYPE\n", ())]
             # Generate every data types defined
             for datatype_name in list(self.DatatypeComputed.keys()):
+                log("Generate Data Type %s" % datatype_name)
                 self.GenerateDataType(datatype_name)
             self.Program += [("END_TYPE\n\n", ())]
         # Generate every POUs defined
         for pou_name in list(self.PouComputed.keys()):
-            if self.logger: self.logger.info(_("Processing: %s") % pou_name)
+            log("Generate POU %s" % pou_name)
             self.GeneratePouProgram(pou_name)
         # Generate every configurations defined
+        log("Generate Config(s)")
         for config in self.Project.getconfigurations():
             self.Program += self.GenerateConfiguration(config)
 
@@ -616,8 +620,7 @@ class PouProgramGenerator(object):
             return self.GetLinkedConnector(links[0], body)
         return None
 
-    @staticmethod
-    def GetLinkedConnector(link, body):
+    def GetLinkedConnector(self, link, body):
         parameter = link.getformalParameter()
         instance = body.getcontentInstance(link.getrefLocalId())
         if isinstance(instance, (InVariableClass, InOutVariableClass,
@@ -651,6 +654,12 @@ class PouProgramGenerator(object):
                         1]:
                         return outputconnection
         return None
+
+    def ExtractRelatedConnections(self, connection):
+        for i, related in enumerate(self.RelatedConnections):
+            if connection in related:
+                return self.RelatedConnections.pop(i)
+        return [connection]
 
     def ComputeInterface(self, pou):
         interface = pou.getinterface()
@@ -711,11 +720,6 @@ class PouProgramGenerator(object):
                 if len(located) > 0:
                     self.Interface.append((varTypeNames[varlist_type], option, True, located))
 
-    def ExtractRelatedConnections(self, connection):
-        for i, related in enumerate(self.RelatedConnections):
-            if connection in related:
-                return self.RelatedConnections.pop(i)
-        return [connection]
 
     LITERAL_TYPES = {
         "T": "TIME",
@@ -972,8 +976,6 @@ class PouProgramGenerator(object):
         body_type = body_content.getLocalTag()
         if body_type in ["IL", "ST"]:
             text = body_content.getanyText()
-            if not text:
-                raise PLCGenException(_("IL or ST body can't empty"))
             self.ParentGenerator.GeneratePouProgramInText(text.upper())
             self.Program = [(ReIndentText(text, len(self.CurrentIndent)),
                              (self.TagName, "body", len(self.CurrentIndent)))]
@@ -1002,35 +1004,24 @@ class PouProgramGenerator(object):
             orderedInstances = []
             for instance in body.getcontentInstances():
                 if isinstance(instance, (OutVariableClass, InOutVariableClass, BlockClass)):
-                    executionOrderId = instance.getexecutionOrderId() or 0
+                    executionOrderId = instance.getexecutionOrderId()
                     if executionOrderId > 0:
                         orderedInstances.append((executionOrderId, instance))
-                    elif isinstance(instance, (OutVariableClass, InOutVariableClass, BlockClass)):
+                    elif isinstance(instance, (OutVariableClass, InOutVariableClass)):
                         otherInstances["outVariables&coils"].append(instance)
-                    # elif isinstance(instance, BlockClass):
-                    #     otherInstances["blocks"].append(instance)
+                    elif isinstance(instance, BlockClass):
+                        otherInstances["blocks"].append(instance)
                 elif isinstance(instance, ConnectorClass):
                     otherInstances["connectors"].append(instance)
                 elif isinstance(instance, CoilClass):
                     otherInstances["outVariables&coils"].append(instance)
-
-                ##@todo:未连接的输入变量需要报警
-                elif False and isinstance(instance, ContactClass):
-                    connections = instance.connectionPointOut.getconnections()  # @todo:'connectionPointOut' object has no attribute 'getconnections'
-                    if not connections:
-                        name = instance.getname()
-                        raise PLCGenException(_("Un Wire \"{a1}\" in \"{a2}\" POU").format(a1=name, a2=self.Name))
-
-            orderedInstances = sorted(orderedInstances)
-            otherInstances["outVariables&coils"] = sorted(otherInstances["outVariables&coils"],
-                                                          key=lambda xx: (xx.gety(), xx.getx()))
-            # otherInstances["blocks"] = sorted(otherInstances["blocks"], key=lambda x:(x.getposition().y, x.getposition().x))
+            orderedInstances.sort()
+            otherInstances["outVariables&coils"].sort(SortInstances)
+            otherInstances["blocks"].sort(SortInstances)
             instances = [instance for (executionOrderId, instance) in orderedInstances]
             instances.extend(
-                otherInstances["outVariables&coils"] + otherInstances["connectors"])
-            used_num = []
-            for num, instance in enumerate(instances):
-                if num in used_num: continue
+                otherInstances["outVariables&coils"] + otherInstances["blocks"] + otherInstances["connectors"])
+            for instance in instances:
                 if isinstance(instance, (OutVariableClass, InOutVariableClass)):
                     connections = instance.connectionPointIn.getconnections()
                     if connections is not None:
@@ -1048,7 +1039,6 @@ class PouProgramGenerator(object):
                                              (" := ", ())]
                             self.Program += expression
                             self.Program += [(";\n", ())]
-
                             if eno_var is not None:
                                 self.IndentLeft()
                                 self.Program += [(self.CurrentIndent + "END_IF;\n", ())]
@@ -1080,43 +1070,11 @@ class PouProgramGenerator(object):
                     if connections is not None:
                         coil_info = (self.TagName, "coil", instance.getlocalId())
                         expression = self.ComputeExpression(body, connections)
-                        storage = instance.getstorage()
-                        buf = []
                         if expression is not None:
-                            # 判断后续路径是否相同,相同则合并
-                            if storage in ["set", "reset"]:
-                                for x in range(num + 1, len(instances)):
-                                    instance_next = instances[x]
-                                    if isinstance(instance_next, CoilClass):
-                                        connections = instance_next.connectionPointIn.getconnections()
-                                        if connections is not None:
-                                            coil_info_next = (self.TagName, "coil", instance_next.getlocalId())
-                                            expression_next = self.ComputeExpression(body, connections)
-                                            if expression_next == expression:
-                                                buf.append(
-                                                    [[(instance_next.getvariable(), coil_info_next + ("reference",))],
-                                                     instance_next, self.ExtractModifier(instance_next, expression_next,
-                                                                                         coil_info_next),
-                                                     coil_info_next])
-                                                used_num.append(x)
-                                                continue
-                                    break
-
-                            if storage in ["set", "reset"]:
-                                self.Program += [(self.CurrentIndent + "IF ", coil_info + (storage,))] + expression
-                                self.Program += [(" THEN\n  ", ())]
                             expression = self.ExtractModifier(instance, expression, coil_info)
                             self.Program += [(self.CurrentIndent, ())]
                             self.Program += [(instance.getvariable(), coil_info + ("reference",))]
                             self.Program += [(" := ", ())] + expression + [(";\n", ())]
-                            for b in buf:
-                                self.Program += [(self.CurrentIndent, ())]
-                                self.Program += [(self.CurrentIndent, ())]
-                                self.Program += b[0]
-                                self.Program += [(" := ", ())] + b[2] + [(';\n', ())]
-                            if storage in ["set", "reset"]:
-                                self.Program += [(self.CurrentIndent + "END_IF;\n", ())]
-
     def FactorizePaths(self, paths):
         same_paths = {}
         uncomputed_index = list(range(len(paths)))
@@ -1865,7 +1823,13 @@ class PouProgramGenerator(object):
         return program
 
 
-def GenerateCurrentProgram(controler, project, errors, warnings, Logger=None):
-    generator = ProgramGenerator(controler, project, errors, warnings, Logger)
-    generator.GenerateProgram()
+def GenerateCurrentProgram(controler, project, errors, warnings):
+    generator = ProgramGenerator(controler, project, errors, warnings)
+    if hasattr(controler, "logger"):
+        def log(txt):
+            controler.logger.write("    " + txt + "\n")
+    else:
+        def log(txt):
+            pass
+    generator.GenerateProgram(log)
     return generator.GetGeneratedProgram()
