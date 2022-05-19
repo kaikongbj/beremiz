@@ -32,7 +32,6 @@ from .CustomGrid import CustomGrid
 from .CustomTable import CustomTable
 from .LocationCellEditor import LocationCellEditor
 from .SelectionCellEditor import SelectionCellEditor
-from ..PLCControler import VARIABLE_NAME_SUFFIX_MODEL
 from ..check import check_var_name
 from ..graphics.GraphicCommons import ERROR_HIGHLIGHT
 from ..plcopen.VariableInfoCollector import _VariableInfos
@@ -262,7 +261,7 @@ class VariableTable(CustomTable):
 
 
 class VariableDropTarget(wx.TextDropTarget):
-    '''
+    """
     This allows dragging a variable location from somewhere to the Location
     column of a variable row.
 
@@ -271,7 +270,7 @@ class VariableDropTarget(wx.TextDropTarget):
 
     c_ext/CFileEditor.py has an example of this (you can drag a C extension
     variable to the Location column of the variable panel).
-    '''
+    """
 
     def __init__(self, parent):
         wx.TextDropTarget.__init__(self)
@@ -411,9 +410,9 @@ class VariableDropTarget(wx.TextDropTarget):
                                 self.ParentWindow.Debug)
                             if len(configs) == 0:
                                 return False
-                            if not var_name.upper() in [
-                                name.upper() for name in
-                                self.ParentWindow.Controler.GetConfigurationVariableNames(configs[0])]:
+                            if not var_name.upper() in [name.upper() for name in
+                                                        self.ParentWindow.Controler.GetConfigurationVariableNames(
+                                                            configs[0])]:
                                 self.ParentWindow.Controler.AddConfigurationGlobalVar(
                                     configs[0], values[2], var_name, location, "")
                             var_infos.Class = "External"
@@ -459,6 +458,10 @@ class VariablePanel(wx.Panel):
     def __init__(self, parent, window, controler, element_type, debug=False):
         wx.Panel.__init__(self, parent, style=wx.TAB_TRAVERSAL)
 
+        self.DownButton = None
+        self.UpButton = None
+        self.DeleteButton = None
+        self.AddButton = None
         self.VARIABLE_CHOICES_DICT = dict([(_(_class), _class) for
                                            _class in GetFilterChoiceTransfer().keys()])
 
@@ -504,14 +507,14 @@ class VariablePanel(wx.Panel):
         self.search_input.Bind(wx.EVT_TEXT, self.mSearch)
         self.controls_sizer.Add(self.search_input)
         self.loaded = False
-        for name, bitmap, help in [
+        for name, bitmap, Help in [
             ("AddButton", "add_element", _("Add variable")),
             ("DeleteButton", "remove_element", _("Remove variable")),
             ("UpButton", "up", _("Move variable up")),
             ("DownButton", "down", _("Move variable down"))]:
             button = wx.lib.buttons.GenBitmapButton(self, bitmap=GetBitmap(bitmap),
                                                     size=wx.Size(28, 28), style=wx.NO_BORDER)
-            button.SetToolTip(help)
+            button.SetToolTip(Help)
             setattr(self, name, button)
             self.controls_sizer.Add(button)
         debug_button = wx.lib.buttons.GenBitmapButton(self, bitmap=GetBitmap("debug_instance"), size=wx.Size(28, 28),
@@ -628,8 +631,8 @@ class VariablePanel(wx.Panel):
             self.ClassFilter.Append(_(choice))
 
         reverse_transfer = {}
-        for filter, choice in self.FilterChoiceTransfer.items():
-            reverse_transfer[choice] = filter
+        for Filter, choice in self.FilterChoiceTransfer.items():
+            reverse_transfer[choice] = Filter
         self.ClassFilter.SetStringSelection(_(reverse_transfer[self.Filter]))
         self.RefreshTypeList()
 
@@ -730,9 +733,9 @@ class VariablePanel(wx.Panel):
         setattr(self.VariablesGrid, "RefreshButtons", _RefreshButtons)
 
         panel_width = window.Parent.ScreenRect.Width - 35
+        stretch_cols_width = panel_width
+        stretch_cols_sum = 0
         if panel_width > self.PanelWidthMin:
-            stretch_cols_width = panel_width
-            stretch_cols_sum = 0
             for col in range(len(self.ColSettings["fixed_size"])):
                 if self.ColSettings["fixed_size"][col]:
                     stretch_cols_width -= self.ColSettings["size"][col]
@@ -982,7 +985,7 @@ class VariablePanel(wx.Panel):
         row, col = event.GetRow(), event.GetCol()
         colname = self.Table.GetColLabelValue(col, False)
         value = self.Table.GetValue(row, col)
-        lid = self.Table.GetValue(row, 0)
+        self.Table.GetValue(row, 0)
         message = None
 
         if colname == "Name" and value != "":
@@ -1021,7 +1024,7 @@ class VariablePanel(wx.Panel):
         base_menu = wx.Menu(title='')
         for base_type in self.Controler.GetBaseTypes():
             new_id = wx.NewIdRef()
-            item = base_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=base_type)
+            base_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=base_type)
             self.Bind(wx.EVT_MENU, self.GetVariableTypeFunction(base_type), id=new_id)
 
         type_menu.Append(wx.NewIdRef(), _("Base Types"), base_menu)
@@ -1032,7 +1035,7 @@ class VariablePanel(wx.Panel):
         datatypes = self.Controler.GetDataTypes(basetypes=False, confnodetypes=False)
         for datatype in datatypes:
             new_id = wx.NewIdRef()
-            item = datatype_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=datatype)
+            datatype_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=datatype)
             self.Bind(wx.EVT_MENU, self.GetVariableTypeFunction(datatype), id=new_id)
 
         type_menu.Append(wx.NewIdRef(), _("User Data Types"), datatype_menu)
@@ -1044,7 +1047,7 @@ class VariablePanel(wx.Panel):
                 confnode_datatype_menu = wx.Menu(title='')
                 for datatype in category["list"]:
                     new_id = wx.NewIdRef()
-                    item = confnode_datatype_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=datatype)
+                    confnode_datatype_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=datatype)
                     self.Bind(wx.EVT_MENU, self.GetVariableTypeFunction(datatype), id=new_id)
 
                 type_menu.Append(wx.NewIdRef(), category["name"], confnode_datatype_menu)
@@ -1059,14 +1062,14 @@ class VariablePanel(wx.Panel):
             fbtypes = self.Controler.GetFunctionBlockTypes(self.TagName)
             for functionblock_type in fbtypes:
                 new_id = wx.NewIdRef()
-                item = functionblock_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=functionblock_type)
+                functionblock_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=functionblock_type)
                 self.Bind(wx.EVT_MENU, self.GetVariableTypeFunction(functionblock_type), id=new_id)
 
             type_menu.Append(wx.NewIdRef(), _("Function Block Types"), functionblock_menu)
 
     def BuildArrayTypesMenu(self, type_menu):
         new_id = wx.NewIdRef()
-        item = type_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=_("Array"))
+        type_menu.Append(id=new_id, helpString='', kind=wx.ITEM_NORMAL, item=_("Array"))
         self.Bind(wx.EVT_MENU, self.VariableArrayTypeFunction, id=new_id)
 
     def OnVariablesGridEditorShown(self, event):
@@ -1210,10 +1213,10 @@ class VariablePanel(wx.Panel):
     def AddVariableHighlight(self, infos, highlight_type):
         if isinstance(infos[0], tuple):
             for i in range(*infos[0]):
-                self.Table.AddHighlight((i,) + infos[1:], highlight_type)
+                self.Table.AddHighlight(self.VariablesGrid, (i,) + infos[1:], highlight_type=highlight_type)
             cell_visible = infos[0][0]
         else:
-            self.Table.AddHighlight(self.VariablesGrid, infos, highlight_type)
+            self.Table.AddHighlight(self.VariablesGrid, infos, highlight_type=highlight_type)
             cell_visible = infos[0]
         colnames = [colname.lower() for colname in self.Table.colnames]
         self.VariablesGrid.MakeCellVisible(cell_visible, colnames.index(infos[1]))
@@ -1222,7 +1225,7 @@ class VariablePanel(wx.Panel):
     def RemoveVariableHighlight(self, infos, highlight_type):
         if isinstance(infos[0], tuple):
             for i in range(*infos[0]):
-                self.Table.RemoveHighlight((i,) + infos[1:], highlight_type)
+                self.Table.RemoveHighlight(self.VariablesGrid, (i,) + infos[1:], highlight_type=highlight_type)
         else:
             self.Table.RemoveHighlight(self.VariablesGrid, infos, highlight_type)
         # self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
@@ -1230,20 +1233,3 @@ class VariablePanel(wx.Panel):
     def ClearHighlights(self, highlight_type=None):
         self.Table.ClearHighlights(highlight_type)
         # self.Table.ResetView(self.VariablesGrid)
-
-    def GenerateNewName(self, tagname, name, forma, start_idx=0, exclude=None, debug=False):
-        if name is not None:
-            result = re.search(VARIABLE_NAME_SUFFIX_MODEL, name)
-            if result is not None:
-                forma = name[:result.start(1)] + '%d'
-                start_idx = int(result.group(1))
-            else:
-                forma = name + '%d'
-
-        names = list(map(lambda x: x.Name.upper(), self.Values))
-
-        i = start_idx
-        while name is None or name.upper() in names:
-            name = (forma % i)
-            i += 1
-        return name

@@ -44,10 +44,6 @@ class EditorPanel(wx.SplitterWindow):
         self.MenuItems = []
 
     def _init_ctrls(self, parent):
-        """
-        Args:
-            parent:
-        """
         self.SetMinimumPaneSize(1)
 
         self._init_MenuItems()

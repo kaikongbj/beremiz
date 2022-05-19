@@ -34,6 +34,7 @@ from ..plcopen.types_enums import ITEM_CONFIGURATION, ITEM_RESOURCE, ITEM_TRANSI
     ComputeConfigurationName
 from ..util.BitmapLibrary import GetBitmap
 
+_ = wx.GetTranslation
 # Customize CustomTreeItem for adding icon on item right
 CT.GenericTreeItem._rightimages = []
 
@@ -282,7 +283,7 @@ class PouInstanceVariablesPanel(wx.Panel):
 
                 item = self.VariablesList.AppendItem(root, text)
                 item.SetRightImages(right_images)
-                if not isinstance(var_infos.var_class,int):
+                if not isinstance(var_infos.var_class, int):
                     raise Exception("error")
                 self.VariablesList.SetItemImage(item, self.ParentWindow.GetTreeImage(var_infos.var_class))
                 self.VariablesList.SetItemData(item, var_infos)
@@ -424,7 +425,6 @@ class PouInstanceVariablesPanel(wx.Panel):
                 self.InstanceChoice.GetStringSelection(),
                 self.PouTagName)
         event.Skip()
-
 
     def OnVariablesListItemActivated(self, event):
         selected_item = event.GetItem()

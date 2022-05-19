@@ -858,7 +858,7 @@ class IDEFrame(wx.MDIParentFrame):
     def GetTabInfos(self, tab):
         for page_name, (page_ref, _page_title) in self.MainTabs.items():
             if page_ref == tab:
-                return ("main", page_name)
+                return "main", page_name
         return None
 
     def SaveTabLayout(self, notebook):

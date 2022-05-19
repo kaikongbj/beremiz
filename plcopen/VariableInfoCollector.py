@@ -49,11 +49,11 @@ class VariablesInfosFactory(object):
 
     def GetType(self):
         if len(self.Dimensions) > 0:
-            return ("array", self.Type, self.Dimensions)
+            return "array", self.Type, self.Dimensions
         return self.Type
 
     def GetTree(self):
-        return (self.TreeStack.pop(-1), self.Dimensions)
+        return self.TreeStack.pop(-1), self.Dimensions
 
     def AddDimension(self, context, *args):
         """
