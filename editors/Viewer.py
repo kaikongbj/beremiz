@@ -25,13 +25,11 @@
 '''
 @todo: 当前显示区域的变量,监控状态
 '''
-import asyncio
 import traceback
 from threading import Lock
 from time import time as gettime
 
 from future.builtins import round
-from wxasync import StartCoroutine
 
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
@@ -244,25 +242,6 @@ def sort_blocks(block_infos1):
 # -------------------------------------------------------------------------------
 
 
-# ID Constants for alignment menu items
-[
-    ID_VIEWERALIGNMENTMENUITEMS0, ID_VIEWERALIGNMENTMENUITEMS1,
-    ID_VIEWERALIGNMENTMENUITEMS2, ID_VIEWERALIGNMENTMENUITEMS4,
-    ID_VIEWERALIGNMENTMENUITEMS5, ID_VIEWERALIGNMENTMENUITEMS6,
-] = [wx.NewIdRef() for _init_coll_AlignmentMenu_Items in list(range(6))]
-
-# ID Constants for contextual menu items
-[
-    ID_VIEWERCONTEXTUALMENUITEMS0, ID_VIEWERCONTEXTUALMENUITEMS1,
-    ID_VIEWERCONTEXTUALMENUITEMS2, ID_VIEWERCONTEXTUALMENUITEMS3,
-    ID_VIEWERCONTEXTUALMENUITEMS5, ID_VIEWERCONTEXTUALMENUITEMS6,
-    ID_VIEWERCONTEXTUALMENUITEMS8, ID_VIEWERCONTEXTUALMENUITEMS9,
-    ID_VIEWERCONTEXTUALMENUITEMS11, ID_VIEWERCONTEXTUALMENUITEMS12,
-    ID_VIEWERCONTEXTUALMENUITEMS14, ID_VIEWERCONTEXTUALMENUITEMS16,
-    ID_VIEWERCONTEXTUALMENUITEMS17,
-] = [wx.NewIdRef() for _init_coll_ContextualMenu_Items in list(range(13))]
-
-
 class ViewerDropTarget(wx.TextDropTarget):
 
     def __init__(self, parent):
@@ -306,8 +285,6 @@ class ViewerDropTarget(wx.TextDropTarget):
                         blockinputs = None
                     if values[1] != "function" and blockname == "":
                         blockname = self.ParentWindow.GenerateNewName(blocktype=values[0])
-                        # 功能不需要定义变量,功能块需要定义变量
-                        self.ParentWindow.VariableEditor.AddVariable(blockname, Type=values[0], Class="Local")
                     if blockname.upper() in [name.upper() for name in
                                              self.ParentWindow.Controler.GetProjectPouNames(self.ParentWindow.Debug)]:
                         message = _("\"%s\" pou already exists!") % blockname
@@ -320,10 +297,10 @@ class ViewerDropTarget(wx.TextDropTarget):
                         block = FBD_Block(self.ParentWindow, values[0], blockname, id, inputs=blockinputs)
                         width, height = block.GetMinSize()
                         if scaling is not None:
-                            x = round(float(x) / float(scaling[0])) * scaling[0]
-                            y = round(float(y) / float(scaling[1])) * scaling[1]
-                            width = round(float(width) / float(scaling[0]) + 0.5) * scaling[0]
-                            height = round(float(height) / float(scaling[1]) + 0.5) * scaling[1]
+                            x = round(x / scaling[0]) * scaling[0]
+                            y = round(y / scaling[1]) * scaling[1]
+                            width = round(width / scaling[0] + 0.5) * scaling[0]
+                            height = round(height / scaling[1] + 0.5) * scaling[1]
                         block.SetPosition(x, y)
                         block.SetSize(width, height)
                         self.ParentWindow.AddBlock(block)
@@ -449,19 +426,19 @@ class ViewerDropTarget(wx.TextDropTarget):
                     var_class = INPUT
                 else:
                     var_class = INPUT
-                # tree = dict([(var.Name, var.Tree) for var in
-                #              self.ParentWindow.Controler.GetEditedElementInterfaceVars(tagname, True,
-                #                                                                        self.ParentWindow.Debug)]).get(
-                #     values[0], None)
-                # if tree is not None:
-                #     if len(tree[0]) > 0:
-                #         menu = wx.Menu(title='')
-                #         self.GenerateTreeMenu(x, y, scaling, menu, "", var_class, [(values[0], values[2], tree)])
-                #         self.ParentWindow.PopupMenu(menu)
-                #     else:
-                self.ParentWindow.AddVariableBlock(x, y, scaling, var_class, values[0], values[2])
-                # else:
-                #     message = _("Unknown variable \"%s\" for this POU!") % values[0]
+                tree = dict([(var.Name, var.Tree) for var in
+                             self.ParentWindow.Controler.GetEditedElementInterfaceVars(tagname, True,
+                                                                                       self.ParentWindow.Debug)]).get(
+                    values[0], None)
+                if tree is not None:
+                    if len(tree[0]) > 0:
+                        menu = wx.Menu(title='')
+                        self.GenerateTreeMenu(x, y, scaling, menu, "", var_class, [(values[0], values[2], tree)])
+                        self.ParentWindow.PopupMenu(menu)
+                    else:
+                        self.ParentWindow.AddVariableBlock(x, y, scaling, var_class, values[0], values[2])
+                else:
+                    message = _("Unknown variable \"%s\" for this POU!") % values[0]
             else:
                 message = _("Variable don't belong to this POU!")
         self.ParentWindow.GetElements()
@@ -509,6 +486,8 @@ class DebugInstanceName(DebugDataConsumer):
         self.ActionState = None
         self.x_offset = 2
         self.y_offset = 2
+        if self.VALUE_TRANSLATION is None:
+            self.__class__.VALUE_TRANSLATION = {True: _("Active"), False: _("Inactive")}
 
     def SetValue(self, value):
         self.ActionState = value
@@ -580,133 +559,113 @@ class Viewer(EditorPanel, DebugViewer):
 
     # Add Block Pin Menu items to the given menu
     def AddBlockPinMenuItems(self, menu, connector):
-        [ID_NO_MODIFIER, ID_NEGATED, ID_RISING_EDGE,
-         ID_FALLING_EDGE] = [wx.NewIdRef() for dummy in range(4)]
-        self.AddMenuItems(menu, [
-            (ID_NO_MODIFIER, wx.ITEM_RADIO, _(u'No Modifier'), '', self.OnNoModifierMenu),
-            (ID_NEGATED, wx.ITEM_RADIO, _(u'Negated'), '', self.OnNegatedMenu),
-            (ID_RISING_EDGE, wx.ITEM_RADIO, _(u'Rising Edge'), '', self.OnRisingEdgeMenu),
-            (ID_FALLING_EDGE, wx.ITEM_RADIO, _(u'Falling Edge'), '', self.OnFallingEdgeMenu)])
+        no_modifier = self.AppendItem(menu, _(u'No modifier'), self.OnNoModifierMenu, kind=wx.ITEM_RADIO)
+        negated = self.AppendItem(menu, _(u'Negated'), self.OnNegatedMenu, kind=wx.ITEM_RADIO)
+        rising_edge = self.AppendItem(menu, _(u'Rising Edge'), self.OnRisingEdgeMenu, kind=wx.ITEM_RADIO)
+        falling_edge = self.AppendItem(menu, _(u'Falling Edge'), self.OnFallingEdgeMenu, kind=wx.ITEM_RADIO)
 
-        type = self.Controler.GetEditedElementType(self.TagName, self.Debug)
-        menu.Enable(ID_RISING_EDGE, type != "function")
-        menu.Enable(ID_FALLING_EDGE, type != "function")
+        not_a_function = self.Controler.GetEditedElementType(
+            self.TagName, self.Debug) != "function"
+        rising_edge.Enable(not_a_function)
+        falling_edge.Enable(not_a_function)
 
         if connector.IsNegated():
-            menu.Check(ID_NEGATED, True)
+            negated.Check(True)
         elif connector.GetEdge() == "rising":
-            menu.Check(ID_RISING_EDGE, True)
+            rising_edge.Check(True)
         elif connector.GetEdge() == "falling":
-            menu.Check(ID_FALLING_EDGE, True)
+            falling_edge.Check(True)
         else:
-            menu.Check(ID_NO_MODIFIER, True)
+            no_modifier.Check(True)
 
     # Add Alignment Menu items to the given menu
     def AddAlignmentMenuItems(self, menu):
-        [
-            ID_ALIGN_LEFT, ID_ALIGN_CENTER, ID_ALIGN_RIGHT,
-            ID_ALIGN_TOP, ID_ALIGN_MIDDLE, ID_ALIGN_BOTTOM,
-        ] = [wx.NewIdRef() for dummy in range(6)]
-        self.AddMenuItems(menu, [
-            (ID_ALIGN_LEFT, wx.ITEM_NORMAL, _(u'Left'), '', self.OnAlignLeftMenu),
-            (ID_ALIGN_CENTER, wx.ITEM_NORMAL, _(u'Center'), '', self.OnAlignCenterMenu),
-            (ID_ALIGN_RIGHT, wx.ITEM_NORMAL, _(u'Right'), '', self.OnAlignRightMenu),
-            None,
-            (ID_ALIGN_TOP, wx.ITEM_NORMAL, _(u'Top'), '', self.OnAlignTopMenu),
-            (ID_ALIGN_MIDDLE, wx.ITEM_NORMAL, _(u'Middle'), '', self.OnAlignMiddleMenu),
-            (ID_ALIGN_BOTTOM, wx.ITEM_NORMAL, _(u'Bottom'), '', self.OnAlignBottomMenu)])
+        self.AppendItem(menu, _(u'Left'), self.OnAlignLeftMenu)
+        self.AppendItem(menu, _(u'Center'), self.OnAlignCenterMenu)
+        self.AppendItem(menu, _(u'Right'), self.OnAlignRightMenu)
+        menu.AppendSeparator()
+        self.AppendItem(menu, _(u'Top'), self.OnAlignTopMenu)
+        self.AppendItem(menu, _(u'Middle'), self.OnAlignMiddleMenu)
+        self.AppendItem(menu, _(u'Bottom'), self.OnAlignBottomMenu)
 
     # Add Wire Menu items to the given menu
     def AddWireMenuItems(self, menu, delete=False, replace=False):
-        [
-            ID_ADD_SEGMENT, ID_DELETE_SEGMENT, ID_REPLACE_WIRE,
-        ] = [wx.NewIdRef() for dummy in range(3)]
-        self.AddMenuItems(menu, [
-            (ID_ADD_SEGMENT, wx.ITEM_NORMAL, _(u'Add Wire Segment'), '', self.OnAddSegmentMenu),
-            (ID_DELETE_SEGMENT, wx.ITEM_NORMAL, _(u'Delete Wire Segment'), '', self.OnDeleteSegmentMenu),
-            (ID_REPLACE_WIRE, wx.ITEM_NORMAL, _(u'Replace Wire by connections'), '', self.OnReplaceWireMenu)])
+        self.AppendItem(menu, _(u'Add Wire Segment'), self.OnAddSegmentMenu)
+        delete_segment = self.AppendItem(menu, _(u'Delete Wire Segment'),
+                                         self.OnDeleteSegmentMenu)
+        replace_wire = self.AppendItem(menu, _(u'Replace Wire by connections'),
+                                       self.OnReplaceWireMenu)
 
-        menu.Enable(ID_DELETE_SEGMENT, delete)
-        menu.Enable(ID_REPLACE_WIRE, replace)
+        delete_segment.Enable(delete)
+        replace_wire.Enable(replace)
 
     # Add Divergence Menu items to the given menu
     def AddDivergenceMenuItems(self, menu, delete=False):
-        [ID_ADD_BRANCH, ID_DELETE_BRANCH] = [wx.NewIdRef() for dummy in range(2)]
-        self.AddMenuItems(menu, [
-            (ID_ADD_BRANCH, wx.ITEM_NORMAL, _(u'Add Divergence Branch'), '', self.OnAddBranchMenu),
-            (ID_DELETE_BRANCH, wx.ITEM_NORMAL, _(u'Delete Divergence Branch'), '', self.OnDeleteBranchMenu)])
+        self.AppendItem(menu, _(u'Add Divergence Branch'),
+                        self.OnAddBranchMenu)
+        delete_branch = self.AppendItem(menu, _(u'Delete Divergence Branch'),
+                                        self.OnDeleteBranchMenu)
 
-        menu.Enable(ID_DELETE_BRANCH, delete)
+        delete_branch.Enable(delete)
 
     # Add Add Menu items to the given menu
     def AddAddMenuItems(self, menu):
-        [ID_ADD_BLOCK, ID_ADD_VARIABLE, ID_ADD_CONNECTION,
-         ID_ADD_COMMENT] = [wx.NewIdRef() for dummy in range(4)]
-        self.AddMenuItems(menu, [
-            (ID_ADD_BLOCK, wx.ITEM_NORMAL, _(u'Block'), '', self.GetAddMenuCallBack(self.AddNewBlock)),
-            (ID_ADD_VARIABLE, wx.ITEM_NORMAL, _(u'Variable'), '', self.GetAddMenuCallBack(self.AddNewVariable)),
-            (ID_ADD_CONNECTION, wx.ITEM_NORMAL, _(u'Connection'), '', self.GetAddMenuCallBack(self.AddNewConnection)),
-            None])
+        self.AppendItem(menu, _(u'Block'),
+                        self.GetAddMenuCallBack(self.AddNewBlock))
+        self.AppendItem(menu, _(u'Variable'),
+                        self.GetAddMenuCallBack(self.AddNewVariable))
+        self.AppendItem(menu, _(u'Connection'),
+                        self.GetAddMenuCallBack(self.AddNewConnection))
+        menu.AppendSeparator()
 
         if self.CurrentLanguage != "FBD":
-            [
-                ID_ADD_POWER_RAIL, ID_ADD_CONTACT, ID_ADD_COIL,
-            ] = [wx.NewIdRef() for dummy in range(3)]
-
-            self.AddMenuItems(menu, [
-                (
-                    ID_ADD_POWER_RAIL, wx.ITEM_NORMAL, _(u'Power Rail'), '',
-                    self.GetAddMenuCallBack(self.AddNewPowerRail)),
-                (ID_ADD_CONTACT, wx.ITEM_NORMAL, _(u'Contact'), '', self.GetAddMenuCallBack(self.AddNewContact))])
+            self.AppendItem(menu, _(u'Power Rail'),
+                            self.GetAddMenuCallBack(self.AddNewPowerRail))
+            self.AppendItem(menu, _(u'Contact'),
+                            self.GetAddMenuCallBack(self.AddNewContact))
 
             if self.CurrentLanguage != "SFC":
-                self.AddMenuItems(menu, [
-                    (ID_ADD_COIL, wx.ITEM_NORMAL, _(u'Coil'), '', self.GetAddMenuCallBack(self.AddNewCoil))])
+                self.AppendItem(menu, _(u'Coil'),
+                                self.GetAddMenuCallBack(self.AddNewCoil))
 
             menu.AppendSeparator()
 
         if self.CurrentLanguage == "SFC":
-            [
-                ID_ADD_INITIAL_STEP, ID_ADD_STEP, ID_ADD_TRANSITION,
-                ID_ADD_ACTION_BLOCK, ID_ADD_DIVERGENCE, ID_ADD_JUMP,
-            ] = [wx.NewIdRef() for dummy in range(6)]
             # Create menu items
-            self.AddMenuItems(menu, [
-                (ID_ADD_INITIAL_STEP, wx.ITEM_NORMAL, _(u'Initial Step'), '',
-                 self.GetAddMenuCallBack(self.AddNewStep, True)),
-                (ID_ADD_STEP, wx.ITEM_NORMAL, _(u'Step'), '', self.GetAddMenuCallBack(self.AddNewStep)),
-                (ID_ADD_TRANSITION, wx.ITEM_NORMAL, _(u'Transition'), '',
-                 self.GetAddMenuCallBack(self.AddNewTransition)),
-                (ID_ADD_ACTION_BLOCK, wx.ITEM_NORMAL, _(u'Action Block'), '',
-                 self.GetAddMenuCallBack(self.AddNewActionBlock)),
-                (ID_ADD_DIVERGENCE, wx.ITEM_NORMAL, _(u'Divergence'), '',
-                 self.GetAddMenuCallBack(self.AddNewDivergence)),
-                (ID_ADD_JUMP, wx.ITEM_NORMAL, _(u'Jump'), '', self.GetAddMenuCallBack(self.AddNewJump)),
-                None])
+            self.AppendItem(menu, _(u'Initial Step'),
+                            self.GetAddMenuCallBack(self.AddNewStep, True))
+            self.AppendItem(menu, (u'Step'),
+                            self.GetAddMenuCallBack(self.AddNewStep))
+            self.AppendItem(menu, (u'Transition'),
+                            self.GetAddMenuCallBack(self.AddNewTransition))
+            self.AppendItem(menu, (u'Action Block'),
+                            self.GetAddMenuCallBack(self.AddNewActionBlock))
+            self.AppendItem(menu, (u'Divergence'),
+                            self.GetAddMenuCallBack(self.AddNewDivergence))
+            self.AppendItem(menu, (u'Jump'),
+                            self.GetAddMenuCallBack(self.AddNewJump))
+            menu.AppendSeparator()
 
-        self.AddMenuItems(menu, [
-            (ID_ADD_COMMENT, wx.ITEM_NORMAL, _(u'Comment'), '', self.GetAddMenuCallBack(self.AddNewComment))])
+        self.AppendItem(menu, _(u'Comment'),
+                        self.GetAddMenuCallBack(self.AddNewComment))
 
     # Add Default Menu items to the given menu
     def AddDefaultMenuItems(self, menu, edit=False, block=False):
         if block:
-            [ID_EDIT_BLOCK, ID_DELETE, ID_ADJUST_BLOCK_SIZE] = [wx.NewIdRef() for dummy in range(3)]
+            edit_block = self.AppendItem(menu, _(u'Edit Block'),
+                                         self.OnEditBlockMenu)
+            self.AppendItem(menu, _(u'Adjust Block Size'),
+                            self.OnAdjustBlockSizeMenu)
+            self.AppendItem(menu, _(u'Delete'), self.OnDeleteMenu)
 
-            self.AddMenuItems(menu, [
-                (ID_EDIT_BLOCK, wx.ITEM_NORMAL, _(u'Edit Block'), '', self.OnEditBlockMenu),
-                (ID_ADJUST_BLOCK_SIZE, wx.ITEM_NORMAL, _(u'Adjust Block Size'), '', self.OnAdjustBlockSizeMenu),
-                (ID_DELETE, wx.ITEM_NORMAL, _(u'Delete'), '', self.OnDeleteMenu)])
-
-            menu.Enable(ID_EDIT_BLOCK, edit)
+            edit_block.Enable(edit)
 
         else:
-            [ID_CLEAR_EXEC_ORDER, ID_RESET_EXEC_ORDER] = [wx.NewIdRef() for dummy in range(2)]
             if self.CurrentLanguage == 'FBD':
-                self.AddMenuItems(menu, [
-                    (ID_CLEAR_EXEC_ORDER, wx.ITEM_NORMAL, _(u'Clear Execution Order'), '',
-                     self.OnClearExecutionOrderMenu),
-                    (ID_RESET_EXEC_ORDER, wx.ITEM_NORMAL, _(u'Reset Execution Order'), '',
-                     self.OnResetExecutionOrderMenu)])
+                self.AppendItem(menu, _(u'Clear Execution Order'),
+                                self.OnClearExecutionOrderMenu)
+                self.AppendItem(menu, _(u'Reset Execution Order'),
+                                self.OnResetExecutionOrderMenu)
                 menu.AppendSeparator()
 
             add_menu = wx.Menu(title='')
@@ -715,15 +674,13 @@ class Viewer(EditorPanel, DebugViewer):
 
         menu.AppendSeparator()
 
-        [ID_CUT, ID_COPY, ID_PASTE] = [wx.NewIdRef() for dummy in range(3)]
-        self.AddMenuItems(menu, [
-            (ID_CUT, wx.ITEM_NORMAL, _(u'Cut'), '', self.GetClipboardCallBack(self.Cut)),
-            (ID_COPY, wx.ITEM_NORMAL, _(u'Copy'), '', self.GetClipboardCallBack(self.Copy)),
-            (ID_PASTE, wx.ITEM_NORMAL, _(u'Paste'), '', self.GetAddMenuCallBack(self.Paste))])
+        cut = self.AppendItem(menu, _(u'Cut'), self.GetClipboardCallBack(self.Cut))
+        copy = self.AppendItem(menu, _(u'Copy'), self.GetClipboardCallBack(self.Copy))
+        paste = self.AppendItem(menu, _(u'Paste'), self.GetAddMenuCallBack(self.Paste))
 
-        menu.Enable(ID_CUT, block)
-        menu.Enable(ID_COPY, block)
-        menu.Enable(ID_PASTE, self.ParentWindow.GetCopyBuffer() is not None)
+        cut.Enable(block)
+        copy.Enable(block)
+        paste.Enable(self.ParentWindow.GetCopyBuffer() is not None)
 
     def _init_Editor(self, prnt):
         self.Editor = wx.ScrolledWindow(prnt, name="Viewer",
@@ -744,7 +701,7 @@ class Viewer(EditorPanel, DebugViewer):
         self.Editor.SetBackgroundStyle(wx.BG_STYLE_CUSTOM)
         self.ResetView()
         self.LastClientSize = None
-        self.Scaling = [[10, 10], [10, 10], [10, 10]]
+        self.Scaling = None
         self.DrawGrid = True
         self.GridBrush = wx.TRANSPARENT_BRUSH
         self.PageSize = None
@@ -757,12 +714,9 @@ class Viewer(EditorPanel, DebugViewer):
         self.SearchResults = None
         self.CurrentFindHighlight = None
         self.InstancePath = instancepath
-        self.resourcePath = '.'.join(instancepath.split('.')[0:2])
         self.StartMousePos = None
         self.StartScreenPos = None
         self.InstanceName = DebugInstanceName(self)
-        self.loaded = False
-        self.showComment = True
 
         # Prevent search for highlighted element to be called too often
         self.LastHighlightCheckTime = gettime()
@@ -790,23 +744,22 @@ class Viewer(EditorPanel, DebugViewer):
         self.ElementRefreshList_lock = Lock()
 
         dc = wx.ClientDC(self.Editor)
-        font = wx.Font(faces["size"], wx.SWISS, wx.NORMAL, wx.NORMAL, faceName=faces["mono"])
-        dc.SetFont(font)
-        width, _height = dc.GetTextExtent("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-        while width > 260:
-            faces["size"] -= 1
+        while True:
             font = wx.Font(faces["size"], wx.SWISS, wx.NORMAL, wx.NORMAL, faceName=faces["mono"])
             dc.SetFont(font)
             width, _height = dc.GetTextExtent("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-        self.SetFont(font)
-        self.MiniTextDC = wx.MemoryDC()
+            if width < 260:
+                break
+            faces["size"] -= 1
+        self.Editor.SetFont(font)
+        self.MiniTextDC = wx.MemoryDC(wx.Bitmap(1, 1))
         self.MiniTextDC.SetFont(wx.Font(faces["size"] * 0.75, wx.SWISS, wx.NORMAL, wx.NORMAL, faceName=faces["helv"]))
 
         self.CurrentScale = None
         self.SetScale(ZOOM_FACTORS.index(1.0), False)
 
-        # self.RefreshHighlightsTimer = wx.Timer(self, -1)
-        # self.Bind(wx.EVT_TIMER, self.OnRefreshHighlightsTimer, self.RefreshHighlightsTimer)
+        self.RefreshHighlightsTimer = wx.Timer(self, -1)
+        self.Bind(wx.EVT_TIMER, self.OnRefreshHighlightsTimer, self.RefreshHighlightsTimer)
 
         self.ResetView()
 
@@ -827,67 +780,16 @@ class Viewer(EditorPanel, DebugViewer):
         self.Editor.Bind(wx.EVT_MOUSEWHEEL, self.OnMouseWheelWindow)
         self.Editor.Bind(wx.EVT_SIZE, self.OnMoveWindow)
         self.Editor.Bind(wx.EVT_MOUSE_EVENTS, self.OnViewerMouseEvent)
-        self.Editor.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
-        self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
 
-        self.Bind(wx.EVT_KILL_FOCUS, self.onEvt)
-        self.Bind(wx.EVT_DISPLAY_CHANGED, self.onEvt)
-        self.Bind(wx.EVT_WINDOW_DESTROY, self.onDestroy)
-        self.Bind(wx.EVT_CLOSE, self.onClose)
 
-    def setDebug(self, instancepath):
-        if instancepath:
-            self.InstancePath = instancepath
-            self.resourcePath = '.'.join(instancepath.split('.')[0:2])
-            self.Debug = True
-            EditorPanel.Debug = True
-            DebugViewer.Debug = True
-            self.SetDataProducer(self.Controler)
-        else:
-            self.Debug = False
-            EditorPanel.Debug = False
-            DebugViewer.Debug = False
-            self.UnsubscribeAllDataConsumers()
-            self.SetDataProducer(None)
-        self.RefreshWires()
-        self.RefreshBlocks()
-        self.RefreshView()
 
-    def onEvt(self, event):
-        print(__class__)
-        print(event)
-        event.Skip()
-
-    def saveVari(self):
-        if self.VariableEditor is not None:
-            self.VariableEditor.Save()
-
-    def onClose(self, event):
-        if self.VariableEditor is not None:
-            self.VariableEditor.Save()
-        DebugViewer.__del__(self)
-        self.Flush()
-        self.ResetView()
-        event.Skip()
-
-    def onDestroy(self, event):
-        if event.EventObject == self:
-            DebugViewer.__del__(self)
-            self.Flush()
-            self.ResetView()
-        event.Skip()
-
-    def onEVT_MOUSE_CAPTURE_LOST(self, event):
-        if self.Editor.HasCapture():
-            self.Editor.ReleaseMouse()
-        # event.Skip()
 
     # Destructor
     def __del__(self):
         DebugViewer.__del__(self)
         self.Flush()
         self.ResetView()
-        # self.RefreshHighlightsTimer.Stop()
+        self.RefreshHighlightsTimer.Stop()
 
     def SetCurrentCursor(self, cursor):
         if self.Mode != MODE_MOTION:
@@ -920,8 +822,8 @@ class Viewer(EditorPanel, DebugViewer):
         return self.InstancePath
 
     def IsViewing(self, tagname):
-        # if self.Debug:
-        #     return self.InstancePath == tagname
+        if self.Debug:
+            return self.InstancePath == tagname
         return EditorPanel.IsViewing(self, tagname)
 
     # Returns a new id
@@ -966,15 +868,14 @@ class Viewer(EditorPanel, DebugViewer):
     def GetViewScale(self):
         return self.ViewScale
 
-    def GetLogicalDC(self, buffered=False):
-        if buffered:
-            bitmap = wx.Bitmap(*self.Editor.GetClientSize())
-            dc = wx.MemoryDC(bitmap)
-        else:
-            dc = wx.ClientDC(self.Editor)
+    def PrepareDC(self, dc):
         dc.SetFont(self.GetFont())
         self.Editor.DoPrepareDC(dc)
         dc.SetUserScale(self.ViewScale[0], self.ViewScale[1])
+
+    def GetLogicalDC(self):
+        dc = wx.ClientDC(self.Editor)
+        self.PrepareDC(dc)
         return dc
 
     def RefreshRect(self, rect, eraseBackground=True):
@@ -1046,18 +947,14 @@ class Viewer(EditorPanel, DebugViewer):
 
     def RemoveBlock(self, block):
         self.Blocks.pop(block.GetId())
-        self.GetElements()
 
     def RemoveWire(self, wire):
         self.Wires.pop(wire)
-        self.GetElements()
-        self.RefreshWires()
 
     def RemoveComment(self, comment):
         self.Comments.pop(comment.GetId())
-        self.GetElements()
 
-    def GetElements(self, sort_blocks=True, sort_wires=True, sort_comments=True):
+    def GetElements(self, sort_blocks=False, sort_wires=False, sort_comments=False):
         blocks = list(self.Blocks.values())
         wires = list(self.Wires.keys())
         comments = list(self.Comments.values())
@@ -1076,7 +973,7 @@ class Viewer(EditorPanel, DebugViewer):
                 return item.GetId()
 
             comments.sort(key=id)
-        self.Elements = blocks + wires + comments
+        return blocks + wires + comments
 
     def GetContinuationByName(self, name):
         blocks = []
@@ -1137,31 +1034,15 @@ class Viewer(EditorPanel, DebugViewer):
                     connector = connection.GetConnector()
                     if len(connector.Wires) == 1:
                         iec_path = self.GetElementIECPath(connector.Wires[0][0])
-        elif isinstance(element, LD_Coil):
-            if not element.var:
-                print(element)
-            if element.var.Class == 'External':
-                iec_path = "%s.%s" % (self.resourcePath, element.GetName())
-            else:
-                iec_path = "%s.%s" % (instance_path, element.GetName())
         elif isinstance(element, LD_Contact):
-            if element.var and element.var.Class == 'External':
-                iec_path = "%s.%s" % (self.resourcePath, element.GetName())
-            else:
-                iec_path = "%s.%s" % (instance_path, element.GetName())
-        # elif isinstance(element, SFC_Step):
-        #     if element.var.Class == 'External':
-        #         iec_path = "%s.%s.X" % (self.resourcePath, element.GetName())
-        #     else:
-        #         iec_path = "%s.%s.X" % (instance_path, element.GetName())
+            iec_path = "%s.%s" % (instance_path, element.GetName())
+        elif isinstance(element, SFC_Step):
+            iec_path = "%s.%s.X" % (instance_path, element.GetName())
         elif isinstance(element, SFC_Transition):
             connectors = element.GetConnectors()
             previous_steps = self.GetPreviousSteps(connectors["inputs"])
             next_steps = self.GetNextSteps(connectors["outputs"])
-            # if element.var.Class == 'External':
-            #     iec_path = "%s.%s->%s" % (self.resourcePath, ",".join(previous_steps), ",".join(next_steps))
-            # else:
-            #     iec_path = "%s.%s->%s" % (instance_path, ",".join(previous_steps), ",".join(next_steps))
+            iec_path = "%s.%s->%s" % (instance_path, ",".join(previous_steps), ",".join(next_steps))
         return iec_path
 
     def GetWireModifier(self, wire):
@@ -1203,7 +1084,6 @@ class Viewer(EditorPanel, DebugViewer):
         self.SelectedElement = None
         self.HighlightedElement = None
         self.ToolTipElement = None
-        self.Elements = []
 
     def Flush(self):
         self.UnsubscribeAllDataConsumers(tick=False)
@@ -1268,13 +1148,11 @@ class Viewer(EditorPanel, DebugViewer):
         if not self.Debug:
             self.Controler.LoadPrevious()
             self.ParentWindow.CloseTabsWithoutModel()
-            self.RefreshView(reload=True)
 
     def Redo(self):
         if not self.Debug:
             self.Controler.LoadNext()
             self.ParentWindow.CloseTabsWithoutModel()
-            self.RefreshView(reload=True)
 
     def HasNoModel(self):
         if not self.Debug:
@@ -1321,7 +1199,6 @@ class Viewer(EditorPanel, DebugViewer):
         self.ElementRefreshList_lock.acquire()
         self.ElementRefreshList.append(element)
         self.ElementRefreshList_lock.release()
-        wx.CallAfter(self.NewDataAvailable, 0)
 
     def NewDataAvailable(self, ticks):
         if self.IsShown():
@@ -1342,14 +1219,14 @@ class Viewer(EditorPanel, DebugViewer):
         self.RefreshView()
         DebugViewer.SubscribeAllDataConsumers(self)
 
-    def _RefreshView(self, variablepanel=True, selection=None):
-        StartCoroutine(self._coRefreshView(variablepanel, selection), self)
 
     # Refresh Viewer elements
-    async def _coRefreshView(self, variablepanel=True, selection=None):
+    def RefreshView(self, variablepanel=True, selection=None):
         EditorPanel.RefreshView(self, variablepanel)
 
-    def loadView(self, selection):
+        if self.ToolTipElement is not None:
+            self.ToolTipElement.DestroyToolTip()
+            self.ToolTipElement = None
         self.Inhibit(True)
         self.current_id = 0
         self.Flush()
@@ -1360,35 +1237,31 @@ class Viewer(EditorPanel, DebugViewer):
         instances = self.Controler.GetEditedElementInstancesInfos(self.TagName, debug=self.Debug)
         # Load Blocks until they are all loaded
         while len(instances) > 0:
-            item = instances.popitem(0)[1]
+            self.loadInstance(instances.popitem(0)[1], instances, selection)
             # if (item.x+item.width)*self.ViewScale[0]>self.ScreenPosition[0] and item.x*self.ViewScale[0]<self.ScreenPosition[0]+self.VirtualSize[0] and (item.y+item.height)**self.ViewScale[1]>self.ScreenPosition[1] and item.y*self.ViewScale[1]<self.ScreenPosition[1]+self.VirtualSize[1]:
-            self.loadInstance(item, instances, selection)
-            # await asyncio.sleep(0.001)
-        self.GetElements()
-        self.loaded = True
+        if selection is not None and isinstance(self.SelectedElement, Graphic_Group):
+            self.SelectedElement.RefreshWireExclusion()
+            self.SelectedElement.RefreshBoundingBox()
+        self.RefreshScrollBars()
 
-    def RefreshWire(self, wire):
-        if not wire.IsConnectedCompatible():
-            wire.SetValid(False)
-
-        if self.Debug:
-            iec_path = self.GetElementIECPath(wire)
-            if iec_path is None:
-                block = wire.EndConnected.GetParentBlock()
-                if isinstance(block, LD_PowerRail):
-                    wire.SetValue(True)
-            elif self.AddDataConsumer(iec_path.upper(), wire) is None:
-                wire.SetValue("undefined")
-            else:
-                wire.SetModifier(self.GetWireModifier(wire))
-        else:
-            wire.SetValue(None)
-
-    def RefreshWires(self):
+        if self.TagName.split("::")[0] == "A" and self.Debug:
+            self.AddDataConsumer("%s.Q" % self.InstancePath.upper(), self.InstanceName)
         for wire in self.Wires:
-            self.RefreshWire(wire)
+            if not wire.IsConnectedCompatible():
+                wire.SetValid(False)
 
-    def RefreshBlocks(self):
+            if self.Debug:
+                iec_path = self.GetElementIECPath(wire)
+                if iec_path is None:
+                    block = wire.EndConnected.GetParentBlock()
+                    if isinstance(block, LD_PowerRail):
+                        wire.SetValue(True)
+                elif self.AddDataConsumer(iec_path.upper(), wire) is None:
+                    wire.SetValue("undefined")
+                else:
+                    wire.SetModifier(self.GetWireModifier(wire))
+
+
         if self.Debug:
             for block in list(self.Blocks.values()):
                 block.SpreadCurrent()
@@ -1402,35 +1275,13 @@ class Viewer(EditorPanel, DebugViewer):
                     iec_path = self.GetElementIECPath(block)
                     if iec_path is not None:
                         self.AddDataConsumer(iec_path.upper(), block)
-        else:
-            for block in list(self.Blocks.values()):
-                block.SpreadCurrent()
-                if isinstance(block, FBD_Block):
-                    for output_connector in block.GetConnectors()["outputs"]:
-                        output_connector.SetValue(None)
 
-    def RefreshView(self, variablepanel=True, selection=None, reload=False):
-        EditorPanel.RefreshView(self, variablepanel)
 
-        if self.ToolTipElement is not None:
-            self.ToolTipElement.DestroyToolTip()
-            self.ToolTipElement = None
 
         # Start by reseting Viewer
-        if not self.loaded or reload:
-            self.loadView(selection)
-        if selection is not None and isinstance(self.SelectedElement, Graphic_Group):
-            self.SelectedElement.RefreshWireExclusion()
-            self.SelectedElement.RefreshBoundingBox()
-
-        self.RefreshScrollBars()
-
-        if self.TagName.split("::")[0] == "A" and self.Debug:
-            self.AddDataConsumer("%s.Q" % self.InstancePath.upper(), self.InstanceName)
 
         self.Inhibit(False)
-        if reload:
-            self.RefreshVisibleElements()
+        self.RefreshVisibleElements()
         self.ShowHighlights()
         self.Editor.Refresh(False)
 
@@ -1464,7 +1315,7 @@ class Viewer(EditorPanel, DebugViewer):
 
     def GetMaxSize(self):
         maxx = maxy = 0
-        for element in self.Elements:
+        for element in self.GetElements():
             bbox = element.GetBoundingBox()
             maxx = max(maxx, bbox.x + bbox.width)
             maxy = max(maxy, bbox.y + bbox.height)
@@ -1510,7 +1361,6 @@ class Viewer(EditorPanel, DebugViewer):
         elif block_maxy > screen_maxy and block_miny > screen_miny:
             ypos += (block_maxy - screen_maxy) // SCROLLBAR_UNIT + 1
         self.Scroll(xpos, ypos)
-        self.RefreshVisibleElements()
 
     def SelectInGroup(self, element):
         element.SetSelected(True)
@@ -1678,39 +1528,29 @@ class Viewer(EditorPanel, DebugViewer):
 
     def FindBlock(self, event):
         dc = self.GetLogicalDC()
-        scalex, scaley = dc.GetUserScale()
-        posL = event.GetLogicalPosition(dc)
-        pos = event.GetPosition()
-        pt = wx.Point(*self.CalcUnscrolledPosition(pos.x, pos.y))
+        pos = event.GetLogicalPosition(dc)
         for block in list(self.Blocks.values()):
-            if block.HitTest(posL) or block.TestHandle(event, scalex, scaley, pt) != (0, 0):
+            if block.HitTest(pos) or block.TestHandle(event) != (0, 0):
                 return block
         return None
 
     def FindWire(self, event):
         dc = self.GetLogicalDC()
-        scalex, scaley = dc.GetUserScale()
-        posL = event.GetLogicalPosition(dc)
-        pos = event.GetPosition()
-        pt = wx.Point(*self.CalcUnscrolledPosition(pos.x, pos.y))
+        pos = event.GetLogicalPosition(dc)
         for wire in self.Wires:
-            if wire.HitTest(posL) or wire.TestHandle(event, scalex, scaley, pt) != (0, 0):
+            if wire.HitTest(pos) or wire.TestHandle(event) != (0, 0):
                 return wire
         return None
 
     def FindElement(self, event, exclude_group=False, connectors=True):
         dc = self.GetLogicalDC()
-        scalex, scaley = dc.GetUserScale()
-        pos = event.GetPosition()
-        posL = event.GetLogicalPosition(dc)
-        pt = wx.Point(*self.CalcUnscrolledPosition(pos.x, pos.y))
+        pos = event.GetLogicalPosition(dc)
         if self.SelectedElement and not (exclude_group and isinstance(self.SelectedElement, Graphic_Group)):
-            if self.SelectedElement.HitTest(posL, connectors) or self.SelectedElement.TestHandle(event, scalex, scaley,
-                                                                                                 pt) != (0, 0):
+            if self.SelectedElement.HitTest(pos, connectors) or self.SelectedElement.TestHandle(event) != (0, 0):
                 return self.SelectedElement
         # TODO:影响速度
-        for element in self.Elements:
-            if element.HitTest(posL, connectors) or element.TestHandle(event, scalex, scaley, pt) != (0, 0):
+        for element in self.GetElements():
+            if element.HitTest(pos, connectors) or element.TestHandle(event) != (0, 0):
                 return element
         return None
 
@@ -1744,7 +1584,7 @@ class Viewer(EditorPanel, DebugViewer):
 
     def SearchElements(self, bbox):
         elements = []
-        for element in self.Elements:
+        for element in self.GetElements():
             if element.IsInSelection(bbox):
                 elements.append(element)
         return elements
@@ -1753,7 +1593,7 @@ class Viewer(EditorPanel, DebugViewer):
         if self.SelectedElement is not None:
             self.SelectedElement.SetSelected(False)
         self.SelectedElement = Graphic_Group(self)
-        self.SelectedElement.SetElements(self.Elements)
+        self.SelectedElement.SetElements(self.GetElements())
         self.SelectedElement.SetSelected(True)
 
     # -------------------------------------------------------------------------------
@@ -1768,7 +1608,7 @@ class Viewer(EditorPanel, DebugViewer):
                 dialog = ForceVariableDialog(self.ParentWindow, iec_type, str(element.GetValue()))
                 if dialog.ShowModal() == wx.ID_OK:
                     self.ParentWindow.AddDebugVariable(iec_path)
-                    asyncio.get_event_loop().run_until_complete(self.ForceDataValue(iec_path, dialog.GetValue()))
+                    self.ForceDataValue(iec_path, dialog.GetValue())
 
         return ForceVariableFunction
 
@@ -1794,9 +1634,9 @@ class Viewer(EditorPanel, DebugViewer):
         iec_path = self.GetElementIECPath(self.SelectedElement)
         if iec_path is not None:
             menu = wx.Menu(title='')
-            item = menu.Append(wx.ID_ANY, _("Force value"), '')
+            item = menu.Append(wx.ID_ANY, help='', kind=wx.ITEM_NORMAL, text=_("Force value"))
             self.Bind(wx.EVT_MENU, self.GetForceVariableMenuFunction(iec_path.upper(), self.SelectedElement), item)
-            ritem = menu.Append(wx.ID_ANY, _("Release value"), '')
+            ritem = menu.Append(wx.ID_ANY, help='', kind=wx.ITEM_NORMAL, text=_("Release value"))
             self.Bind(wx.EVT_MENU, self.GetReleaseVariableMenuFunction(iec_path.upper()), ritem)
             if self.SelectedElement.IsForced():
                 ritem.Enable(True)
@@ -2158,10 +1998,7 @@ class Viewer(EditorPanel, DebugViewer):
         self.StartMousePos = event.GetPosition()
         if self.Mode == MODE_SELECTION:
             dc = self.GetLogicalDC()
-            scalex, scaley = dc.GetUserScale()
-            posL = event.GetLogicalPosition(dc)
-            pos = event.GetPosition()
-            pt = wx.Point(*self.CalcUnscrolledPosition(pos.x, pos.y))
+            pos = event.GetLogicalPosition(dc)
             if event.ShiftDown() and not event.ControlDown() and self.SelectedElement is not None:
                 element = self.FindElement(event, True)
                 if element is not None:
@@ -2184,15 +2021,15 @@ class Viewer(EditorPanel, DebugViewer):
                     self.rubberBand.OnLeftDown(event, dc, self.Scaling)
             else:
                 element = self.FindElement(event)
-                if not self.Debug and (element is None or element.TestHandle(event, scalex, scaley, pt) == (0, 0)):
-                    connector = self.FindBlockConnector(posL)
+                if not self.Debug and (element is None or element.TestHandle(event) == (0, 0)):
+                    connector = self.FindBlockConnector(pos)
                 else:
                     connector = None
                 if not self.Debug and self.DrawingWire:
                     self.DrawingWire = False
                     if self.SelectedElement is not None:
-                        if element is None or element.TestHandle(event, scalex, scaley, pt) == (0, 0):
-                            connector = self.FindBlockConnector(posL, self.SelectedElement.GetConnectionDirection())
+                        if element is None or element.TestHandle(event) == (0, 0):
+                            connector = self.FindBlockConnector(pos, self.SelectedElement.GetConnectionDirection())
                         if connector is not None:
                             event.Dragging = lambda: True
                             self.SelectedElement.OnMotion(event, dc, self.Scaling)
@@ -2219,7 +2056,7 @@ class Viewer(EditorPanel, DebugViewer):
                         SOUTH: [SOUTH, NORTH]}[connector.GetDirection()]
                     wire = Wire(self,
                                 *map(list, list(zip(
-                                    [wx.Point(posL.x, posL.y),
+                                    [wx.Point(pos.x, pos.y),
                                      wx.Point(scaled_pos.x, scaled_pos.y)],
                                     directions))))
                     wire.oldPos = scaled_pos
@@ -2466,7 +2303,6 @@ class Viewer(EditorPanel, DebugViewer):
                             ITEM_POU,
                             ComputePouName(instance_type))
                     else:
-                        self.saveVari()
                         self.SelectedElement.OnLeftDClick(event, self.GetLogicalDC(), self.Scaling)
             elif event.ControlDown() and event.ShiftDown():
                 movex, movey = self.SelectedElement.SetBestSize(self.Scaling)
@@ -2474,7 +2310,6 @@ class Viewer(EditorPanel, DebugViewer):
                 self.RefreshBuffer()
                 self.RefreshRect(self.GetScrolledRect(self.SelectedElement.GetRedrawRect(movex, movey)), False)
             else:
-                self.saveVari()
                 self.SelectedElement.OnLeftDClick(event, self.GetLogicalDC(), self.Scaling)
         event.Skip()
 
@@ -2662,7 +2497,6 @@ class Viewer(EditorPanel, DebugViewer):
             wx.CallAfter(self.SetCurrentCursor, 0)
             self.RefreshRect(self.GetScrolledRect(rect), False)
         elif not self.Debug and keycode == wx.WXK_RETURN and self.SelectedElement is not None:
-            self.saveVari()
             self.SelectedElement.OnLeftDClick(event, self.GetLogicalDC(), self.Scaling)
         elif keycode in self.ARROW_KEY_MOVE:
             move = self.ARROW_KEY_MOVE[keycode]
@@ -2772,7 +2606,6 @@ class Viewer(EditorPanel, DebugViewer):
         self.RefreshBuffer()
         self.RefreshScrollBars()
         self.RefreshVisibleElements()
-        self.GetElements()
         element.Refresh()
 
     def AddNewBlock(self, bbox, wire=None):
@@ -2852,7 +2685,6 @@ class Viewer(EditorPanel, DebugViewer):
             self.RefreshScrollBars()
             self.RefreshVisibleElements()
             comment.Refresh()
-            self.GetElements()
         dialog.Destroy()
 
     def AddNewContact(self, bbox, wire=None):
@@ -2938,7 +2770,7 @@ class Viewer(EditorPanel, DebugViewer):
             values = (dialog.GetValues()
                       if dialog.ShowModal() == wx.ID_OK
                       else None)
-            # dialog.Destroy()
+            dialog.Destroy()
         if values is not None:
             id = self.GetNewId()
             transition = SFC_Transition(self, values["type"], values["value"], values["priority"], id)
@@ -3026,7 +2858,7 @@ class Viewer(EditorPanel, DebugViewer):
                 self.RefreshScrollBars()
                 self.RefreshVisibleElements()
                 block.Refresh(rect)
-            self.RefreshVariablePanel(reload=True)
+            self.RefreshVariablePanel()
             self.ParentWindow.RefreshPouInstanceVariablesPanel()
         dialog.Destroy()
 
@@ -3305,7 +3137,7 @@ class Viewer(EditorPanel, DebugViewer):
         infos["type"] = block.GetType()
         infos["name"] = block.GetName()
         ## @user 执行优先级仅在FBD有效
-        if self.CurrentLanguage in "FBD":
+        if self.CurrentLanguage == "FBD":
             infos["executionOrder"] = block.GetExecutionOrder()
         infos["x"], infos["y"] = block.GetPosition()
         infos["width"], infos["height"] = block.GetSize()
@@ -3460,7 +3292,7 @@ class Viewer(EditorPanel, DebugViewer):
         self.Controler.RemoveEditedElementInstance(self.TagName, block.GetId())
         for element in elements:
             element.RefreshModel()
-        wx.CallAfter(self.RefreshVariablePanel, reload=True)
+        wx.CallAfter(self.RefreshVariablePanel)
         wx.CallAfter(self.ParentWindow.RefreshPouInstanceVariablesPanel)
 
     def DeleteVariable(self, variable):
@@ -3497,7 +3329,6 @@ class Viewer(EditorPanel, DebugViewer):
             self.RemoveWire(wire)
             for connector in connected:
                 connector.RefreshParentBlock()
-            self.RefreshWire(wire)
 
     def DeleteContact(self, contact):
         connectors = contact.GetConnectors()
@@ -3638,13 +3469,13 @@ class Viewer(EditorPanel, DebugViewer):
             result = self.Controler.PasteEditedElementInstances(self.TagName, element, new_pos, middle, self.Debug)
             if not isinstance(result, str):
                 self.RefreshBuffer()
-                self.RefreshView(selection=result, reload=True)
-                self.RefreshVariablePanel(reload=True)
+                self.RefreshView(selection=result)
+                self.RefreshVariablePanel()
                 self.ParentWindow.RefreshPouInstanceVariablesPanel()
             else:
                 message = wx.MessageDialog(self.Editor, result, "Error", wx.OK | wx.ICON_ERROR)
                 message.ShowModal()
-                # message.Destroy()
+                message.Destroy()
 
     def CanAddElement(self, block):
         if isinstance(block, Graphic_Group):
@@ -3773,7 +3604,6 @@ class Viewer(EditorPanel, DebugViewer):
             if self.CurrentFindHighlight is not None:
                 self.RemoveHighlight(*self.CurrentFindHighlight)
             self.CurrentFindHighlight = None
-        self.RefreshView()
 
     # -------------------------------------------------------------------------------
     #                        Highlights showing functions
@@ -3801,17 +3631,14 @@ class Viewer(EditorPanel, DebugViewer):
             if block is not None:
                 self.EnsureVisible(block)
 
-            # self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
+            self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
 
     def RemoveHighlight(self, infos, start, end, highlight_type):
         EditorPanel.RemoveHighlight(self, infos, start, end, highlight_type)
 
         if (infos, start, end, highlight_type) in self.Highlights:
-            block = self.FindElementById(infos[1])
-            if block is not None:
-                block.RemoveHighlight(infos[2:], start, end, highlight_type)
             self.Highlights.remove((infos, start, end, highlight_type))
-            # self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
+            self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
 
     def ShowHighlights(self):
         for infos, start, end, highlight_type in self.Highlights:
@@ -3820,7 +3647,6 @@ class Viewer(EditorPanel, DebugViewer):
                 block = self.FindElementById(infos[1])
                 if block is not None:
                     block.AddHighlight(infos[2:], start, end, highlight_type)
-        self.Refresh()
 
     # -------------------------------------------------------------------------------
     #                            Drawing functions
@@ -3904,14 +3730,14 @@ class Viewer(EditorPanel, DebugViewer):
             xstart, ystart = self.GetViewStart()
             window_size = self.Editor.GetClientSize()
             if self.PageSize[0] != 0:
-                for x in list(range(self.PageSize[0] - (xstart * SCROLLBAR_UNIT) % self.PageSize[0],
-                                    int(window_size[0] / self.ViewScale[0]), self.PageSize[0])):
+                for x in range(self.PageSize[0] - (xstart * SCROLLBAR_UNIT) % self.PageSize[0],
+                               int(window_size[0] / self.ViewScale[0]), self.PageSize[0]):
                     dc.DrawLine(xstart * SCROLLBAR_UNIT + x + 1, int(ystart * SCROLLBAR_UNIT / self.ViewScale[0]),
                                 xstart * SCROLLBAR_UNIT + x + 1,
                                 int((ystart * SCROLLBAR_UNIT + window_size[1]) / self.ViewScale[0]))
             if self.PageSize[1] != 0:
-                for y in list(range(self.PageSize[1] - (ystart * SCROLLBAR_UNIT) % self.PageSize[1],
-                                    int(window_size[1] / self.ViewScale[1]), self.PageSize[1])):
+                for y in range(self.PageSize[1] - (ystart * SCROLLBAR_UNIT) % self.PageSize[1],
+                               int(window_size[1] / self.ViewScale[1]), self.PageSize[1]):
                     dc.DrawLine(int(xstart * SCROLLBAR_UNIT / self.ViewScale[0]), ystart * SCROLLBAR_UNIT + y + 1,
                                 int((xstart * SCROLLBAR_UNIT + window_size[0]) / self.ViewScale[1]),
                                 ystart * SCROLLBAR_UNIT + y + 1)
@@ -3920,22 +3746,19 @@ class Viewer(EditorPanel, DebugViewer):
         for comment in list(self.Comments.values()):
             if comment != self.SelectedElement and (comment.IsVisible() or printing):
                 comment.Draw(dc)
-        # if not self.Debug:
-        ws = list(filter(lambda w: w != self.SelectedElement and (w.IsVisible() or printing), self.Wires.keys()))
-        for w in ws:
-            w.Draw(dc)
+        for wire in self.Wires.iterkeys():
+            if wire != self.SelectedElement and (wire.IsVisible() or printing):
+                if not self.Debug or not wire.GetValue():
+                    wire.Draw(dc)
             # map(lambda w: w.Draw(dc), ws)
-        # if self.Debug:
-        #     for wire in self.Wires.keys():
-        #         if wire != self.SelectedElement and (wire.IsVisible() or printing) and wire.GetValue():
-        #             wire.Draw(dc)
-        b = list(filter(lambda x: x != self.SelectedElement and (x.IsVisible() or printing), self.Blocks.values()))
-        for w in b:
-            w.Draw(dc)
+        if self.Debug:
+            for wire in self.Wires.iterkeys():
+                if wire != self.SelectedElement and (wire.IsVisible() or printing) and wire.GetValue():
+                    wire.Draw(dc)
         # map(lambda w: w.Draw(dc), b)
-        # for block in list(self.Blocks.values()):
-        #     if block != self.SelectedElement and (block.IsVisible() or printing):
-        #         block.Draw(dc)
+        for block in self.Blocks.itervalues():
+            if block != self.SelectedElement and (block.IsVisible() or printing):
+                block.Draw(dc)
 
         if self.SelectedElement is not None and (self.SelectedElement.IsVisible() or printing):
             self.SelectedElement.Draw(dc)
@@ -3947,10 +3770,13 @@ class Viewer(EditorPanel, DebugViewer):
                 self.rubberBand.Draw(dc)
 
     def OnPaint(self, event):
-        dc = self.GetLogicalDC(True)
-        dc.Clear()
+        event.Skip()
+        sx, sy = self.Editor.GetClientSize()
+        if sx <= 0 or sy <= 0:
+            return
+        dc = wx.MemoryDC(wx.Bitmap(sx, sy))
+        self.PrepareDC(dc)
         self.DoDrawing(dc)
         wx.BufferedPaintDC(self.Editor, dc.GetAsBitmap())
         if self.Debug:
             DebugViewer.RefreshNewData(self)
-        event.Skip()

@@ -438,7 +438,7 @@ class Graphic_Element(ToolTipProducer):
         self.Refresh()
 
     # Test if the point is on a handle of this element
-    def TestHandle(self, event, scalex, scaley, pt):
+    def TestHandle(self, event, scalex=1, scaley=1, pt=wx.Point()):
 
         left = (self.BoundingBox.x - 2) * scalex - HANDLE_SIZE
         center = (self.BoundingBox.x + self.BoundingBox.width // 2) * scalex - HANDLE_SIZE // 2

@@ -97,8 +97,8 @@ int __init_%(locstr)s()
 
     %(init)s
 
-		for (index = 0; index < NUMBER_OF_CLIENT_NODES; index++)
-			client_nodes[index].mb_nd = -1;
+//		for (index = 0; index < NUMBER_OF_CLIENT_NODES; index++)
+//			client_nodes[index].mb_nd = -1;
 		for (index = 0; index < NUMBER_OF_SERVER_NODES; index++)
 			// mb_nd with negative numbers indicate how far it has been initialised (or not)
 			//   -2  --> no modbus node created;  no thread  created
@@ -139,12 +139,12 @@ int __init_%(locstr)s()
 		for (index = 0; index < NUMBER_OF_CLIENT_NODES; index++)
 		{
 			/* establish client connection */
-			client_nodes[index].mb_nd = mb_master_connect_rte(&client_nodes[index]);
-			if (client_nodes[index].mb_nd < 0)
-			{
-				rte_log_error( "Modbus plugin: Error creating modbus client node %%s\n", client_nodes[index].location);
-				goto error_exit;
-			}
+			mb_master_connect_rte(&client_nodes[index]);
+//			if (client_nodes[index].mb_nd < 0)
+//			{
+//				rte_log_error( "Modbus plugin: Error creating modbus client node %%s\n", client_nodes[index].location);
+//				goto error_exit;
+//			}
 			client_nodes[index].init_state = 1; // we have created the node
 
 			/* launch a thread to handle this client node */
@@ -249,7 +249,7 @@ int __cleanup_%(locstr)s()
 					rte_log_error( "Modbus plugin: Error closing modbus client node %%s\n", client_nodes[index].location);
 					// We try to shut down as much as possible, so we do not return noW!
 				}
-				client_nodes[index].mb_nd = -1;
+//				client_nodes[index].mb_nd = -1;
 			}
 			res |= close;
 			client_nodes[index].init_state = 0;
