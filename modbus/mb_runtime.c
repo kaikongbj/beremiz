@@ -22,12 +22,7 @@
  * used in safety-critical situations without a full and competent review.
  */
 
-#ifdef ARDUINO
-#include <Arduino.h>
-#include <core_debug.h>
-#endif
 #include<iec_app.h>
-#include <stdio.h>
 #include "MB_%(locstr)s.h"
 #include <string.h> /* required for memcpy() */
 #define LOG_LEVELS 4
@@ -99,12 +94,12 @@ int __init_%(locstr)s()
 
 //		for (index = 0; index < NUMBER_OF_CLIENT_NODES; index++)
 //			client_nodes[index].mb_nd = -1;
-		for (index = 0; index < NUMBER_OF_SERVER_NODES; index++)
+//		for (index = 0; index < NUMBER_OF_SERVER_NODES; index++)
 			// mb_nd with negative numbers indicate how far it has been initialised (or not)
 			//   -2  --> no modbus node created;  no thread  created
 			//   -1  -->    modbus node created!; no thread  created
 			//  >=0  -->    modbus node created!;    thread  created!
-			server_nodes[index].mb_nd = -2;
+//			server_nodes[index].mb_nd = -2;
 
 		/* modbus library init */
 		/* Note that TOTAL_xxxNODE_COUNT are the nodes required by _ALL_ the instances of the modbus
@@ -158,12 +153,12 @@ int __init_%(locstr)s()
 		for (index = 0; index < NUMBER_OF_SERVER_NODES; index++)
 		{
 			/* create the modbus server */
-			server_nodes[index].mb_nd = mb_slave_init_rte(&server_nodes[index]);
-			if (server_nodes[index].mb_nd < 0)
-			{
-				rte_log_error( "Modbus plugin: Error creating modbus server node %%s\n", server_nodes[index].location);
-				goto error_exit;
-			}
+			mb_slave_init_rte(&server_nodes[index]);
+//			if (server_nodes[index].mb_nd < 0)
+//			{
+//				rte_log_error( "Modbus plugin: Error creating modbus server node %%s\n", server_nodes[index].location);
+//				goto error_exit;
+//			}
 			server_nodes[index].init_state = 1; // we have created the node
 
 			/* launch a thread to handle this server node */

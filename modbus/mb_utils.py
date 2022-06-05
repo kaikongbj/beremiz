@@ -70,7 +70,7 @@ def GetTCPServerNodePrinted(self, child):
         child:
     """
     node_init_template = '''/*node %(locnodestr)s*/
-{"%(locnodestr)s", %(slaveid)s, {naf_tcp, {.tcp = {%(host)s, "%(port)s", DEF_CLOSE_ON_SILENCE}}}, -1 /* mb_nd */, 0 /* init_state */, server_mem_robits_t, server_mem_rwbits_t, server_mem_rowords_t, server_mem_words_t}'''
+{"%(locnodestr)s", %(slaveid)s, {naf_tcp, {.tcp = {%(host)s, "%(port)s", DEF_CLOSE_ON_SILENCE}}},  0 /* init_state */, server_mem_robits_t, server_mem_rwbits_t, server_mem_rowords_t, server_mem_words_t}'''
 
     location = ".".join(map(str, child.GetCurrentLocation()))
     host, port, slaveid = GetCTVals(child, range(3))
@@ -149,7 +149,7 @@ def GetRTUSlaveNodePrinted(self, child, device, baud, parity, databits, stopbits
         slaveid:
     """
     node_init_template = '''/*node %(locnodestr)s*/
-{"%(locnodestr)s", %(slaveid)s, {naf_rtu, {.rtu = {(const char *)%(device)s, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}}, -1 /* mb_nd */, 0 /* init_state */, server_mem_robits_t, server_mem_rwbits_t, server_mem_rowords_t, server_mem_words_t}'''
+{"%(locnodestr)s", %(slaveid)s, {naf_rtu, {.rtu = {(const char *)%(device)s, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}},  0 /* init_state */, server_mem_robits_t, server_mem_rwbits_t, server_mem_rowords_t, server_mem_words_t}'''
 
     location = ".".join(map(str, child.GetCurrentLocation()))
     # device, baud, parity, databits, stopbits, slaveid = GetCTVals(child, range(6))
@@ -173,7 +173,7 @@ def GetRTUClientNodePrinted(self, child):
         child:
     """
     node_init_template = '''/*node %(locnodestr)s*/
-{"%(locnodestr)s", {naf_rtu, {.rtu = {(const char *)%(device)s, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}},NUMBER_OF_CLIENT_REQTS, -1 /* mb_nd */, 0 /* init_state */, %(coms_period)s /* communication period */,client_requests}'''
+{"%(locnodestr)s", {naf_rtu, {.rtu = {(const char *)%(device)s, %(baud)s /*baud*/, %(parity)s /*parity*/, %(databits)s /*data bits*/, %(stopbits)s, 0 /* ignore echo */}}},NUMBER_OF_CLIENT_REQTS, 0 /* init_state */, %(coms_period)s /* communication period */,client_requests}'''
 
     location = ".".join(map(str, child.GetCurrentLocation()))
     device, baud, parity, databits, stopbits, coms_period = GetCTVals(child, range(6))
@@ -198,7 +198,7 @@ def GetTCPClientNodePrinted(self, child):
         child:
     """
     node_init_template = '''/*node %(locnodestr)s*/
-{"%(locnodestr)s", {naf_tcp, {.tcp = {"%(host)s", "%(port)s", DEF_CLOSE_ON_SILENCE}}},NUMBER_OF_CLIENT_REQTS, -1 /* mb_nd */, 0 /* init_state */, %(coms_period)s /* communication period */, client_requests}'''
+{"%(locnodestr)s", {naf_tcp, {.tcp = {"%(host)s", "%(port)s", DEF_CLOSE_ON_SILENCE}}},NUMBER_OF_CLIENT_REQTS,  0 /* init_state */, %(coms_period)s /* communication period */, client_requests}'''
 
     location = ".".join(map(str, child.GetCurrentLocation()))
     host, port, coms_period = GetCTVals(child, range(3))
