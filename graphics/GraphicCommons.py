@@ -21,13 +21,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-
-from math import *
+from math import sqrt
 
 import wx
-
 # FBD and SFC constants
+from loguru import logger
+
 from .DebugDataConsumer import DebugDataConsumer
 from .ToolTipProducer import ToolTipProducer
 
@@ -1997,6 +1996,8 @@ class Wire(Graphic_Element, DebugDataConsumer):
                 self.Points.append(wx.Point(x, y))
                 lx, ly = x, y
             # Calculate the start and end directions
+            if len(self.Points) < 2:
+                logger.error("SetPoints")
             self.StartPoint = [None, vector(self.Points[0], self.Points[1])]
             self.EndPoint = [None, vector(self.Points[-1], self.Points[-2])]
             # Calculate the start and end points
@@ -2024,8 +2025,8 @@ class Wire(Graphic_Element, DebugDataConsumer):
                     continue
 
                 if i < lp - 2:
-                    next = vector(self.Points[i + 1], self.Points[i + 2])
-                    if is_null_vector(add_vectors(segment, next)):
+                    Next = vector(self.Points[i + 1], self.Points[i + 2])
+                    if is_null_vector(add_vectors(segment, Next)):
                         self.Points.pop(i + 1)
                         continue
                 self.Segments.append(segment)
@@ -2276,17 +2277,17 @@ class Wire(Graphic_Element, DebugDataConsumer):
                 # If start or end point is connected, it's not calculate
                 if not (i == 0 and self.StartConnected) and not (i == len(self.Points) - 1 and self.EndConnected):
                     if i == 0:
-                        dir = self.StartPoint[1]
+                        Dir = self.StartPoint[1]
                     elif i == len(self.Points) - 1:
-                        dir = self.EndPoint[1]
+                        Dir = self.EndPoint[1]
                     else:
-                        dir = (0, 0)
-                    pointx = max(-dir[0] * MIN_SEGMENT_SIZE,
+                        Dir = (0, 0)
+                    pointx = max(-Dir[0] * MIN_SEGMENT_SIZE,
                                  min(int(round(point[0] * width / float(max(lastwidth, 1)))),
-                                     width - dir[0] * MIN_SEGMENT_SIZE))
-                    pointy = max(-dir[1] * MIN_SEGMENT_SIZE,
+                                     width - Dir[0] * MIN_SEGMENT_SIZE))
+                    pointy = max(-Dir[1] * MIN_SEGMENT_SIZE,
                                  min(int(round(point[1] * height / float(max(lastheight, 1)))),
-                                     height - dir[1] * MIN_SEGMENT_SIZE))
+                                     height - Dir[1] * MIN_SEGMENT_SIZE))
                     self.Points[i] = wx.Point(minx + x + pointx, miny + y + pointy)
             self.StartPoint[0] = self.Points[0]
             self.EndPoint[0] = self.Points[-1]
@@ -2313,17 +2314,17 @@ class Wire(Graphic_Element, DebugDataConsumer):
             for i, point in enumerate(self.RealPoints):
                 if not (i == 0 and self.StartConnected) and not (i == len(self.Points) - 1 and self.EndConnected):
                     if i == 0:
-                        dir = self.StartPoint[1]
+                        Dir = self.StartPoint[1]
                     elif i == len(self.Points) - 1:
-                        dir = self.EndPoint[1]
+                        Dir = self.EndPoint[1]
                     else:
-                        dir = (0, 0)
-                    realpointx = max(-dir[0] * MIN_SEGMENT_SIZE,
+                        Dir = (0, 0)
+                    realpointx = max(-Dir[0] * MIN_SEGMENT_SIZE,
                                      min(int(round(point[0])),
-                                         width - dir[0] * MIN_SEGMENT_SIZE))
-                    realpointy = max(-dir[1] * MIN_SEGMENT_SIZE,
+                                         width - Dir[0] * MIN_SEGMENT_SIZE))
+                    realpointy = max(-Dir[1] * MIN_SEGMENT_SIZE,
                                      min(int(round(point[1])),
-                                         height - dir[1] * MIN_SEGMENT_SIZE))
+                                         height - Dir[1] * MIN_SEGMENT_SIZE))
                     self.Points[i] = wx.Point(minx + x + realpointx, miny + y + realpointy)
             self.StartPoint[0] = self.Points[0]
             self.EndPoint[0] = self.Points[-1]
@@ -2443,35 +2444,35 @@ class Wire(Graphic_Element, DebugDataConsumer):
     def AddSegment(self):
         handle_type, handle = self.Handle
         if handle_type == HANDLE_SEGMENT:
-            segment, dir = handle
+            segment, Dir = handle
             if len(self.Segments) > 1:
                 pointx = self.Points[segment].x
                 pointy = self.Points[segment].y
-                if dir[0] != 0:
+                if Dir[0] != 0:
                     pointx = (self.Points[segment].x + self.Points[segment + 1].x) // 2
-                if dir[1] != 0:
+                if Dir[1] != 0:
                     pointy = (self.Points[segment].y + self.Points[segment + 1].y) // 2
                 self.Points.insert(segment + 1, wx.Point(pointx, pointy))
-                self.Segments.insert(segment + 1, (dir[1], dir[0]))
+                self.Segments.insert(segment + 1, (Dir[1], Dir[0]))
                 self.Points.insert(segment + 2, wx.Point(pointx, pointy))
-                self.Segments.insert(segment + 2, dir)
+                self.Segments.insert(segment + 2, Dir)
             else:
                 p1x = p2x = self.Points[segment].x
                 p1y = p2y = self.Points[segment].y
-                if dir[0] != 0:
+                if Dir[0] != 0:
                     p1x = (2 * self.Points[segment].x + self.Points[segment + 1].x) // 3
                     p2x = (self.Points[segment].x + 2 * self.Points[segment + 1].x) // 3
-                if dir[1] != 0:
+                if Dir[1] != 0:
                     p1y = (2 * self.Points[segment].y + self.Points[segment + 1].y) // 3
                     p2y = (self.Points[segment].y + 2 * self.Points[segment + 1].y) // 3
                 self.Points.insert(segment + 1, wx.Point(p1x, p1y))
-                self.Segments.insert(segment + 1, (dir[1], dir[0]))
+                self.Segments.insert(segment + 1, (Dir[1], Dir[0]))
                 self.Points.insert(segment + 2, wx.Point(p1x, p1y))
-                self.Segments.insert(segment + 2, dir)
+                self.Segments.insert(segment + 2, Dir)
                 self.Points.insert(segment + 3, wx.Point(p2x, p2y))
-                self.Segments.insert(segment + 3, (dir[1], dir[0]))
+                self.Segments.insert(segment + 3, (Dir[1], Dir[0]))
                 self.Points.insert(segment + 4, wx.Point(p2x, p2y))
-                self.Segments.insert(segment + 4, dir)
+                self.Segments.insert(segment + 4, Dir)
             self.GeneratePoints()
 
     # Delete the handled segment by removing the two segment points

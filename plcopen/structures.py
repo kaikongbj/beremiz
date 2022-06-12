@@ -282,7 +282,7 @@ def get_standard_funtions(table):
 
 
 for csv in StdFuncsCSV:
-    StdBlckLst.extend(get_standard_funtions(csv_file_to_table(open(csv))))
+    StdBlckLst.extend(get_standard_funtions(csv_file_to_table(open(csv, encoding='utf-8'))))
 
 # Dictionary to speedup block type fetching by name
 StdBlckDct = OrderedDict()

@@ -1382,45 +1382,45 @@ def generateSetattrMethod(factory, class_definition, classinfos):
     elements = OrderedDict([(element["name"], element) for element in classinfos["elements"]])
 
     def setattrMethod(self, name, value):
-        logger.debug(name, value, attributes)
+        # logger.debug(name, value, attributes)
         if name in attributes:
-            logger.debug(attributes)
+            # logger.debug(attributes)
             attribute_infos = attributes[name]
-            logger.debug(attribute_infos)
+            # logger.debug(attribute_infos)
             attribute_infos["attr_type"] = FindTypeInfos(factory, attribute_infos["attr_type"])
-            logger.debug(attribute_infos)
+            # logger.debug(attribute_infos)
             if optional_attributes.get(name, False):
-                logger.debug(attribute_infos)
+                # logger.debug(attribute_infos)
                 default = attribute_infos.get("default", None)
-                logger.debug(attribute_infos)
+                # logger.debug(attribute_infos)
                 if value is None or value == default:
-                    logger.debug(attribute_infos)
+                    # logger.debug(attribute_infos)
                     self.attrib.pop(name, None)
-                    logger.debug(attribute_infos)
+                    # logger.debug(attribute_infos)
                     return
             elif "fixed" in attribute_infos:
-                logger.debug(attribute_infos)
+                # logger.debug(attribute_infos)
                 return
-            logger.debug(attribute_infos["attr_type"]["generate"])
+            # logger.debug(attribute_infos["attr_type"]["generate"])
             v = attribute_infos["attr_type"]["generate"](value)
-            logger.debug(v)
+            # logger.debug(v)
             r = self.set(name, v)
-            logger.debug(r)
+            # logger.debug(r)
             return r
 
         elif name in elements:
-            logger.debug(name)
+            # logger.debug(name)
             element_infos = elements[name]
             element_infos["elmt_type"] = FindTypeInfos(factory, element_infos["elmt_type"])
             if element_infos["type"] == ANY:
                 element_infos["elmt_type"]["generate"](self, value)
 
             elif name == "content" and element_infos["elmt_type"]["type"] == SIMPLETYPE:
-                logger.debug(name)
+                # logger.debug(name)
                 self.text = element_infos["elmt_type"]["generate"](value)
 
             else:
-                logger.debug(name)
+                # logger.debug(name)
                 prefix = ("%s:" % factory.TargetNamespace
                           if factory.TargetNamespace is not None else "")
                 element_xpath = (prefix + name
@@ -1454,11 +1454,11 @@ def generateSetattrMethod(factory, class_definition, classinfos):
                         self.insert(insertion_point, element)
 
         elif "base" in classinfos:
-            logger.debug(name)
+            # logger.debug(name)
             return classinfos["base"].__setattr__(self, name, value)
 
         else:
-            logger.debug(name)
+            # logger.debug(name)
             raise AttributeError("'%s' can't have an attribute '%s'." % (self.__class__.__name__, name))
 
     return setattrMethod

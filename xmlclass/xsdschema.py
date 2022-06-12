@@ -27,8 +27,6 @@ import re
 from types import FunctionType
 from xml.dom import minidom
 
-from loguru import logger
-
 from .xmlclass import getIndent, SIMPLETYPE, GetToken, ATTRIBUTE, COMPLEXTYPE, ATTRIBUTESGROUP, CHOICE, \
     ELEMENTSGROUP, ELEMENT, CONSTRAINT, TAG, ANY, ClassFactory, SYNTAXATTRIBUTE, GenerateModelNameExtraction, \
     LANGUAGE_model, NotSupportedYet, DecomposeQualifiedName, GetAttributeValue, GenerateParser, SYNTAXELEMENT, \
@@ -45,20 +43,20 @@ def GenerateDictFacets(facets):
 def GenerateSimpleTypeXMLText(function):
 
     def generateXMLTextMethod(value, name=None, indent=0):
-        logger.debug("generateXMLTextMethod")
+        # logger.debug("generateXMLTextMethod")
         text = ""
         if name is not None:
-            logger.debug(value)
+            # logger.debug(value)
             ind1, _ind2 = getIndent(indent, name)
-            logger.debug("generateXMLTextMethod")
+            # logger.debug("generateXMLTextMethod")
             text += ind1 + "<%s>" % name
-            logger.debug("generateXMLTextMethod")
-        logger.debug(function)
+            # logger.debug("generateXMLTextMethod")
+        # logger.debug(function)
         text += function(value)
-        logger.debug("generateXMLTextMethod")
+        # logger.debug("generateXMLTextMethod")
         if name is not None:
             text += "</%s>\n" % name
-        logger.debug(text)
+        # logger.debug(text)
         return text
 
     return generateXMLTextMethod

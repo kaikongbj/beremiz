@@ -242,7 +242,7 @@ class BeremizIDELauncher(object):
         logger.debug("start")
         self.PreStart()
         logger.debug("MainLoop")
-        # self.InstallExceptionHandler()
+        self.InstallExceptionHandler()
         self.MainLoop()
 
 
