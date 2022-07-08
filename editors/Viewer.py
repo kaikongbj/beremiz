@@ -684,7 +684,7 @@ class Viewer(EditorPanel, DebugViewer):
 
     def _init_Editor(self, prnt):
         self.Editor = wx.ScrolledWindow(prnt, name="Viewer",
-                                        pos=wx.Point(0, 0), size=wx.Size(0, 0),
+                                        pos=wx.Point(0, 0), size=self.FromDIP(wx.Size(0, 0)),
                                         style=wx.HSCROLL | wx.VSCROLL)
         self.Editor.ParentWindow = self
 
@@ -3746,7 +3746,7 @@ class Viewer(EditorPanel, DebugViewer):
         for comment in list(self.Comments.values()):
             if comment != self.SelectedElement and (comment.IsVisible() or printing):
                 comment.Draw(dc)
-        for wire in self.Wires.iterkeys():
+        for wire in list(self.Wires.keys()):
             if wire != self.SelectedElement and (wire.IsVisible() or printing):
                 if not self.Debug or not wire.GetValue():
                     wire.Draw(dc)

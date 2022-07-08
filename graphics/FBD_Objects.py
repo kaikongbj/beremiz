@@ -602,21 +602,22 @@ class FBD_Block(Graphic_Element):
         dc.SetTextForeground(self.Colour)
 
         if getattr(dc, "printing", False):
-            name_size = dc.GetTextExtent(self.Name)
-            type_size = dc.GetTextExtent(self.Type)
-            executionorder_size = dc.GetTextExtent(str(self.ExecutionOrder))
+            name_size = self.Parent.FromDIP(dc.GetTextExtent(self.Name))
+            type_size = self.Parent.FromDIP(dc.GetTextExtent(self.Type))
+            executionorder_size = self.Parent.FromDIP(dc.GetTextExtent(str(self.ExecutionOrder)))
         else:
-            name_size = self.NameSize
-            type_size = self.TypeSize
-            executionorder_size = self.ExecutionOrderSize
+            name_size = self.Parent.FromDIP(self.NameSize)
+            type_size = self.Parent.FromDIP(self.TypeSize)
+            executionorder_size = self.Parent.FromDIP(self.ExecutionOrderSize)
 
         # Draw a rectangle with the block size
-        dc.DrawRectangle(self.Pos.x, self.Pos.y, self.Size[0] + 1, self.Size[1] + 1)
+        dc.DrawRectangle(self.Pos.x, self.Pos.y, self.Parent.FromDIP(self.Size[0] + 1),
+                         self.Parent.FromDIP(self.Size[1] + 1))
         # Draw block name and block type
-        name_pos = (self.Pos.x + (self.Size[0] - name_size[0]) // 2,
-                    self.Pos.y - (name_size[1] + 2))
-        type_pos = (self.Pos.x + (self.Size[0] - type_size[0]) // 2,
-                    self.Pos.y + 5)
+        name_pos = (self.Pos.x + self.Parent.FromDIP((self.Size[0] - name_size[0]) // 2),
+                    self.Pos.y - (self.Parent.FromDIP(name_size[1] + 2)))
+        type_pos = (self.Pos.x + (self.Parent.FromDIP(self.Size[0] - type_size[0]) // 2),
+                    self.Pos.y + self.Parent.FromDIP(5))
         dc.DrawText(self.Name, name_pos[0], name_pos[1])
         dc.DrawText(self.Type, type_pos[0], type_pos[1])
         # Draw inputs and outputs connectors
@@ -626,11 +627,14 @@ class FBD_Block(Graphic_Element):
             output.Draw(dc)
         if self.ExecutionOrder != 0:
             # Draw block execution order
-            dc.DrawText(str(self.ExecutionOrder), self.Pos.x + self.Size[0] - executionorder_size[0],
-                        self.Pos.y + self.Size[1] + 2)
+            dc.DrawText(str(self.ExecutionOrder),
+                        self.Pos.x + self.Parent.FromDIP(self.Size[0] - executionorder_size[0]),
+                        self.Pos.y + self.Parent.FromDIP(self.Size[1] + 2))
         if self.var and self.var.Documentation and self.Parent.showComment:
             name_pos = (
-                self.Pos.x + (self.Size[0] - name_size[0]) // 2 + name_size[0] + 10, self.Pos.y - (name_size[1] + 2))
+                self.Pos.x + (self.Parent.FromDIP(self.Size[0]) - self.Parent.FromDIP(
+                    name_size[0])) // 2 + self.Parent.FromDIP(name_size[0] + 10),
+                self.Pos.y - self.Parent.FromDIP((name_size[1] + 2)))
             dc.SetTextForeground(wx.Colour(0, 0, 255))
             dc.DrawText(self.var.Documentation, name_pos[0], name_pos[1])
 

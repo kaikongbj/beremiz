@@ -48,17 +48,16 @@ HIGHLIGHT = {
 
 
 class DebugVariableViewer(object):
-    """Class that implements a generic viewer that display a list of variable
-    values This class has to be inherited to effectively display variable values
+    """
+    Class that implements a generic viewer that display a list of variable values
+    This class has to be inherited to effectively display variable values
     """
 
     def __init__(self, window, items=None):
-        """Constructor @param window: Reference to the Debug Variable Panel
+        """
+        Constructor
+        @param window: Reference to the Debug Variable Panel
         @param items: List of DebugVariableItem displayed by Viewer
-
-        Args:
-            window:
-            items:
         """
         self.ParentWindow = window
         items = [] if items is None else items
@@ -73,12 +72,16 @@ class DebugVariableViewer(object):
         self.InitHighlightPensBrushes()
 
     def __del__(self):
-        """Destructor"""
+        """
+        Destructor
+        """
         # Remove reference to Debug Variable Panel
         self.ParentWindow = None
 
     def InitHighlightPensBrushes(self):
-        """Init global pens and brushes"""
+        """
+        Init global pens and brushes
+        """
         if not HIGHLIGHT:
             HIGHLIGHT['DROP_PEN'] = wx.Pen(wx.Colour(0, 128, 255))
             HIGHLIGHT['DROP_BRUSH'] = wx.Brush(wx.Colour(0, 128, 255, 128))
@@ -86,46 +89,45 @@ class DebugVariableViewer(object):
             HIGHLIGHT['RESIZE_BRUSH'] = wx.Brush(wx.Colour(200, 200, 200))
 
     def GetIndex(self):
-        """Return position of Viewer in Debug Variable Panel @return: Position
-        of Viewer
+        """
+        Return position of Viewer in Debug Variable Panel
+        @return: Position of Viewer
         """
         return self.ParentWindow.GetViewerIndex(self)
 
     def GetItem(self, variable):
-        """Return item storing values of a variable @param variable: Variable
-        path @return: Item storing values of this variable
-
-        Args:
-            variable:
+        """
+        Return item storing values of a variable
+        @param variable: Variable path
+        @return: Item storing values of this variable
         """
         return self.ItemsDict.get(variable, None)
 
     def GetItems(self):
-        """Return items displayed by Viewer @return: List of items displayed in
-        Viewer
+        """
+        Return items displayed by Viewer
+        @return: List of items displayed in Viewer
         """
         return list(self.ItemsDict.values())
 
     def AddItem(self, item):
-        """Add an item to the list of items displayed by Viewer @param item:
-        Item to add to the list
-
-        Args:
-            item:
+        """
+        Add an item to the list of items displayed by Viewer
+        @param item: Item to add to the list
         """
         self.ItemsDict[item.GetVariable()] = item
 
     def RemoveItem(self, item):
-        """Remove an item from the list of items displayed by Viewer @param
-        item: Item to remove from the list
-
-        Args:
-            item:
+        """
+        Remove an item from the list of items displayed by Viewer
+        @param item: Item to remove from the list
         """
         self.ItemsDict.pop(item.GetVariable(), None)
 
     def ClearItems(self):
-        """Clear list of items displayed by Viewer"""
+        """
+        Clear list of items displayed by Viewer
+        """
         # Unsubscribe every items of the list
         for item in self.Items:
             self.ParentWindow.RemoveDataConsumer(item)
@@ -134,13 +136,15 @@ class DebugVariableViewer(object):
         self.ItemsDict.clear()
 
     def ItemsIsEmpty(self):
-        """Return if list of items displayed by Viewer is empty @return: True if
-        list is empty
+        """
+        Return if list of items displayed by Viewer is empty
+        @return: True if list is empty
         """
         return len(self.Items) == 0
 
     def SubscribeAllDataConsumers(self):
-        """Function that unsubscribe and remove every item that store values of
+        """
+        Function that unsubscribe and remove every item that store values of
         a variable that doesn't exist in PLC anymore
         """
         for item in list(self.ItemsDict.values())[:]:
@@ -157,12 +161,15 @@ class DebugVariableViewer(object):
                 item.RefreshVariableType()
 
     def ResetItemsData(self):
-        """Reset data stored in every items displayed in Viewer"""
+        """
+        Reset data stored in every items displayed in Viewer
+        """
         for item in self.Items:
             item.ResetData()
 
     def GetItemsMinCommonTick(self):
-        """Return the minimum tick common to all iems displayed in Viewer
+        """
+        Return the minimum tick common to all iems displayed in Viewer
         @return: Minimum common tick between items
         """
         return reduce(max, [item.GetData()[0, 0]
@@ -170,17 +177,16 @@ class DebugVariableViewer(object):
                             if len(item.GetData()) > 0], 0)
 
     def RefreshViewer(self):
-        """Method that refresh the content displayed by Viewer Need to be
-        overridden by inherited classes
+        """
+        Method that refresh the content displayed by Viewer
+        Need to be overridden by inherited classes
         """
         pass
 
     def SetHighlight(self, highlight):
-        """Set Highlight type displayed in Viewer @return: True if highlight has
-        changed
-
-        Args:
-            highlight:
+        """
+        Set Highlight type displayed in Viewer
+        @return: True if highlight has changed
         """
         # Return immediately if highlight don't change
         if self.Highlight == highlight:
@@ -190,17 +196,18 @@ class DebugVariableViewer(object):
         return True
 
     def GetButtons(self):
-        """Return list of buttons defined in Viewer @return: List of buttons"""
+        """
+        Return list of buttons defined in Viewer
+        @return: List of buttons
+        """
         return self.Buttons
 
     def IsOverButton(self, x, y):
-        """Return if point is over one button of Viewer @param x: X coordinate
-        of point @param y: Y coordinate of point @return: button where point is
-        over
-
-        Args:
-            x:
-            y:
+        """
+        Return if point is over one button of Viewer
+        @param x: X coordinate of point
+        @param y: Y coordinate of point
+        @return: button where point is over
         """
         for button in self.GetButtons():
             if button.HitTest(x, y):
@@ -208,13 +215,12 @@ class DebugVariableViewer(object):
         return None
 
     def HandleButton(self, x, y):
-        """Search for the button under point and if found execute associated
-        callback @param x: X coordinate of point @param y: Y coordinate of point
+        """
+        Search for the button under point and if found execute associated
+        callback
+        @param x: X coordinate of point
+        @param y: Y coordinate of point
         @return: True if a button was found and callback executed
-
-        Args:
-            x:
-            y:
         """
         button = self.IsOverButton(x, y)
         if button is None:
@@ -224,11 +230,9 @@ class DebugVariableViewer(object):
         return True
 
     def ShowButtons(self, show):
-        """Set display state of buttons in Viewer @param show: Display state
-        (True if buttons must be displayed)
-
-        Args:
-            show:
+        """
+        Set display state of buttons in Viewer
+        @param show: Display state (True if buttons must be displayed)
         """
         # Change display of every buttons
         for button in self.Buttons:
@@ -239,7 +243,9 @@ class DebugVariableViewer(object):
         self.RefreshViewer()
 
     def RefreshButtonsPosition(self):
-        """Function that refresh buttons position in Viewer"""
+        """
+        Function that refresh buttons position in Viewer
+        """
         # Get Viewer size
         width, _height = self.GetSize()
 
@@ -261,14 +267,12 @@ class DebugVariableViewer(object):
                 x_offset += w + 2
 
     def DrawCommonElements(self, dc, buttons=None):
-        """Function that draw common graphics for every Viewers @param dc: wx.DC
-        object corresponding to Device context where drawing common graphics
+        """
+        Function that draw common graphics for every Viewers
+        @param dc: wx.DC object corresponding to Device context where drawing
+        common graphics
         @param buttons: List of buttons to draw if different from default
         (default None)
-
-        Args:
-            dc:
-            buttons:
         """
         # Get Viewer size
         width, height = self.GetSize()
@@ -313,44 +317,46 @@ class DebugVariableViewer(object):
                         srcDC, srcX, srcY)
 
     def OnEnter(self, event):
-        """Function called when entering Viewer @param event: wx.MouseEvent
-
-        Args:
-            event:
+        """
+        Function called when entering Viewer
+        @param event: wx.MouseEvent
         """
         # Display buttons
         self.ShowButtons(True)
         event.Skip()
 
     def OnLeave(self, event):
-        """Function called when leaving Viewer @param event: wx.MouseEvent
-
-        Args:
-            event:
+        """
+        Function called when leaving Viewer
+        @param event: wx.MouseEvent
         """
         # Hide buttons
         self.ShowButtons(False)
         event.Skip()
 
     def OnCloseButton(self):
-        """Function called when Close button is pressed"""
+        """
+        Function called when Close button is pressed
+        """
         wx.CallAfter(self.ParentWindow.DeleteValue, self)
 
     def OnForceButton(self):
-        """Function called when Force button is pressed"""
+        """
+        Function called when Force button is pressed
+        """
         asyncio.get_event_loop().run_until_complete(self.ForceValue(list(self.ItemsDict.values())[0]))
 
     def OnReleaseButton(self):
-        """Function called when Release button is pressed"""
+        """
+        Function called when Release button is pressed
+        """
         self.ReleaseValue(list(self.ItemsDict.values())[0])
 
     def OnMouseDragging(self, x, y):
-        """Function called when mouse is dragged over Viewer @param x: X
-        coordinate of mouse pointer @param y: Y coordinate of mouse pointer
-
-        Args:
-            x:
-            y:
+        """
+        Function called when mouse is dragged over Viewer
+        @param x: X coordinate of mouse pointer
+        @param y: Y coordinate of mouse pointer
         """
         xw, yw = self.GetPosition()
         # Refresh highlight in Debug Variable Panel (highlight can be displayed
@@ -358,13 +364,11 @@ class DebugVariableViewer(object):
         self.ParentWindow.RefreshHighlight(x + xw, y + yw)
 
     def RefreshHighlight(self, x, y):
-        """Function called by Debug Variable Panel asking Viewer to refresh
-        highlight according to mouse position @param x: X coordinate of mouse
-        pointer @param y: Y coordinate of mouse pointer
-
-        Args:
-            x:
-            y:
+        """
+        Function called by Debug Variable Panel asking Viewer to refresh
+        highlight according to mouse position
+        @param x: X coordinate of mouse pointer
+        @param y: Y coordinate of mouse pointer
         """
         # Get Viewer size
         _width, height = self.GetSize()
@@ -385,20 +389,17 @@ class DebugVariableViewer(object):
             self.SetHighlight(HIGHLIGHT_AFTER)
 
     def OnEraseBackground(self, event):
-        """Function called when Viewer background is going to be erase @param
-        event: wx.EraseEvent
-
-        Args:
-            event:
+        """
+        Function called when Viewer background is going to be erase
+        @param event: wx.EraseEvent
         """
         # Prevent flicker on Windows
         pass
 
     def OnResize(self, event):
-        """Function called when Viewer size changed @param event: wx.ResizeEvent
-
-        Args:
-            event:
+        """
+        Function called when Viewer size changed
+        @param event: wx.ResizeEvent
         """
         # Refresh button positions
         self.RefreshButtonsPosition()
@@ -406,10 +407,9 @@ class DebugVariableViewer(object):
         event.Skip()
 
     async def ForceValue(self, item):
-        """Force value of item given @param item: Item to force value
-
-        Args:
-            item:
+        """
+        Force value of item given
+        @param item: Item to force value
         """
         # Check variable data type
         iec_path = item.GetVariable()
@@ -424,10 +424,9 @@ class DebugVariableViewer(object):
                                                    dialog.GetValue())
 
     def ReleaseValue(self, item):
-        """Release value of item given @param item: Item to release value
-
-        Args:
-            item:
+        """
+        Release value of item given
+        @param item: Item to release value
         """
         self.ParentWindow.ReleaseDataValue(
             item.GetVariable().upper())

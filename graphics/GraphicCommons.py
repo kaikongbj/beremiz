@@ -21,9 +21,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-
-from math import *
+from math import sqrt
 
 import wx
 # FBD and SFC constants
@@ -699,18 +697,20 @@ class Graphic_Element(ToolTipProducer):
                 dc.SetPen(MiterPen(wx.BLACK))
                 dc.SetBrush(wx.BLACK_BRUSH)
 
-                left = (self.BoundingBox.x - 2) * scalex - HANDLE_SIZE
-                center = (self.BoundingBox.x + self.BoundingBox.width // 2) * scalex - HANDLE_SIZE // 2
+                left = (self.BoundingBox.x - 2) * scalex - self.Parent.FromDIP(HANDLE_SIZE)
+                center = (self.BoundingBox.x + self.BoundingBox.width // 2) * scalex - self.Parent.FromDIP(
+                    HANDLE_SIZE) // 2
                 right = (self.BoundingBox.x + self.BoundingBox.width + 2) * scalex
 
-                top = (self.BoundingBox.y - 2) * scaley - HANDLE_SIZE
-                middle = (self.BoundingBox.y + self.BoundingBox.height // 2) * scaley - HANDLE_SIZE // 2
+                top = (self.BoundingBox.y - 2) * scaley - self.Parent.FromDIP(HANDLE_SIZE)
+                middle = (self.BoundingBox.y + self.BoundingBox.height // 2) * scaley - self.Parent.FromDIP(
+                    HANDLE_SIZE) // 2
                 bottom = (self.BoundingBox.y + self.BoundingBox.height + 2) * scaley
 
                 for x, y in [(left, top), (center, top), (right, top),
                              (left, middle), (right, middle),
                              (left, bottom), (center, bottom), (right, bottom)]:
-                    dc.DrawRectangle(x, y, HANDLE_SIZE, HANDLE_SIZE)
+                    dc.DrawRectangle(x, y, self.Parent.FromDIP(HANDLE_SIZE), self.Parent.FromDIP(HANDLE_SIZE))
 
                 dc.SetUserScale(scalex, scaley)
 

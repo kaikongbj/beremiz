@@ -23,6 +23,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 import base64
+import ctypes
 import locale
 import logging
 import os
@@ -70,6 +71,10 @@ from .plcopen.types_enums import ITEM_CONFIGURATION, ITEM_RESOURCE, ITEM_POU, IT
 from .util.BitmapLibrary import GetBitmap
 from .util.ProcessLogger import ProcessLogger
 
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(True)
+except:
+    pass
 _ = wx.GetTranslation
 if sys.platform == 'win32':
     USETAB = None
@@ -557,7 +562,7 @@ class IDEFrame(wx.MDIParentFrame):
         self.AUIManager.AddPane(
             self.LeftNoteBook,
             wx.aui.AuiPaneInfo().Name("ProjectPane").Left().Layer(1).
-                BestSize(wx.Size(300, 500)).CloseButton(False))
+            BestSize(self.FromDIP(wx.Size(300, 500))).CloseButton(False))
 
         self.BottomNoteBook = wx.aui.AuiNotebook(
             self, ID_PLCOPENEDITORBOTTOMNOTEBOOK,
@@ -571,7 +576,7 @@ class IDEFrame(wx.MDIParentFrame):
         self.AUIManager.AddPane(
             self.BottomNoteBook,
             wx.aui.AuiPaneInfo().Name("ResultPane").Bottom().Layer(0).
-                BestSize(wx.Size(800, 300)).CloseButton(False))
+            BestSize(self.FromDIP(wx.Size(800, 300))).CloseButton(False))
 
         self.RightNoteBook = wx.aui.AuiNotebook(
             self, ID_PLCOPENEDITORRIGHTNOTEBOOK,
@@ -585,7 +590,7 @@ class IDEFrame(wx.MDIParentFrame):
         self.AUIManager.AddPane(
             self.RightNoteBook,
             wx.aui.AuiPaneInfo().Name("LibraryPane").Right().Layer(0).
-                BestSize(wx.Size(250, 400)).CloseButton(False))
+            BestSize(self.FromDIP(wx.Size(250, 400))).CloseButton(False))
 
         self.maxPaneOldDir = None
         self.Bind(wx.aui.EVT_AUI_PANE_MAXIMIZE, self.onMaximizeAuiPane)
@@ -616,12 +621,12 @@ class IDEFrame(wx.MDIParentFrame):
         self.ProjectPanel = wx.SplitterWindow(
             id=ID_PLCOPENEDITORPROJECTPANEL,
             name='ProjectPanel', parent=self.LeftNoteBook,
-            size=wx.Size(0, 0), style=wx.SP_3D)
+            size=self.FromDIP(wx.Size(0, 0)), style=wx.SP_3D)
 
         self.ProjectTree = CustomTree(id=ID_PLCOPENEDITORPROJECTTREE,
                                       name='ProjectTree',
                                       parent=self.ProjectPanel,
-                                      pos=wx.Point(0, 0), size=wx.Size(0, 0),
+                                      pos=wx.Point(0, 0), size=self.FromDIP(wx.Size(0, 0)),
                                       style=wx.SUNKEN_BORDER,
                                       agwStyle=(wx.TR_HAS_BUTTONS |
                                                 wx.TR_SINGLE |
@@ -665,7 +670,7 @@ class IDEFrame(wx.MDIParentFrame):
         MenuToolBar = wx.ToolBar(self, ID_PLCOPENEDITOREDITORMENUTOOLBAR,
                                  wx.DefaultPosition, wx.DefaultSize,
                                  wx.TB_FLAT | wx.TB_NODIVIDER | wx.NO_BORDER)
-        MenuToolBar.SetToolBitmapSize(wx.Size(25, 25))
+        MenuToolBar.SetToolBitmapSize(self.FromDIP(wx.Size(25, 25)))
         MenuToolBar.Realize()
         self.Panes["MenuToolBar"] = MenuToolBar
         self.AUIManager.AddPane(MenuToolBar, wx.aui.AuiPaneInfo().
@@ -676,7 +681,7 @@ class IDEFrame(wx.MDIParentFrame):
         EditorToolBar = wx.ToolBar(self, ID_PLCOPENEDITOREDITORTOOLBAR,
                                    wx.DefaultPosition, wx.DefaultSize,
                                    wx.TB_FLAT | wx.TB_NODIVIDER | wx.NO_BORDER)
-        EditorToolBar.SetToolBitmapSize(wx.Size(25, 25))
+        EditorToolBar.SetToolBitmapSize(self.FromDIP(wx.Size(25, 25)))
         EditorToolBar.AddRadioTool(ID_PLCOPENEDITOREDITORTOOLBARSELECTION, 'label',
                                    GetBitmap("select"),
                                    wx.NullBitmap,
@@ -733,7 +738,7 @@ class IDEFrame(wx.MDIParentFrame):
                                    parent=parent, pos=wx.DefaultPosition,
                                    size=wx.Size(1000, 600),
                                    style=wx.DEFAULT_FRAME_STYLE)
-
+        self.SetSize(self.FromDIP(wx.Size(1000, 600)))
         self.UNEDITABLE_NAMES_DICT = dict([(_(n), n) for n in UNEDITABLE_NAMES])
 
         self.Controler = None

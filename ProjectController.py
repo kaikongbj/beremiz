@@ -2186,8 +2186,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 p1 = await self._connector.ftp_upload(pbin, boardNode.board.dest_prog)
             elif boardNode.board.upload_protocol == 'xymodem':
                 p1 = await self._connector.xymodem(pbin, boardNode.board.dest_prog)
-            elif boardNode.board.upload_protocol == 'Firmata':
-                p1 = await  self._connector.send_file(pbin, boardNode.board.dest_prog, boardNode.board.app_place)
             else:
                 raise Exception(_("unknown method_download %s") % boardNode.board.upload_protocol)
             if p1:
