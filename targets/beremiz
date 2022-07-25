@@ -2,7 +2,7 @@
 #define _BEREMIZ_H_
 
 #include "iec_types_all.h"
-#include "POUS.h"
+#include "iec_std_lib.h"
 #include "accessor.h"
 #include "plc_rte_abi.h"
 #define LOG_LEVELS 4

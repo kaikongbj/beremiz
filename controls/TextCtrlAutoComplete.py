@@ -83,7 +83,7 @@ class PopupWithListbox(wx.PopupWindow):
         if wx.Platform == '__WXMSW__':
             size.width -= 2
         self.ListBox.SetSize(size)
-        self.SetClientSize(self.FromDIP(size))
+        self.SetClientSize(size)
 
     def MoveSelection(self, direction):
         """

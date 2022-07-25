@@ -113,7 +113,7 @@ HANDLE_CURSORS = {
 
 
 def round_scaling(x, n, constraint=0):
-    fraction = float(x) / float(n)
+    fraction = x / n
     if constraint == -1:
         xround = int(fraction)
     else:
@@ -190,8 +190,8 @@ def GetScaledEventPosition(event, dc, scaling):
     """
     pos = event.GetLogicalPosition(dc)
     if scaling:
-        pos.x = round(float(pos.x) / float(scaling[0])) * scaling[0]
-        pos.y = round(float(pos.y) / float(scaling[1])) * scaling[1]
+        pos.x = round(pos.x / scaling[0]) * scaling[0]
+        pos.y = round(pos.y / scaling[1]) * scaling[1]
     return pos
 
 
@@ -697,20 +697,18 @@ class Graphic_Element(ToolTipProducer):
                 dc.SetPen(MiterPen(wx.BLACK))
                 dc.SetBrush(wx.BLACK_BRUSH)
 
-                left = (self.BoundingBox.x - 2) * scalex - self.Parent.FromDIP(HANDLE_SIZE)
-                center = (self.BoundingBox.x + self.BoundingBox.width // 2) * scalex - self.Parent.FromDIP(
-                    HANDLE_SIZE) // 2
+                left = (self.BoundingBox.x - 2) * scalex - HANDLE_SIZE
+                center = (self.BoundingBox.x + self.BoundingBox.width // 2) * scalex - HANDLE_SIZE // 2
                 right = (self.BoundingBox.x + self.BoundingBox.width + 2) * scalex
 
-                top = (self.BoundingBox.y - 2) * scaley - self.Parent.FromDIP(HANDLE_SIZE)
-                middle = (self.BoundingBox.y + self.BoundingBox.height // 2) * scaley - self.Parent.FromDIP(
-                    HANDLE_SIZE) // 2
+                top = (self.BoundingBox.y - 2) * scaley - HANDLE_SIZE
+                middle = (self.BoundingBox.y + self.BoundingBox.height // 2) * scaley - HANDLE_SIZE // 2
                 bottom = (self.BoundingBox.y + self.BoundingBox.height + 2) * scaley
 
                 for x, y in [(left, top), (center, top), (right, top),
                              (left, middle), (right, middle),
                              (left, bottom), (center, bottom), (right, bottom)]:
-                    dc.DrawRectangle(x, y, self.Parent.FromDIP(HANDLE_SIZE), self.Parent.FromDIP(HANDLE_SIZE))
+                    dc.DrawRectangle(x, y, HANDLE_SIZE, HANDLE_SIZE)
 
                 dc.SetUserScale(scalex, scaley)
 

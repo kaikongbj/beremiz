@@ -52,6 +52,7 @@ from ..graphics.SFC_Objects import SFC_ActionBlock
 from ..plcopen.definitions import LOCATIONDATATYPES
 from ..plcopen.types_enums import ITEM_PROGRAM, ITEM_FUNCTIONBLOCK, ComputePouName, ITEM_VAR_LOCAL, ITEM_POU
 
+_ = wx.GetTranslation
 SCROLLBAR_UNIT = 10
 WINDOW_BORDER = 10
 SCROLL_ZONE = 10
@@ -684,7 +685,7 @@ class Viewer(EditorPanel, DebugViewer):
 
     def _init_Editor(self, prnt):
         self.Editor = wx.ScrolledWindow(prnt, name="Viewer",
-                                        pos=wx.Point(0, 0), size=self.FromDIP(wx.Size(0, 0)),
+                                        pos=wx.Point(0, 0), size=(wx.Size(0, 0)),
                                         style=wx.HSCROLL | wx.VSCROLL)
         self.Editor.ParentWindow = self
 
@@ -780,9 +781,6 @@ class Viewer(EditorPanel, DebugViewer):
         self.Editor.Bind(wx.EVT_MOUSEWHEEL, self.OnMouseWheelWindow)
         self.Editor.Bind(wx.EVT_SIZE, self.OnMoveWindow)
         self.Editor.Bind(wx.EVT_MOUSE_EVENTS, self.OnViewerMouseEvent)
-
-
-
 
     # Destructor
     def __del__(self):
@@ -1219,7 +1217,6 @@ class Viewer(EditorPanel, DebugViewer):
         self.RefreshView()
         DebugViewer.SubscribeAllDataConsumers(self)
 
-
     # Refresh Viewer elements
     def RefreshView(self, variablepanel=True, selection=None):
         EditorPanel.RefreshView(self, variablepanel)
@@ -1261,7 +1258,6 @@ class Viewer(EditorPanel, DebugViewer):
                 else:
                     wire.SetModifier(self.GetWireModifier(wire))
 
-
         if self.Debug:
             for block in list(self.Blocks.values()):
                 block.SpreadCurrent()
@@ -1275,8 +1271,6 @@ class Viewer(EditorPanel, DebugViewer):
                     iec_path = self.GetElementIECPath(block)
                     if iec_path is not None:
                         self.AddDataConsumer(iec_path.upper(), block)
-
-
 
         # Start by reseting Viewer
 

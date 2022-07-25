@@ -34,10 +34,6 @@ class EditorPanel(wx.SplitterWindow):
     VARIABLE_PANEL_TYPE = None
 
     def _init_Editor(self, prnt):
-        """
-        Args:
-            prnt:
-        """
         self.Editor = None
 
     def _init_MenuItems(self):
@@ -64,14 +60,6 @@ class EditorPanel(wx.SplitterWindow):
             self.Initialize(self.Editor)
 
     def __init__(self, parent, tagname, window, controler, debug=False):
-        """
-        Args:
-            parent:
-            tagname:
-            window:
-            controler:
-            debug:
-        """
         wx.SplitterWindow.__init__(self, parent,
                                    style=wx.SUNKEN_BORDER | wx.SP_3D)
 
@@ -85,10 +73,6 @@ class EditorPanel(wx.SplitterWindow):
         self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
 
     def onEVT_MOUSE_CAPTURE_LOST(self, event):
-        """
-        Args:
-            event:
-        """
         if self.Editor.HasCapture():
             self.Editor.ReleaseMouse()
         # event.Skip()

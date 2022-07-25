@@ -127,22 +127,22 @@ class PouInstanceVariablesPanel(wx.Panel):
     def __init__(self, parent, window, controller, debug):
         wx.Panel.__init__(self, name='PouInstanceTreePanel',
                           parent=parent, pos=wx.Point(0, 0),
-                          size=parent.FromDIP(wx.Size(0, 0)), style=wx.TAB_TRAVERSAL)
+                          size=wx.Size(0, 0), style=wx.TAB_TRAVERSAL)
 
         self.ParentButton = wx.lib.buttons.GenBitmapButton(
-            self, bitmap=GetBitmap("top"), size=self.FromDIP(wx.Size(28, 28)), style=wx.NO_BORDER)
+            self, bitmap=GetBitmap("top"), size=wx.Size(28, 28), style=wx.NO_BORDER)
         self.ParentButton.SetToolTip(_("Parent instance"))
         self.Bind(wx.EVT_BUTTON, self.OnParentButtonClick,
                   self.ParentButton)
 
-        self.InstanceChoice = wx.ComboBox(self, size=self.FromDIP(wx.Size(0, 0)), style=wx.CB_READONLY)
+        self.InstanceChoice = wx.ComboBox(self, size=wx.Size(0, 0), style=wx.CB_READONLY)
         self.Bind(wx.EVT_COMBOBOX, self.OnInstanceChoiceChanged,
                   self.InstanceChoice)
         self.search_label = wx.StaticText(self, label=_('Search:'))
-        self.search_ctrl = wx.TextCtrl(self, size=self.FromDIP(wx.Size(100, -1)), style=wx.TE_PROCESS_ENTER)
+        self.search_ctrl = wx.TextCtrl(self, size=wx.Size(100, -1), style=wx.TE_PROCESS_ENTER)
         self.search_ctrl.Bind(wx.EVT_TEXT, self.search)
         self.DebugButton = wx.lib.buttons.GenBitmapButton(
-            self, bitmap=GetBitmap("debug_instance"), size=self.FromDIP(wx.Size(28, 28)), style=wx.NO_BORDER)
+            self, bitmap=GetBitmap("debug_instance"), size=wx.Size(28, 28), style=wx.NO_BORDER)
         self.DebugButton.SetToolTip(_("Debug instance"))
         self.Bind(wx.EVT_BUTTON, self.OnDebugButtonClick, self.DebugButton)
 

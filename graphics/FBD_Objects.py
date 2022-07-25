@@ -34,32 +34,17 @@ from .GraphicCommons import *
 
 
 def TestConnectorName(name, block_type):
-    """
-    Args:
-        name:
-        block_type:
-    """
     return name in ["OUT", "MN", "MX"] or name.startswith("IN") and (block_type, name) != ("EXPT", "IN2")
 
 
 class FBD_Block(Graphic_Element):
-    """Class that implements the graphic representation of a function block"""
+    """
+    Class that implements the graphic representation of a function block
+    """
 
     # Create a new block
     def __init__(self, parent, type, name, id=None, extension=0, inputs=None, connectors=None, executionControl=False,
                  executionOrder=0):
-        """
-        Args:
-            parent:
-            type:
-            name:
-            id:
-            extension:
-            inputs:
-            connectors:
-            executionControl:
-            executionOrder:
-        """
         Graphic_Element.__init__(self, parent)
         self.Type = None
         self.Description = None
@@ -82,13 +67,6 @@ class FBD_Block(Graphic_Element):
 
     # Make a clone of this FBD_Block
     def Clone(self, parent, id=None, name="", pos=None):
-        """
-        Args:
-            parent:
-            id:
-            name:
-            pos:
-        """
         if self.Name != "" and name == "":
             name = self.Name
         block = FBD_Block(parent, self.Type, name, id, self.Extension)
@@ -102,10 +80,6 @@ class FBD_Block(Graphic_Element):
         return block
 
     def GetConnectorTranslation(self, element):
-        """
-        Args:
-            element:
-        """
         return dict(list(zip(self.Inputs + self.Outputs, element.Inputs + element.Outputs)))
 
     def Flush(self):
@@ -118,11 +92,6 @@ class FBD_Block(Graphic_Element):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
-        """
-        Args:
-            movex:
-            movey:
-        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if movex != 0 or movey != 0:
             for input in self.Inputs:
@@ -154,11 +123,6 @@ class FBD_Block(Graphic_Element):
 
     # Returns if the point given is in the bounding box
     def HitTest(self, pt, connectors=True):
-        """
-        Args:
-            pt:
-            connectors:
-        """
         if self.Name != "":
             test_text = self.GetTextBoundingBox().Contains(pt.x, pt.y)
         else:
@@ -177,10 +141,6 @@ class FBD_Block(Graphic_Element):
 
     # Returns the bounding box of function block without name outside
     def GetBlockBoundingBox(self, connectors=True):
-        """
-        Args:
-            connectors:
-        """
         bbx_x, bbx_y = self.Pos.x, self.Pos.y
         bbx_width, bbx_height = self.Size
         if connectors:
@@ -221,10 +181,6 @@ class FBD_Block(Graphic_Element):
 
     # Refresh the positions of wires connected to inputs and outputs
     def RefreshConnected(self, exclude=None):
-        """
-        Args:
-            exclude:
-        """
         for input in self.Inputs:
             input.MoveConnected(exclude)
         for output in self.Outputs:
@@ -232,12 +188,6 @@ class FBD_Block(Graphic_Element):
 
     # Returns the block connector that starts with the point given if it exists
     def GetConnector(self, position, output_name=None, input_name=None):
-        """
-        Args:
-            position:
-            output_name:
-            input_name:
-        """
         if input_name is not None:
             # Test each input connector
             for input in self.Inputs:
@@ -256,19 +206,10 @@ class FBD_Block(Graphic_Element):
         return tuple([input.GetType(True) for input in self.Inputs if input.GetName() != "EN"])
 
     def SetOutputValues(self, values):
-        """
-        Args:
-            values:
-        """
         for output in self.Outputs:
             output.SetValue(values.get(output.getName(), None))
 
     def GetConnectionResultType(self, connector, connectortype):
-        """
-        Args:
-            connector:
-            connectortype:
-        """
         if not TestConnectorName(connector.GetName(), self.Type):
             return connectortype
         resulttype = connectortype
@@ -291,12 +232,6 @@ class FBD_Block(Graphic_Element):
     # Test if point given is on one of the block connectors
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test each input connector
-        """
-        Args:
-            pt:
-            direction:
-            exclude:
-        """
         for input in self.Inputs:
             if input.TestPoint(pt, direction, exclude):
                 return input
@@ -308,14 +243,6 @@ class FBD_Block(Graphic_Element):
 
     # Changes the block type
     def SetType(self, type, extension, inputs=None, connectors=None, executionControl=False):
-        """
-        Args:
-            type:
-            extension:
-            inputs:
-            connectors:
-            executionControl:
-        """
         if type != self.Type or self.Extension != extension or executionControl != self.ExecutionControl:
             if type != self.Type:
                 self.Type = type
@@ -399,10 +326,6 @@ class FBD_Block(Graphic_Element):
 
     # Changes the block name
     def SetName(self, name):
-        """
-        Args:
-            name:
-        """
         self.Name = name
         self.RefreshNameSize()
 
@@ -412,10 +335,6 @@ class FBD_Block(Graphic_Element):
 
     # Changes the extension name
     def SetExtension(self, extension):
-        """
-        Args:
-            extension:
-        """
         self.Extension = extension
 
     # Returs the extension name
@@ -424,10 +343,6 @@ class FBD_Block(Graphic_Element):
 
     # Changes the execution order
     def SetExecutionOrder(self, executionOrder):
-        """
-        Args:
-            executionOrder:
-        """
         self.ExecutionOrder = executionOrder
         self.RefreshExecutionOrderSize()
 
@@ -461,10 +376,6 @@ class FBD_Block(Graphic_Element):
 
     # Changes the negated property of the connector handled
     def SetConnectorNegated(self, negated):
-        """
-        Args:
-            negated:
-        """
         handle_type, handle = self.Handle
         if handle_type == HANDLE_CONNECTOR:
             handle.SetNegated(negated)
@@ -472,46 +383,30 @@ class FBD_Block(Graphic_Element):
 
     # Changes the edge property of the connector handled
     def SetConnectorEdge(self, edge):
-        """
-        Args:
-            edge:
-        """
         handle_type, handle = self.Handle
         if handle_type == HANDLE_CONNECTOR:
             handle.SetEdge(edge)
             self.RefreshModel(False)
 
-#    # Method called when a Motion event have been generated
-#    def OnMotion(self, event, dc, scaling):
-#        if not event.Dragging():
-#            pos = event.GetLogicalPosition(dc)
-#            for input in self.Inputs:
-#                rect = input.GetRedrawRect()
+    #    # Method called when a Motion event have been generated
+    #    def OnMotion(self, event, dc, scaling):
+    #        if not event.Dragging():
+    #            pos = event.GetLogicalPosition(dc)
+    #            for input in self.Inputs:
+    #                rect = input.GetRedrawRect()
     #                if rect.Contains(pos.x, pos.y):
-#                    print "Find input"
-#                    tip = wx.TipWindow(self.Parent, "Test")
-#                    tip.SetBoundingRect(rect)
-#        return Graphic_Element.OnMotion(self, event, dc, scaling)
+    #                    print "Find input"
+    #                    tip = wx.TipWindow(self.Parent, "Test")
+    #                    tip.SetBoundingRect(rect)
+    #        return Graphic_Element.OnMotion(self, event, dc, scaling)
 
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
         # Edit the block properties
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         self.Parent.EditBlockContent(self)
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         pos = GetScaledEventPosition(event, dc, scaling)
         # Popup the menu with special items for a block and a connector if one is handled
         connector = self.TestConnector(pos, exclude=False)
@@ -523,10 +418,6 @@ class FBD_Block(Graphic_Element):
 
     # Refreshes the block model
     def RefreshModel(self, move=True):
-        """
-        Args:
-            move:
-        """
         self.Parent.RefreshBlockModel(self)
         # If block has moved, refresh the model of wires connected to outputs
         if move:
@@ -538,13 +429,6 @@ class FBD_Block(Graphic_Element):
 
     # Adds an highlight to the block
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if infos[0] in ["type", "name"] and start[0] == 0 and end[0] == 0:
             highlights = self.Highlights.setdefault(infos[0], [])
             AddHighlight(highlights, (start, end, highlight_type))
@@ -555,13 +439,6 @@ class FBD_Block(Graphic_Element):
 
     # Removes an highlight from the block
     def RemoveHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if infos[0] in ["type", "name"]:
             highlights = self.Highlights.get(infos[0], [])
             if RemoveHighlight(highlights, (start, end, highlight_type)) and len(highlights) == 0:
@@ -573,10 +450,6 @@ class FBD_Block(Graphic_Element):
 
     # Removes all the highlights of one particular type from the block
     def ClearHighlight(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -592,32 +465,27 @@ class FBD_Block(Graphic_Element):
 
     # Draws block
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         Graphic_Element.Draw(self, dc)
         dc.SetPen(self.Pen)
         dc.SetBrush(wx.WHITE_BRUSH)
         dc.SetTextForeground(self.Colour)
 
         if getattr(dc, "printing", False):
-            name_size = self.Parent.FromDIP(dc.GetTextExtent(self.Name))
-            type_size = self.Parent.FromDIP(dc.GetTextExtent(self.Type))
-            executionorder_size = self.Parent.FromDIP(dc.GetTextExtent(str(self.ExecutionOrder)))
+            name_size = dc.GetTextExtent(self.Name)
+            type_size = dc.GetTextExtent(self.Type)
+            executionorder_size = dc.GetTextExtent(str(self.ExecutionOrder))
         else:
-            name_size = self.Parent.FromDIP(self.NameSize)
-            type_size = self.Parent.FromDIP(self.TypeSize)
-            executionorder_size = self.Parent.FromDIP(self.ExecutionOrderSize)
+            name_size = self.NameSize
+            type_size = self.TypeSize
+            executionorder_size = self.ExecutionOrderSize
 
         # Draw a rectangle with the block size
-        dc.DrawRectangle(self.Pos.x, self.Pos.y, self.Parent.FromDIP(self.Size[0] + 1),
-                         self.Parent.FromDIP(self.Size[1] + 1))
+        dc.DrawRectangle(self.Pos.x, self.Pos.y, self.Size[0] + 1, self.Size[1] + 1)
         # Draw block name and block type
-        name_pos = (self.Pos.x + self.Parent.FromDIP((self.Size[0] - name_size[0]) // 2),
-                    self.Pos.y - (self.Parent.FromDIP(name_size[1] + 2)))
-        type_pos = (self.Pos.x + (self.Parent.FromDIP(self.Size[0] - type_size[0]) // 2),
-                    self.Pos.y + self.Parent.FromDIP(5))
+        name_pos = (self.Pos.x + (self.Size[0] - name_size[0]) // 2,
+                    self.Pos.y - (name_size[1] + 2))
+        type_pos = (self.Pos.x + (self.Size[0] - type_size[0]) // 2,
+                    self.Pos.y + 5)
         dc.DrawText(self.Name, name_pos[0], name_pos[1])
         dc.DrawText(self.Type, type_pos[0], type_pos[1])
         # Draw inputs and outputs connectors
@@ -628,13 +496,13 @@ class FBD_Block(Graphic_Element):
         if self.ExecutionOrder != 0:
             # Draw block execution order
             dc.DrawText(str(self.ExecutionOrder),
-                        self.Pos.x + self.Parent.FromDIP(self.Size[0] - executionorder_size[0]),
-                        self.Pos.y + self.Parent.FromDIP(self.Size[1] + 2))
+                        self.Pos.x + (self.Size[0] - executionorder_size[0]),
+                        self.Pos.y + (self.Size[1] + 2))
         if self.var and self.var.Documentation and self.Parent.showComment:
             name_pos = (
-                self.Pos.x + (self.Parent.FromDIP(self.Size[0]) - self.Parent.FromDIP(
-                    name_size[0])) // 2 + self.Parent.FromDIP(name_size[0] + 10),
-                self.Pos.y - self.Parent.FromDIP((name_size[1] + 2)))
+                self.Pos.x + ((self.Size[0]) - (
+                    name_size[0])) // 2 + (name_size[0] + 10),
+                self.Pos.y - ((name_size[1] + 2)))
             dc.SetTextForeground(wx.Colour(0, 0, 255))
             dc.DrawText(self.var.Documentation, name_pos[0], name_pos[1])
 
@@ -649,19 +517,12 @@ class FBD_Block(Graphic_Element):
 
 
 class FBD_Variable(Graphic_Element):
-    """Class that implements the graphic representation of a variable"""
+    """
+    Class that implements the graphic representation of a variable
+    """
 
     # Create a new variable
     def __init__(self, parent, type, name, value_type, id=None, executionOrder=0):
-        """
-        Args:
-            parent:
-            type:
-            name:
-            value_type:
-            id:
-            executionOrder:
-        """
         Graphic_Element.__init__(self, parent)
         self.Type = None
         self.ValueType = None
@@ -685,12 +546,6 @@ class FBD_Variable(Graphic_Element):
 
     # Make a clone of this FBD_Variable
     def Clone(self, parent, id=None, pos=None):
-        """
-        Args:
-            parent:
-            id:
-            pos:
-        """
         variable = FBD_Variable(parent, self.Type, self.Name, self.ValueType, id)
         variable.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -704,10 +559,6 @@ class FBD_Variable(Graphic_Element):
         return variable
 
     def GetConnectorTranslation(self, element):
-        """
-        Args:
-            element:
-        """
         connectors = {}
         if self.Input is not None:
             connectors[self.Input] = element.Input
@@ -725,11 +576,6 @@ class FBD_Variable(Graphic_Element):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
-        """
-        Args:
-            movex:
-            movey:
-        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if movex != 0 or movey != 0:
             if self.Input and self.Input.IsConnected():
@@ -792,10 +638,6 @@ class FBD_Variable(Graphic_Element):
 
     # Refresh the position of wires connected to connector
     def RefreshConnected(self, exclude=None):
-        """
-        Args:
-            exclude:
-        """
         if self.Input:
             self.Input.MoveConnected(exclude)
         if self.Output:
@@ -803,12 +645,6 @@ class FBD_Variable(Graphic_Element):
 
     # Test if point given is on the variable connector
     def TestConnector(self, pt, direction=None, exclude=True):
-        """
-        Args:
-            pt:
-            direction:
-            exclude:
-        """
         if self.Input and self.Input.TestPoint(pt, direction, exclude):
             return self.Input
         if self.Output and self.Output.TestPoint(pt, direction, exclude):
@@ -818,11 +654,6 @@ class FBD_Variable(Graphic_Element):
     # Returns the block connector that starts with the point given if it exists
     def GetConnector(self, position, name=None):
         # if a name is given
-        """
-        Args:
-            position:
-            name:
-        """
         if name is not None:
             # Test input and output connector if they exists
             # if self.Input and name == self.Input.GetName():
@@ -849,10 +680,6 @@ class FBD_Variable(Graphic_Element):
 
     # Changes the negated property of the variable connector if handled
     def SetConnectorNegated(self, negated):
-        """
-        Args:
-            negated:
-        """
         handle_type, handle = self.Handle
         if handle_type == HANDLE_CONNECTOR:
             handle.SetNegated(negated)
@@ -860,11 +687,6 @@ class FBD_Variable(Graphic_Element):
 
     # Changes the variable type
     def SetType(self, type, value_type):
-        """
-        Args:
-            type:
-            value_type:
-        """
         if type != self.Type:
             self.Type = type
             # Create an input or output connector according to variable type
@@ -899,10 +721,6 @@ class FBD_Variable(Graphic_Element):
 
     # Changes the variable name
     def SetName(self, name):
-        """
-        Args:
-            name:
-        """
         self.Name = name
         self.RefreshNameSize()
 
@@ -912,10 +730,6 @@ class FBD_Variable(Graphic_Element):
 
     # Changes the execution order
     def SetExecutionOrder(self, executionOrder):
-        """
-        Args:
-            executionOrder:
-        """
         self.ExecutionOrder = executionOrder
         self.RefreshExecutionOrderSize()
 
@@ -929,10 +743,6 @@ class FBD_Variable(Graphic_Element):
 
     # Set size of the variable to the minimum size
     def SetBestSize(self, scaling):
-        """
-        Args:
-            scaling:
-        """
         if self.Type == INPUT:
             return Graphic_Element.SetBestSize(self, scaling, x_factor=1.)
         elif self.Type == OUTPUT:
@@ -942,12 +752,6 @@ class FBD_Variable(Graphic_Element):
 
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         if event.ControlDown():
             # Change variable type
             types = [INPUT, OUTPUT, INOUT]
@@ -959,20 +763,10 @@ class FBD_Variable(Graphic_Element):
 
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         self.Parent.PopupVariableMenu()
 
     # Refreshes the variable model
     def RefreshModel(self, move=True):
-        """
-        Args:
-            move:
-        """
         self.Parent.RefreshVariableModel(self)
         # If variable has moved and variable is not of type OUTPUT, refresh the model
         # of wires connected to output connector
@@ -982,42 +776,20 @@ class FBD_Variable(Graphic_Element):
 
     # Adds an highlight to the variable
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if infos[0] == "expression" and start[0] == 0 and end[0] == 0:
             AddHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes an highlight from the variable
     def RemoveHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if infos[0] == "expression":
             RemoveHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes all the highlights of one particular type from the variable
     def ClearHighlight(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         ClearHighlights(self.Highlights, highlight_type)
 
     # Draws variable
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         Graphic_Element.Draw(self, dc)
         dc.SetPen(MiterPen(wx.BLACK))
         dc.SetBrush(wx.WHITE_BRUSH)
@@ -1032,7 +804,7 @@ class FBD_Variable(Graphic_Element):
         text_pos = (self.Pos.x + (self.Size[0] - name_size[0]) // 2,
                     self.Pos.y + (self.Size[1] - name_size[1]) // 2)
         # Draw a rectangle with the variable size
-        dc.DrawRectangle(self.Pos.x, self.Pos.y, self.Size[0], self.Size[1])
+        dc.DrawRectangle(self.Pos.x, self.Pos.y, self.Size[0] + 1, self.Size[1] + 1)
         # Draw variable name
         dc.DrawText(self.Name, text_pos[0], text_pos[1])
         if self.var and self.var.Documentation and self.Parent.showComment:
@@ -1059,17 +831,12 @@ class FBD_Variable(Graphic_Element):
 
 
 class FBD_Connector(Graphic_Element):
-    """Class that implements the graphic representation of a connection"""
+    """
+    Class that implements the graphic representation of a connection
+    """
 
     # Create a new connection
     def __init__(self, parent, type, name, id=None):
-        """
-        Args:
-            parent:
-            type:
-            name:
-            id:
-        """
         Graphic_Element.__init__(self, parent)
         self.Type = type
         self.Id = id
@@ -1092,11 +859,6 @@ class FBD_Connector(Graphic_Element):
 
     # Returns the RedrawRect
     def GetRedrawRect(self, movex=0, movey=0):
-        """
-        Args:
-            movex:
-            movey:
-        """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
         if movex != 0 or movey != 0:
             if self.Connector and self.Connector.IsConnected():
@@ -1105,12 +867,6 @@ class FBD_Connector(Graphic_Element):
 
     # Make a clone of this FBD_Connector
     def Clone(self, parent, id=None, pos=None):
-        """
-        Args:
-            parent:
-            id:
-            pos:
-        """
         connection = FBD_Connector(parent, self.Type, self.Name, id)
         connection.SetSize(self.Size[0], self.Size[1])
         if pos is not None:
@@ -1121,10 +877,6 @@ class FBD_Connector(Graphic_Element):
         return connection
 
     def GetConnectorTranslation(self, element):
-        """
-        Args:
-            element:
-        """
         return {self.Connector: element.Connector}
 
     # Unconnect connector
@@ -1164,32 +916,17 @@ class FBD_Connector(Graphic_Element):
 
     # Refresh the position of wires connected to connector
     def RefreshConnected(self, exclude=None):
-        """
-        Args:
-            exclude:
-        """
         if self.Connector:
             self.Connector.MoveConnected(exclude)
 
     # Test if point given is on the connection connector
     def TestConnector(self, pt, direction=None, exclude=True):
-        """
-        Args:
-            pt:
-            direction:
-            exclude:
-        """
         if self.Connector and self.Connector.TestPoint(pt, direction, exclude):
             return self.Connector
         return None
 
     # Returns the connection connector
     def GetConnector(self, position=None, name=None):
-        """
-        Args:
-            position:
-            name:
-        """
         return self.Connector
 
         # Returns all the block connectors
@@ -1212,10 +949,6 @@ class FBD_Connector(Graphic_Element):
 
     # Changes the variable type
     def SetType(self, type):
-        """
-        Args:
-            type:
-        """
         if type != self.Type:
             self.Type = type
             self.Clean()
@@ -1232,11 +965,6 @@ class FBD_Connector(Graphic_Element):
         return self.Type
 
     def GetConnectionResultType(self, connector, connectortype):
-        """
-        Args:
-            connector:
-            connectortype:
-        """
         if self.Type == CONTINUATION:
             connector = self.Parent.GetConnectorByName(self.Name)
             if connector is not None:
@@ -1245,10 +973,6 @@ class FBD_Connector(Graphic_Element):
 
     # Changes the connection name
     def SetName(self, name):
-        """
-        Args:
-            name:
-        """
         self.Name = name
         self.RefreshNameSize()
 
@@ -1258,10 +982,6 @@ class FBD_Connector(Graphic_Element):
 
     # Set size of the variable to the minimum size
     def SetBestSize(self, scaling):
-        """
-        Args:
-            scaling:
-        """
         if self.Type == CONTINUATION:
             return Graphic_Element.SetBestSize(self, scaling, x_factor=1.)
         else:
@@ -1276,12 +996,6 @@ class FBD_Connector(Graphic_Element):
 
     # Method called when a LeftDClick event have been generated
     def OnLeftDClick(self, event, dc, scaling):
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         if event.ControlDown():
             # Change connection type
             if self.Type == CONNECTOR:
@@ -1295,20 +1009,10 @@ class FBD_Connector(Graphic_Element):
     # Method called when a RightUp event have been generated
     def OnRightUp(self, event, dc, scaling):
         # Popup the default menu
-        """
-        Args:
-            event:
-            dc:
-            scaling:
-        """
         self.Parent.PopupConnectionMenu()
 
     # Refreshes the connection model
     def RefreshModel(self, move=True):
-        """
-        Args:
-            move:
-        """
         self.Parent.RefreshConnectionModel(self)
         # If connection has moved and connection is of type CONTINUATION, refresh
         # the model of wires connected to connector
@@ -1318,42 +1022,20 @@ class FBD_Connector(Graphic_Element):
 
     # Adds an highlight to the connection
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if infos[0] == "name" and start[0] == 0 and end[0] == 0:
             AddHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes an highlight from the connection
     def RemoveHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if infos[0] == "name":
             RemoveHighlight(self.Highlights, (start, end, highlight_type))
 
     # Removes all the highlights of one particular type from the connection
     def ClearHighlight(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         ClearHighlights(self.Highlights, highlight_type)
 
     # Draws connection
     def Draw(self, dc):
-        """
-        Args:
-            dc:
-        """
         Graphic_Element.Draw(self, dc)
         dc.SetPen(MiterPen(wx.BLACK))
         dc.SetBrush(wx.WHITE_BRUSH)

@@ -255,7 +255,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         if wx.Platform == '__WXMSW__':
             self.faces = {
                 'mono': 'Courier New',
-                'size': self.FromDIP(8),
+                'size': 8,
             }
         else:
             self.faces = {
