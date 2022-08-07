@@ -2,7 +2,7 @@
 
 import wx
 
-from kVPAC.controls.DiscoveryPanel import nDiscoveryPanel
+from bvpac.controls.DiscoveryPanel import nDiscoveryPanel
 from ..connectors import ConnectorSchemes, EditorClassFromScheme
 
 _ = wx.GetTranslation
