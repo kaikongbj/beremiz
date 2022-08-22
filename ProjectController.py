@@ -1905,6 +1905,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def KillDebugThread(self):
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Stop()
+        self.IECdebug_force = {}
 
     async def _connect_debug(self):
         self.previous_plcstate = None
@@ -2117,6 +2118,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         await self.CloseConnector()
         if self._connector:
             await self._connector.close_async()
+        self.IECdebug_force = {}
 
     def _Transfer(self):
         self.logger.info("Transfer PLC...\n")
