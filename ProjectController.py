@@ -2186,7 +2186,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 p1 = await self._connector.PostFile(pbin, boardNode.board.dest_prog)
             elif boardNode.board.upload_protocol == 'ftp':
                 p1 = await self._connector.ftp_upload(pbin, boardNode.board.dest_prog)
-            elif boardNode.board.upload_protocol == 'xymodem':
+            elif boardNode.board.upload_protocol == 'XYmodem':
                 p1 = await self._connector.xymodem(pbin, boardNode.board.dest_prog)
             else:
                 raise Exception(_("unknown method_download %s") % boardNode.board.upload_protocol)
