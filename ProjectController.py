@@ -45,7 +45,6 @@ import wx
 from loguru import logger
 from wxasync import StartCoroutine
 
-from mywork.firmware.Firmata import CB_PLC_LOAD, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_START
 from . import connectors
 from . import features
 from . import targets
