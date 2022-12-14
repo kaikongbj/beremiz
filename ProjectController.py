@@ -45,6 +45,7 @@ import wx
 from loguru import logger
 from wxasync import StartCoroutine
 
+from firmata_python.Firmata import CB_PLC_STOP, CB_PLC_START, CB_PLC_LOAD, CB_PLC_REPAIR
 from . import connectors
 from . import features
 from . import targets

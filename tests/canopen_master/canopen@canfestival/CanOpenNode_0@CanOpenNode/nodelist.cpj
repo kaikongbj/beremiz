@@ -1,0 +1,4 @@
+[TOPOLOGY]
+NetName=CanOpenNode_0
+Nodes=0x00
+EDSBaseName=eds
