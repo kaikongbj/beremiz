@@ -36,12 +36,11 @@ import shutil
 import sys
 import traceback
 import types
-from functools import reduce
-from operator import add
-
 import wx
+from functools import reduce
 from loguru import logger
 from lxml import etree
+from operator import add
 
 from .editors.ConfTreeNodeEditor import ConfTreeNodeEditor
 from .plcopen.types_enums import LOCATION_CONFNODE
@@ -698,7 +697,7 @@ class ConfigTreeNode(object):
                     CTNDir.count(NameTypeSeparator) == 1:
                 pname, ptype = CTNDir.split(NameTypeSeparator)
                 try:
-                    logger.debug("add child \"{a1}\", type {a2}".format(a1=pname, a2=ptype))
+                    # logger.debug("add child \"{a1}\", type {a2}".format(a1=pname, a2=ptype))
                     self.CTNAddChild(pname, ptype)
                 except Exception as exc:
                     msg = _("Could not add child \"{a1}\", type {a2} :\n{a3}\n").format(a1=pname, a2=ptype,
@@ -707,6 +706,6 @@ class ConfigTreeNode(object):
                     logger.debug(traceback.format_exc())
 
     def FatalError(self, message):
-        """ Raise an exception that will trigger error message intended to 
+        """ Raise an exception that will trigger error message intended to
             the user, but without backtrace since it is not a software error """
         raise UserAddressedException(message)

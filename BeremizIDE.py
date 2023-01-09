@@ -23,7 +23,6 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import asyncio
-import locale
 import os
 import pickle
 import random
@@ -31,12 +30,13 @@ import shutil
 import sys
 import tempfile
 import traceback
-
 import wx.lib.buttons
 import wx.lib.statbmp
 import wx.stc
 from loguru import logger
 
+import locale
+from bvpac.IDEFrame import USETAB
 from . import Beremiz_version
 from .IDEFrame import \
     TITLE, \
@@ -49,9 +49,8 @@ from .IDEFrame import \
     LIBRARYTREE, \
     PAGETITLES, \
     IDEFrame, \
-    AppendMenu, \
     EncodeFileSystemPath, \
-    DecodeFileSystemPath, USETAB
+    DecodeFileSystemPath
 from .LocalRuntimeMixin import LocalRuntimeMixin
 from .LogPseudoFile import LogPseudoFile
 from .ProjectController import GetAddMenuItems, MATIEC_ERROR_MODEL, ProjectController, ITEM_CONFNODE
@@ -71,6 +70,12 @@ from .util.MiniTextControler import MiniTextControler
 from .util.ProcessLogger import ProcessLogger
 
 _ = wx.GetTranslation
+
+
+def AppendMenu(parent, help, id, kind, text):
+    return parent.Append(wx.MenuItem(helpString=help, id=id, kind=kind, text=text))
+
+
 beremiz_dir = os.path.dirname(__file__)
 '''
 @todo:工程打包

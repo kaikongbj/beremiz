@@ -1,6 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+import wx
+# FBD and SFC constants
+from loguru import logger
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -22,10 +25,6 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 from math import sqrt
-
-import wx
-# FBD and SFC constants
-from loguru import logger
 
 from .DebugDataConsumer import DebugDataConsumer
 from .ToolTipProducer import ToolTipProducer
@@ -437,7 +436,11 @@ class Graphic_Element(ToolTipProducer):
         self.Refresh()
 
     # Test if the point is on a handle of this element
-    def TestHandle(self, event, scalex=1, scaley=1, pt=wx.Point()):
+    def TestHandle(self, event):
+        dc = self.Parent.GetLogicalDC()
+        scalex, scaley = dc.GetUserScale()
+        pos = event.GetPosition()
+        pt = wx.Point(*self.Parent.CalcUnscrolledPosition(pos.x, pos.y))
 
         left = (self.BoundingBox.x - 2) * scalex - HANDLE_SIZE
         center = (self.BoundingBox.x + self.BoundingBox.width // 2) * scalex - HANDLE_SIZE // 2
@@ -479,12 +482,7 @@ class Graphic_Element(ToolTipProducer):
     # Method called when a LeftDown event have been generated
     def OnLeftDown(self, event, dc, scaling):
         # Test if an handle have been clicked
-        dc = self.Parent.GetLogicalDC()
-        scalex, scaley = dc.GetUserScale()
-        pos = event.GetPosition()
-        pt = wx.Point(*self.Parent.CalcUnscrolledPosition(pos.x, pos.y))
-
-        handle = self.TestHandle(event, scalex, scaley, pt)
+        handle = self.TestHandle(event)
         # Find which type of handle have been clicked,
         # Save a resize event and change the cursor
         cursor = HANDLE_CURSORS.get(handle, 1)
@@ -552,12 +550,8 @@ class Graphic_Element(ToolTipProducer):
             return movex, movey
         # If cursor just pass over the element, changes the cursor if it is on a handle
         else:
-            dc = self.Parent.GetLogicalDC()
-            scalex, scaley = dc.GetUserScale()
-            pos = event.GetPosition()
-            pt = wx.Point(*self.Parent.CalcUnscrolledPosition(pos.x, pos.y))
-
-            handle = self.TestHandle(event, scalex, scaley, pt)
+            pos = event.GetLogicalPosition(dc)
+            handle = self.TestHandle(event)
             # Find which type of handle have been clicked,
             # Save a resize event and change the cursor
             cursor = HANDLE_CURSORS.get(handle, 0)
@@ -1179,8 +1173,8 @@ class Connector(DebugDataConsumer, ToolTipProducer):
                 self.Parent.ElementNeedRefresh(self)
 
     def GetComputedValue(self):
-        if self.Value is not None and self.Value != "undefined":
-            return str(self.Value)
+        if self.Value is not None and self.Value != "undefined" and not isinstance(self.Value, bool):
+            return self.Value
         return None
 
     def GetToolTipValue(self):
@@ -1552,7 +1546,7 @@ class Connector(DebugDataConsumer, ToolTipProducer):
         if not getattr(dc, "printing", False):
             DrawHighlightedText(dc, self.Name, self.Highlights, xtext, ytext)
 
-        if self.Value is not None and self.Value != "undefined":
+        if self.Value is not None and not isinstance(self.Value, bool) and self.Value != "undefined":
             dc.SetFont(self.ParentBlock.Parent.GetMiniFont())
             dc.SetTextForeground(wx.Colour("purple"))
             if self.ValueSize is None and isinstance(self.ComputedValue, str):
@@ -1776,7 +1770,7 @@ class Wire(Graphic_Element, DebugDataConsumer):
                 self.Parent.ElementNeedRefresh(self)
 
     def GetComputedValue(self):
-        if self.Value is not None and self.Value != "undefined":
+        if self.Value is not None and self.Value != "undefined" and not isinstance(self.Value, bool):
             return str(self.Value)
         return None
 
@@ -2308,8 +2302,8 @@ class Wire(Graphic_Element, DebugDataConsumer):
             # during a resize dragging
             for i, point in enumerate(self.RealPoints):
                 if not (i == 0 and self.StartConnected) and not (i == len(self.Points) - 1 and self.EndConnected):
-                    point[0] = point[0] * width / float(max(lastwidth, 1))
-                    point[1] = point[1] * height / float(max(lastheight, 1))
+                    point[0] = point[0] * width / max(lastwidth, 1)
+                    point[1] = point[1] * height / max(lastheight, 1)
             # Calculate the correct position of the points from real points
             for i, point in enumerate(self.RealPoints):
                 if not (i == 0 and self.StartConnected) and not (i == len(self.Points) - 1 and self.EndConnected):
@@ -2529,7 +2523,7 @@ class Wire(Graphic_Element, DebugDataConsumer):
             if direction in [(EAST, WEST), (WEST, EAST)]:
                 avgy = (self.StartPoint[0].y + self.EndPoint[0].y) // 2
                 if scaling is not None:
-                    avgy = round(float(avgy) / scaling[1]) * scaling[1]
+                    avgy = round(avgy / scaling[1]) * scaling[1]
                 if self.StartConnected is not None:
                     movey = avgy - self.StartPoint[0].y
                     startblock = self.StartConnected.GetParentBlock()
@@ -2550,7 +2544,7 @@ class Wire(Graphic_Element, DebugDataConsumer):
             elif direction in [(NORTH, SOUTH), (SOUTH, NORTH)]:
                 avgx = (self.StartPoint[0].x + self.EndPoint[0].x) // 2
                 if scaling is not None:
-                    avgx = round(float(avgx) / scaling[0]) * scaling[0]
+                    avgx = round(avgx / scaling[0]) * scaling[0]
                 if self.StartConnected is not None:
                     movex = avgx - self.StartPoint[0].x
                     startblock = self.StartConnected.GetParentBlock()

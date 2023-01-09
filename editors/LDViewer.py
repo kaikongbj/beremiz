@@ -327,17 +327,13 @@ class LD_Viewer(Viewer):
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             return Viewer.FindElement(self, event, exclude_group, connectors)
         dc = self.GetLogicalDC()
-        scalex, scaley = dc.GetUserScale()
-        posL = event.GetLogicalPosition(dc)
-        pos = event.GetPosition()
-        pt = wx.Point(*self.CalcUnscrolledPosition(pos.x, pos.y))
+        pos = event.GetLogicalPosition(dc)
         if self.SelectedElement and not isinstance(self.SelectedElement, (Graphic_Group, Wire)):
-            if self.SelectedElement.HitTest(posL, connectors) or self.SelectedElement.TestHandle(posL, scalex, scaley,
-                                                                                                 pt) != (0, 0):
+            if self.SelectedElement.HitTest(pos, connectors) or self.SelectedElement.TestHandle(pos) != (0, 0):
                 return self.SelectedElement
         elements = []
         for element in self.GetElements(sort_wires=True):
-            if element.HitTest(posL, connectors) or element.TestHandle(event, scalex, scaley, pt) != (0, 0):
+            if element.HitTest(pos, connectors) or element.TestHandle(event) != (0, 0):
                 elements.append(element)
         if len(elements) == 1:
             return elements[0]
@@ -541,10 +537,10 @@ class LD_Viewer(Viewer):
                 contact = LD_Contact(self, CONTACT_NORMAL, var_name, id)
                 width, height = contact.GetMinSize()
                 if scaling is not None:
-                    x = round(float(x) / float(scaling[0])) * scaling[0]
-                    y = round(float(y) / float(scaling[1])) * scaling[1]
-                    width = round(float(width) / float(scaling[0]) + 0.5) * scaling[0]
-                    height = round(float(height) / float(scaling[1]) + 0.5) * scaling[1]
+                    x = round(x / scaling[0]) * scaling[0]
+                    y = round(y / scaling[1]) * scaling[1]
+                    width = round(width / scaling[0] + 0.5) * scaling[0]
+                    height = round(height / scaling[1] + 0.5) * scaling[1]
                 contact.SetPosition(x, y)
                 contact.SetSize(width, height)
                 self.AddBlock(contact)
@@ -554,10 +550,10 @@ class LD_Viewer(Viewer):
                 coil = LD_Coil(self, COIL_NORMAL, var_name, id)
                 width, height = coil.GetMinSize()
                 if scaling is not None:
-                    x = round(float(x) / float(scaling[0])) * scaling[0]
-                    y = round(float(y) / float(scaling[1])) * scaling[1]
-                    width = round(float(width) / float(scaling[0]) + 0.5) * scaling[0]
-                    height = round(float(height) / float(scaling[1]) + 0.5) * scaling[1]
+                    x = round(x / scaling[0]) * scaling[0]
+                    y = round(y / scaling[1]) * scaling[1]
+                    width = round(width / scaling[0] + 0.5) * scaling[0]
+                    height = round(height / scaling[1] + 0.5) * scaling[1]
                 coil.SetPosition(x, y)
                 coil.SetSize(width, height)
                 self.AddBlock(coil)
@@ -761,7 +757,7 @@ class LD_Viewer(Viewer):
         else:
             message = wx.MessageDialog(self, _("You must select the wire where a contact should be added!"), _("Error"), wx.OK | wx.ICON_ERROR)
             message.ShowModal()
-            # message.Destroy()
+            message.Destroy()
 
     def AddLadderBranch(self):
         blocks = []
@@ -977,16 +973,16 @@ class LD_Viewer(Viewer):
             else:
                 message = wx.MessageDialog(self, _("The group of block must be coherent!"), _("Error"), wx.OK | wx.ICON_ERROR)
                 message.ShowModal()
-                # message.Destroy()
+                message.Destroy()
         else:
             message = wx.MessageDialog(self, _("You must select the block or group of blocks around which a branch should be added!"), _("Error"), wx.OK | wx.ICON_ERROR)
             message.ShowModal()
-            # message.Destroy()
+            message.Destroy()
 
     def AddLadderBlock(self):
         message = wx.MessageDialog(self, _("This option isn't available yet!"), _("Warning"), wx.OK | wx.ICON_EXCLAMATION)
         message.ShowModal()
-        # message.Destroy()
+        message.Destroy()
 
     # -------------------------------------------------------------------------------
     #                          Delete element functions

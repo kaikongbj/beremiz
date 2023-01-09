@@ -424,8 +424,7 @@ class LD_PowerRail(Graphic_Element):
             movey = max(-self.BoundingBox.y, movey)
             if scaling is not None:
                 position = handle.GetRelPosition()
-                movey = round(float(self.Pos.y + position.y + movey) / float(scaling[1])) * scaling[
-                    1] - self.Pos.y - position.y
+                movey = round((self.Pos.y + position.y + movey) / scaling[1]) * scaling[1] - self.Pos.y - position.y
             self.MoveConnector(handle, movey)
             return 0, movey
         elif self.Parent.GetDrawingMode() == FREEDRAWING_MODE:
@@ -549,6 +548,8 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
             if self.Value is None:
                 self.Value = False
             spreading = self.Input.ReceivingCurrent()
+            if spreading == "undefined":
+                spreading = False
             if self.Type == CONTACT_NORMAL:
                 spreading &= self.Value
             elif self.Type == CONTACT_REVERSE:
@@ -713,16 +714,10 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
     # Test if point given is on contact input or output connector
     def TestConnector(self, pt, direction=None, exclude=True):
         # Test input connector
-        """
-        Args:
-            pt:
-            direction:
-            exclude:
-        """
-        if self.Input.TestPoint(pt, None, exclude):
+        if self.Input.TestPoint(pt, direction, exclude):
             return self.Input
         # Test output connector
-        if self.Output.TestPoint(pt, None, exclude):
+        if self.Output.TestPoint(pt, direction, exclude):
             return self.Output
         return None
 
@@ -1163,7 +1158,7 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
         scaling = self.Parent.GetScaling()
         position = self.Size[1] // 2 + 1
         if scaling is not None:
-            position = round(float(self.Pos.y + position) / float(scaling[1])) * scaling[1] - self.Pos.y
+            position = round((self.Pos.y + position) / scaling[1]) * scaling[1] - self.Pos.y
         self.Input.SetPosition(wx.Point(0, position))
         self.Output.SetPosition(wx.Point(self.Size[0], position))
         self.RefreshConnected()

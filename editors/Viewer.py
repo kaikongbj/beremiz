@@ -26,10 +26,9 @@
 @todo: 当前显示区域的变量,监控状态
 '''
 import traceback
+from future.builtins import round
 from threading import Lock
 from time import time as gettime
-
-from future.builtins import round
 
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
@@ -70,10 +69,6 @@ def ResetCursors():
                    wx.Cursor(wx.CURSOR_SIZENESW),
                    wx.Cursor(wx.CURSOR_SIZEWE),
                    wx.Cursor(wx.CURSOR_SIZENS)]
-
-
-def AppendMenu(parent, help, id, kind, text):
-    parent.Append(helpString=help, id=id, kind=kind, item=text)
 
 
 if wx.Platform == '__WXMSW__':
@@ -329,7 +324,7 @@ class ViewerDropTarget(wx.TextDropTarget):
                             selected = None
                         dialog.Destroy()
                         if selected is None:
-                            return
+                            return False
                         if selected == 0:
                             location = "%I" + location
                         elif selected == 1:
@@ -379,7 +374,7 @@ class ViewerDropTarget(wx.TextDropTarget):
                     var_name = dlg.GetValue() if dlg.ShowModal() == wx.ID_OK else None
                     dlg.Destroy()
                     if var_name is None:
-                        return
+                        return False
                     elif var_name.upper() in [name.upper() for name in
                                               self.ParentWindow.Controler.GetProjectPouNames(self.ParentWindow.Debug)]:
                         message = _("\"%s\" pou already exists!") % var_name
@@ -405,14 +400,14 @@ class ViewerDropTarget(wx.TextDropTarget):
                 var_name = dlg.GetValue() if dlg.ShowModal() == wx.ID_OK else None
                 dlg.Destroy()
                 if var_name is None:
-                    return
+                    return False
                 elif var_name.upper() in [name.upper() for name in
                                           self.ParentWindow.Controler.GetProjectPouNames(self.ParentWindow.Debug)]:
                     message = _("\"%s\" pou already exists!") % var_name
                 elif not var_name.upper() in [name.upper() for name in
                                               self.ParentWindow.Controler.GetEditedElementVariables(tagname,
                                                                                                     self.ParentWindow.Debug)]:
-                    self.ParentWindow.Controler.AddEditedElementPouExternalVar(tagname, values[2], var_name)
+                    self.ParentWindow.Controler.AddEditedElementPouExternalVar(tagname, values[2], var_name, **kwargs)
                     self.ParentWindow.RefreshVariablePanel()
                     self.ParentWindow.ParentWindow.RefreshPouInstanceVariablesPanel()
                     self.ParentWindow.AddVariableBlock(x, y, scaling, INPUT, var_name, values[2])
@@ -442,9 +437,9 @@ class ViewerDropTarget(wx.TextDropTarget):
                     message = _("Unknown variable \"%s\" for this POU!") % values[0]
             else:
                 message = _("Variable don't belong to this POU!")
-        self.ParentWindow.GetElements()
         if message is not None:
             wx.CallAfter(self.ShowMessage, message)
+            return False
         return True
 
     def GenerateTreeMenu(self, x, y, scaling, menu, base_path, var_class, tree):
@@ -456,10 +451,10 @@ class ViewerDropTarget(wx.TextDropTarget):
             if len(child_dimensions) > 0:
                 child_path += "[%s]" % ",".join([str(dimension[0]) for dimension in child_dimensions])
                 child_name += "[]"
-            item = menu.Append(wx.ID_ANY, child_name, '')
-            self.ParentWindow.Bind(wx.EVT_MENU,
-                                   self.GetAddVariableBlockFunction(x, y, scaling, var_class, child_path, child_type),
-                                   item)
+
+            item = self.AppendItem(menu,
+                                   child_name,
+                                   self.GetAddVariableBlockFunction(x, y, scaling, var_class, child_path, child_type))
             if len(child_tree) > 0:
                 child_menu = wx.Menu(title='')
                 self.GenerateTreeMenu(x, y, scaling, child_menu, child_path, var_class, child_tree)
@@ -478,7 +473,7 @@ class ViewerDropTarget(wx.TextDropTarget):
 
 
 class DebugInstanceName(DebugDataConsumer):
-    VALUE_TRANSLATION = {True: _("Active"), False: _("Inactive")}
+    VALUE_TRANSLATION = None
 
     def __init__(self, parent):
         DebugDataConsumer.__init__(self)
@@ -541,17 +536,6 @@ class Viewer(EditorPanel, DebugViewer):
     Class that implements a Viewer based on a wx.ScrolledWindow for drawing and
     manipulating graphic elements
     """
-
-    # Add list of menu items to the given menu
-    def AddMenuItems(self, menu, items):
-        for item in items:
-            if item is None:
-                menu.AppendSeparator()
-            else:
-                id, kind, text, help, callback = item
-                AppendMenu(menu, help=help, id=id, kind=kind, text=text)
-                # Link menu event to corresponding called functions
-                self.Bind(wx.EVT_MENU, callback, id=id)
 
     def AppendItem(self, menu, text, callback, *args, **kwargs):
         item = menu.Append(wx.ID_ANY, text, *args, **kwargs)
@@ -1628,10 +1612,15 @@ class Viewer(EditorPanel, DebugViewer):
         iec_path = self.GetElementIECPath(self.SelectedElement)
         if iec_path is not None:
             menu = wx.Menu(title='')
-            item = menu.Append(wx.ID_ANY, help='', kind=wx.ITEM_NORMAL, text=_("Force value"))
-            self.Bind(wx.EVT_MENU, self.GetForceVariableMenuFunction(iec_path.upper(), self.SelectedElement), item)
-            ritem = menu.Append(wx.ID_ANY, help='', kind=wx.ITEM_NORMAL, text=_("Release value"))
-            self.Bind(wx.EVT_MENU, self.GetReleaseVariableMenuFunction(iec_path.upper()), ritem)
+            item = self.AppendItem(menu,
+                                   _("Force value"),
+                                   self.GetForceVariableMenuFunction(
+                                       iec_path.upper(),
+                                       self.SelectedElement))
+
+            ritem = self.AppendItem(menu,
+                                    _("Release value"),
+                                    self.GetReleaseVariableMenuFunction(iec_path.upper()))
             if self.SelectedElement.IsForced():
                 ritem.Enable(True)
             else:
@@ -1668,7 +1657,7 @@ class Viewer(EditorPanel, DebugViewer):
             self.Editor.PopupMenu(menu)
             menu.Destroy()
         except Exception as ex:
-            print(traceback.format_exc())
+            logger.error(traceback.format_exc())
 
     def PopupConnectionMenu(self):
         menu = wx.Menu(title='')
@@ -1965,9 +1954,9 @@ class Viewer(EditorPanel, DebugViewer):
 
     def OnViewerMouseEvent(self, event):
         self.ResetBuffer()
-        if event.Leaving() and self.ToolTipElement is not None:
+        if (event.Leaving() or event.RightUp()) and self.ToolTipElement is not None:
             self.ToolTipElement.DestroyToolTip()
-        elif (not event.Entering() and
+        elif (not event.Entering() and not event.RightUp() and
               gettime() - self.LastToolTipCheckTime > REFRESH_PERIOD):
             self.LastToolTipCheckTime = gettime()
             element = None
@@ -3746,11 +3735,10 @@ class Viewer(EditorPanel, DebugViewer):
                     wire.Draw(dc)
             # map(lambda w: w.Draw(dc), ws)
         if self.Debug:
-            for wire in self.Wires.iterkeys():
+            for wire in list(self.Wires.keys()):
                 if wire != self.SelectedElement and (wire.IsVisible() or printing) and wire.GetValue():
                     wire.Draw(dc)
-        # map(lambda w: w.Draw(dc), b)
-        for block in self.Blocks.itervalues():
+        for block in list(self.Blocks.values()):
             if block != self.SelectedElement and (block.IsVisible() or printing):
                 block.Draw(dc)
 
