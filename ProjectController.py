@@ -417,7 +417,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return res
 
     # helper func to check project path write permission
-    async def CheckProjectPathPerm(self, dosave=True):
+    def CheckProjectPathPerm(self, dosave=True):
         if CheckPathPerm(self.ProjectPath):
             return True
         if self.AppFrame is not None:
@@ -430,7 +430,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # dialog.Destroy()
             if answer == wx.ID_YES and self.SaveProjectAs():
                 self.AppFrame.RefreshTitle()
-                await self.AppFrame.RefreshFileMenu()
+                self.AppFrame.RefreshFileMenu()
                 self.AppFrame.RefreshPageTitles()
                 return True
         return False

@@ -27,15 +27,13 @@
 """
 from functools import reduce
 
-import matplotlib
 import numpy as np
 import wx.lib.buttons
 
 from .DebugVariableGraphicViewer import DebugVariableGraphicViewer, GRAPH_PARALLEL, GRAPH_ORTHOGONAL
 from .DebugVariableViewer import HIGHLIGHT_NONE, HIGHLIGHT_AFTER
 from .RingBuffer import RingBuffer
-
-matplotlib.use('WX')  # noqa
+ # noqa
 
 from ...editors.DebugViewer import DebugViewer
 from ...util.BitmapLibrary import GetBitmap

@@ -34,6 +34,8 @@ from loguru import logger
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 from wxasync import WxAsyncApp, StartCoroutine
 
+from home_path import application_path
+
 _=wx.GetTranslation
 if __package__ is None:
     sys.path.insert(0, '..')
@@ -47,7 +49,6 @@ class BeremizIDELauncher(object):
         self.frame = None
         self.updateinfo_url = None
         self.extensions = []
-        self.app_dir = os.path.dirname(__file__)
         self.projectOpen = None
         self.buildpath = None
         self.splash = None
@@ -62,7 +63,7 @@ class BeremizIDELauncher(object):
         Args:
             *args:
         """
-        return os.path.join(self.app_dir, *args)
+        return os.path.join(application_path, *args)
 
     def Usage(self):
         print("Usage:")
