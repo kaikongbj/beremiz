@@ -34,7 +34,7 @@ from loguru import logger
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 from wxasync import WxAsyncApp, StartCoroutine
 
-from home_path import application_path
+from globalobj import application_path
 
 _=wx.GetTranslation
 if __package__ is None:

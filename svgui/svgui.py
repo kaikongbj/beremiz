@@ -22,7 +22,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-import asyncio
 import os
 import shutil
 
@@ -152,7 +151,7 @@ def _runtime_%(location)s_stop():
     def _StartInkscape(self):
         svgfile = self._getSVGpath()
         open_inkscape = True
-        if not asyncio.run(self.GetCTRoot().CheckProjectPathPerm()):
+        if not self.GetCTRoot().CheckProjectPathPerm():
             dialog = wx.MessageDialog(self.GetCTRoot().AppFrame,
                                       _("You don't have write permissions.\nOpen Inkscape anyway ?"),
                                       _("Open Inkscape"),

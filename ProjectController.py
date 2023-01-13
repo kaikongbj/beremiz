@@ -599,7 +599,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return True
 
     async def SaveProject(self, from_project_path=None):
-        if await self.CheckProjectPathPerm(False):
+        if self.CheckProjectPathPerm(False):
             if from_project_path is not None:
                 old_projectfiles_path = self._getProjectFilesPath(
                     from_project_path)

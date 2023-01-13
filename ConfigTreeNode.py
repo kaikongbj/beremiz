@@ -36,11 +36,12 @@ import shutil
 import sys
 import traceback
 import types
-import wx
 from functools import reduce
+from operator import add
+
+import wx
 from loguru import logger
 from lxml import etree
-from operator import add
 
 from .editors.ConfTreeNodeEditor import ConfTreeNodeEditor
 from .plcopen.types_enums import LOCATION_CONFNODE
@@ -202,7 +203,7 @@ class ConfigTreeNode(object):
         os.mkdir(self.CTNPath())
 
     def CTNRequestSave(self, from_project_path=None):
-        if asyncio.run(self.GetCTRoot().CheckProjectPathPerm(False)):
+        if self.GetCTRoot().CheckProjectPathPerm(False):
             # If confnode do not have corresponding directory
             ctnpath = self.CTNPath()
             if not os.path.isdir(ctnpath):
