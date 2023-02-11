@@ -43,6 +43,7 @@ from .DebugVariableViewer import DebugVariableViewer, HIGHLIGHT_RESIZE, \
 from .GraphButton import GraphButton
 from ...editors.DebugViewer import REFRESH_PERIOD
 
+_ = wx.GetTranslation
 # from six.moves import range
 
 GRAPH_PARALLEL, GRAPH_ORTHOGONAL = range(2)
@@ -59,6 +60,7 @@ AXES_LABEL_HEIGHT = 12.75  # Height of variable value in graph
 COLOR_CYCLE = ['r', 'b', 'g', 'm', 'y', 'k']
 # Color for graph cursor
 CURSOR_COLOR = '#800080'
+
 
 # -------------------------------------------------------------------------------
 #                      Debug Variable Graphic Viewer Helpers
@@ -102,6 +104,7 @@ def merge_ranges(ranges):
 
     # Return range expended from 10 %
     return center - range_size * 0.55, center + range_size * 0.55
+
 
 # -------------------------------------------------------------------------------
 #                   Debug Variable Graphic Viewer Drop Target
@@ -327,8 +330,8 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
 
         # Add buttons for exporting graph values to clipboard and close graph
         for bitmap, callback in [
-                ("export_graph_mini", self.OnExportGraphButton),
-                ("delete_graph", self.OnCloseButton)]:
+            ("export_graph_mini", self.OnExportGraphButton),
+            ("delete_graph", self.OnCloseButton)]:
             self.Buttons.append(GraphButton(0, 0, bitmap, callback))
 
         # Update graphs elements
@@ -441,9 +444,9 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
 
         # Add other buttons to contextual menu
         for bitmap, callback in [
-                ("force", self.OnForceItemButton),
-                ("export_graph_mini", self.OnExportItemGraphButton),
-                ("delete_graph", self.OnRemoveItemButton)]:
+            ("force", self.OnForceItemButton),
+            ("export_graph_mini", self.OnExportItemGraphButton),
+            ("delete_graph", self.OnRemoveItemButton)]:
             self.ContextualButtons.append(GraphButton(0, 0, bitmap, callback))
 
         # If buttons are shown at left side or upper side of rect, positions
@@ -590,8 +593,8 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             # Search for the nearest point from mouse position
             if len(x_data) > 0 and len(y_data) > 0:
                 length = min(len(x_data), len(y_data))
-                d = numpy.sqrt((x_data[:length, 1]-event.xdata) ** 2 +
-                               (y_data[:length, 1]-event.ydata) ** 2)
+                d = numpy.sqrt((x_data[:length, 1] - event.xdata) ** 2 +
+                               (y_data[:length, 1] - event.ydata) ** 2)
 
                 # Set cursor tick to the tick of this point
                 cursor_tick = x_data[numpy.argmin(d), 0]
@@ -737,8 +740,8 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             if self.GraphType == GRAPH_PARALLEL:  # Graph is parallel
                 directions = [wx.RIGHT] * len(self.AxesLabels) + \
                              [wx.LEFT] * len(self.Labels)
-            elif len(self.AxesLabels) > 0:         # Graph is orthogonal in 2D
-                directions = [wx.RIGHT, wx.TOP,    # Directions for AxesLabels
+            elif len(self.AxesLabels) > 0:  # Graph is orthogonal in 2D
+                directions = [wx.RIGHT, wx.TOP,  # Directions for AxesLabels
                               wx.LEFT, wx.BOTTOM]  # Directions for Labels
             else:  # Graph is orthogonal in 3D
                 directions = [wx.LEFT] * len(self.Labels)
@@ -1006,6 +1009,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
             args = [0, 0, ""]
             kwargs["transform"] = self.Axes.transAxes
             return text_func(*args, **kwargs)
+
         return AddText
 
     def SetAxesColor(self, color):
@@ -1047,11 +1051,11 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         self.Axes.tick_params(axis='y', labelsize='small')
 
         # Init variables storing graphical elements added to figure
-        self.Plots = []       # List of curves
-        self.VLine = None     # Vertical line for cursor
-        self.HLine = None     # Horizontal line for cursor (only orthogonal 2D)
+        self.Plots = []  # List of curves
+        self.VLine = None  # Vertical line for cursor
+        self.HLine = None  # Horizontal line for cursor (only orthogonal 2D)
         self.AxesLabels = []  # List of items variable path text label
-        self.Labels = []      # List of items text label
+        self.Labels = []  # List of items text label
 
         # Get function to add a text in figure according to graph type
         add_text_func = self.GetAddTextFunction()
@@ -1113,7 +1117,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
         canvas_ratio = 1. / height  # Divide by canvas height in pixel
         graph_ratio = 1. / (
                 (1.0 - (CANVAS_BORDER[0] + CANVAS_BORDER[1]) * canvas_ratio) *
-            height)             # Divide by figure height in pixel
+                height)  # Divide by figure height in pixel
 
         # Update position of figure (keeping up and bottom border the same
         # size)
@@ -1199,7 +1203,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                 # Display cursor in canvas if a cursor tick is defined and it is
                 # include in values tick range
                 if self.CursorTick is not None and \
-                   start_tick <= self.CursorTick <= end_tick:
+                        start_tick <= self.CursorTick <= end_tick:
 
                     # Define a vertical line to display cursor position if no
                     # line is already defined
@@ -1270,7 +1274,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                     # Display cursor in canvas if a cursor tick is defined and it is
                     # include in values tick range
                     if self.CursorTick is not None and \
-                       start_tick <= self.CursorTick <= end_tick:
+                            start_tick <= self.CursorTick <= end_tick:
 
                         # Define a vertical line to display cursor x coordinate
                         # if no line is already defined
@@ -1316,9 +1320,8 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
 
                     # Check that x, y and z data are not empty
                     if x_data is not None and \
-                       y_data is not None and \
-                       z_data is not None:
-
+                            y_data is not None and \
+                            z_data is not None:
                         # Get common data length so that each value has an x, y
                         # and z coordinate
                         length = min(length, len(z_data))
@@ -1331,7 +1334,7 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                     # Display cursor in canvas if a cursor tick is defined and
                     # it is include in values tick range
                     if self.CursorTick is not None and \
-                       start_tick <= self.CursorTick <= end_tick:
+                            start_tick <= self.CursorTick <= end_tick:
 
                         # Get Z coordinate for cursor
                         z_cursor, _z_forced = items[2].GetValue(
@@ -1343,9 +1346,9 @@ class DebugVariableGraphicViewer(DebugVariableViewer, FigureCanvas):
                                        {"ys": numpy.array([y_min, y_max])},
                                        {"zs": numpy.array([z_min, z_max])}]:
                             for param, value in [
-                                    ("xs", numpy.array([x_cursor, x_cursor])),
-                                    ("ys", numpy.array([y_cursor, y_cursor])),
-                                    ("zs", numpy.array([z_cursor, z_cursor]))]:
+                                ("xs", numpy.array([x_cursor, x_cursor])),
+                                ("ys", numpy.array([y_cursor, y_cursor])),
+                                ("zs", numpy.array([z_cursor, z_cursor]))]:
                                 kwargs.setdefault(param, value)
                             kwargs["color"] = CURSOR_COLOR
                             self.Axes.plot(**kwargs)
