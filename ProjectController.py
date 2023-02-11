@@ -1570,7 +1570,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.previous_plcstate != status:
             allmethods = self.DefaultMethods.copy()
             allmethods.update(
-                self.MethodsFromStatus.get(status, {}))
+                self.MethodsFromStatus.get(status, {"_Stop": True,
+                                                    "_Transfer": True,
+                                                    "_Connect": False,
+                                                    "_Disconnect": True, '_Program': False}))
             for method, active in allmethods.items():
                 self.ShowMethod(method, active)
             self.previous_plcstate = status
