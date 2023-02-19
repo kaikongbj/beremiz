@@ -138,9 +138,7 @@ class PouInstanceVariablesPanel(wx.Panel):
         self.InstanceChoice = wx.ComboBox(self, size=wx.Size(0, 0), style=wx.CB_READONLY)
         self.Bind(wx.EVT_COMBOBOX, self.OnInstanceChoiceChanged,
                   self.InstanceChoice)
-        self.search_label = wx.StaticText(self, label=_('Search:'))
-        self.search_ctrl = wx.TextCtrl(self, size=wx.Size(100, -1), style=wx.TE_PROCESS_ENTER)
-        self.search_ctrl.Bind(wx.EVT_TEXT, self.search)
+
         self.DebugButton = wx.lib.buttons.GenBitmapButton(
             self, bitmap=GetBitmap("debug_instance"), size=wx.Size(28, 28), style=wx.NO_BORDER)
         self.DebugButton.SetToolTip(_("Debug instance"))
@@ -174,18 +172,27 @@ class PouInstanceVariablesPanel(wx.Panel):
             self.DebugInstanceImage: _ButtonCallbacks(
                 self.DebugButtonCallback, self.DebugButtonDClickCallback)}
 
-        buttons_sizer = wx.FlexGridSizer(cols=5, hgap=0, rows=1, vgap=0)
+        self.FilterCtrl = wx.SearchCtrl(self)
+        self.FilterCtrl.ShowCancelButton(True)
+        self.FilterCtrl.Bind(wx.EVT_TEXT, self.OnFilterUpdate)
+        self.FilterCtrl.Bind(wx.EVT_SEARCHCTRL_CANCEL_BTN, self.OnFilterCancel)
+        searchMenu = wx.Menu()
+        item = searchMenu.AppendCheckItem(-1, _("Match Case"))
+        self.Bind(wx.EVT_MENU, self.OnSearchMenu, item)
+        item = searchMenu.AppendCheckItem(-1, _("Whole Words"))
+        self.Bind(wx.EVT_MENU, self.OnSearchMenu, item)
+        self.FilterCtrl.SetMenu(searchMenu)
+        buttons_sizer = wx.FlexGridSizer(cols=3, hgap=0, rows=1, vgap=0)
         buttons_sizer.Add(self.ParentButton)
         buttons_sizer.Add(self.InstanceChoice, flag=wx.GROW)
-        buttons_sizer.Add(self.search_label, flag=wx.ALIGN_CENTER_VERTICAL)
-        buttons_sizer.Add(self.search_ctrl)
         buttons_sizer.Add(self.DebugButton)
         buttons_sizer.AddGrowableCol(1)
         buttons_sizer.AddGrowableRow(0)
 
-        main_sizer = wx.FlexGridSizer(cols=1, hgap=0, rows=2, vgap=0)
+        main_sizer = wx.FlexGridSizer(cols=1, hgap=0, rows=3, vgap=0)
         main_sizer.Add(buttons_sizer, flag=wx.GROW)
         main_sizer.Add(self.VariablesList, flag=wx.GROW)
+        main_sizer.Add(self.FilterCtrl, flag=wx.GROW)
         main_sizer.AddGrowableCol(0)
         main_sizer.AddGrowableRow(1)
 
@@ -201,9 +208,9 @@ class PouInstanceVariablesPanel(wx.Panel):
         self.PouInfos = None
         self.PouInstance = None
 
-    def search(self, txt):
-        t = txt.String
-        self.RefreshView(key=t)
+        self.Filter = None
+        self.FilterCaseSensitive = False
+        self.FilterWholeWord = False
 
     def __del__(self):
         self.Controller = None
@@ -242,6 +249,21 @@ class PouInstanceVariablesPanel(wx.Panel):
 
         self.RefreshView()
 
+    def OnSearchMenu(self, event):
+        searchMenu = self.FilterCtrl.GetMenu().GetMenuItems()
+        self.FilterCaseSensitive = searchMenu[0].IsChecked()
+        self.FilterWholeWord = searchMenu[1].IsChecked()
+        self.RefreshView()
+
+    def OnFilterUpdate(self, event):
+        self.Filter = self.FilterCtrl.GetValue()
+        self.RefreshView()
+        event.Skip()
+
+    def OnFilterCancel(self, event):
+        self.FilterCtrl.SetValue('')
+        event.Skip()
+
     def RefreshView(self, key=None, reload=False):
         ## @todo:全刷新,需要优化
         self.Freeze()
@@ -268,7 +290,16 @@ class PouInstanceVariablesPanel(wx.Panel):
             if key:
                 variables = sorted(variables, key=lambda x: ss(x), reverse=True)
             root = self.VariablesList.AddRoot("", data=self.PouInfos)
-            for var_infos in variables:
+            for var_infos in self.PouInfos.variables:
+                if self.Filter:
+                    pattern = self.Filter
+                    varname = var_infos.name
+                    if not self.FilterCaseSensitive:
+                        pattern = pattern.upper()
+                        varname = varname.upper()
+                    if ((pattern != varname) if self.FilterWholeWord else
+                    (pattern not in varname)):
+                        continue
                 if var_infos.type is not None:
                     text = "%s (%s)" % (var_infos.name, var_infos.type)
                 else:

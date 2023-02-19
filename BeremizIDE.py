@@ -40,6 +40,7 @@ import wx.lib.statbmp
 import wx.stc
 
 import version
+from Beremiz.Beremiz_service import Bpath
 from IDEFrame import \
     TITLE, \
     EDITORTOOLBAR, \
@@ -77,7 +78,6 @@ from plcopen.types_enums import \
     ITEM_CONFNODE
 from util.BitmapLibrary import GetBitmap
 from util.MiniTextControler import MiniTextControler
-from util.paths import Bpath
 
 _ = wx.GetTranslation
 

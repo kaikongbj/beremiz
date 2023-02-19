@@ -974,7 +974,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 # describes CSV columns
                 ProgramsListAttributeName = ["num", "C_path", "type"]
                 VariablesListAttributeName = [
-                    "num", "vartype", "IEC_path", "C_path", "type", "derived"]
+                    "num", "vartype", "IEC_path", "C_path", "type", "derived", "retain"]
                 self._ProgramList = []
                 self._VariablesList = []
                 self._DbgVariablesList = []
@@ -1039,9 +1039,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self._Ticktime = int(ListGroup[2][0])
 
             except Exception:
-                print(
+                logger.write_error(
                     _("Cannot open/parse VARIABLES.csv!\n"))
-                print(traceback.format_exc())
+                logger.write_error(traceback.format_exc())
                 self.ResetIECProgramsAndVariables()
                 return False
 
@@ -1564,9 +1564,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if PLCstatus is not None:
                 status, log_count = PLCstatus
                 # await self.UpdatePLCLog(log_count)
-        if status == PlcStatus.Disconnected:
-            await self.CloseConnector(False)
-            status = PlcStatus.Disconnected
+            if status == PlcStatus.Disconnected:
+                await self.CloseConnector(False)
+                status = PlcStatus.Disconnected
         if self.previous_plcstate != status:
             allmethods = self.DefaultMethods.copy()
             allmethods.update(
