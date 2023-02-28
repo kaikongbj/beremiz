@@ -26,6 +26,7 @@
 
 from .Viewer import *
 
+_ = wx.GetTranslation
 
 def ExtractNextBlocks(block, block_list):
     current_list = [block]
@@ -43,10 +44,10 @@ def ExtractNextBlocks(block, block_list):
                     input_connectors = [connectors["input"]]
             for connector in input_connectors:
                 for wire, _handle in connector.GetWires():
-                    next = wire.EndConnected.GetParentBlock()
-                    if not isinstance(next, LD_PowerRail) and next not in block_list:
-                        block_list.append(next)
-                        next_list.append(next)
+                    Next = wire.EndConnected.GetParentBlock()
+                    if not isinstance(Next, LD_PowerRail) and Next not in block_list:
+                        block_list.append(Next)
+                        next_list.append(Next)
         current_list = next_list
 
 
@@ -114,21 +115,21 @@ def GenerateTree(element, element_tree, stop_list):
                 input_connectors = [connectors["input"]]
         for connector in input_connectors:
             for wire, _handle in connector.GetWires():
-                next = wire.EndConnected.GetParentBlock()
-                if isinstance(next, LD_PowerRail) and next.GetType() == LEFTRAIL or next in stop_list:
+                Next = wire.EndConnected.GetParentBlock()
+                if isinstance(Next, LD_PowerRail) and Next.GetType() == LEFTRAIL or Next in stop_list:
                     # for remove in element_tree[element]["children"]:
                     #     RemoveElement(remove, element_tree)
                     # element_tree[element]["children"] = ["stop"]
                     element_tree[element]["children"].append("stop")
                 # elif element_tree[element]["children"] == ["stop"]:
                 #     element_tree[next] = None
-                elif next not in element_tree or element_tree[next]:
-                    element_tree[element]["children"].append(next)
-                    if next in element_tree:
-                        element_tree[next]["parents"].append(element)
+                elif Next not in element_tree or element_tree[Next]:
+                    element_tree[element]["children"].append(Next)
+                    if Next in element_tree:
+                        element_tree[Next]["parents"].append(element)
                     else:
-                        element_tree[next] = {"parents": [element], "children": [], "weight": None}
-                        GenerateTree(next, element_tree, stop_list)
+                        element_tree[Next] = {"parents": [element], "children": [], "weight": None}
+                        GenerateTree(Next, element_tree, stop_list)
 
 
 def CalcWeight(element, element_tree):
@@ -446,9 +447,9 @@ class LD_Viewer(Viewer):
 
     def AddVariableBlock(self, x, y, scaling, var_class, var_name, var_type):
         if var_type == "BOOL":
-            id = self.GetNewId()
+            Id = self.GetNewId()
             if var_class == INPUT:
-                contact = LD_Contact(self, CONTACT_NORMAL, var_name, id)
+                contact = LD_Contact(self, CONTACT_NORMAL, var_name, Id)
                 width, height = contact.GetMinSize()
                 if scaling is not None:
                     x = round(x / scaling[0]) * scaling[0]
@@ -458,10 +459,10 @@ class LD_Viewer(Viewer):
                 contact.SetPosition(x, y)
                 contact.SetSize(width, height)
                 self.AddBlock(contact)
-                self.Controler.AddEditedElementContact(self.GetTagName(), id)
+                self.Controler.AddEditedElementContact(self.GetTagName(), Id)
                 self.RefreshContactModel(contact)
             else:
-                coil = LD_Coil(self, COIL_NORMAL, var_name, id)
+                coil = LD_Coil(self, COIL_NORMAL, var_name, Id)
                 width, height = coil.GetMinSize()
                 if scaling is not None:
                     x = round(x / scaling[0]) * scaling[0]
@@ -471,7 +472,7 @@ class LD_Viewer(Viewer):
                 coil.SetPosition(x, y)
                 coil.SetSize(width, height)
                 self.AddBlock(coil)
-                self.Controler.AddEditedElementCoil(self.GetTagName(), id)
+                self.Controler.AddEditedElementCoil(self.GetTagName(), Id)
                 self.RefreshCoilModel(coil)
             self.RefreshBuffer()
             self.RefreshScrollBars()
@@ -488,9 +489,9 @@ class LD_Viewer(Viewer):
         dialog = LDElementDialog(self.ParentWindow, self.Controler, self.TagName, "coil")
         dialog.SetPreviewFont(self.GetFont())
         varlist = []
-        vars = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
-        if vars:
-            for var in vars:
+        Vars = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
+        if Vars:
+            for var in Vars:
                 if var.Class != "Input" and var.Type == "BOOL":
                     varlist.append(var.Name)
         returntype = self.Controler.GetEditedElementInterfaceReturnType(self.TagName, debug=self.Debug)
@@ -508,34 +509,34 @@ class LD_Viewer(Viewer):
             rung = Graphic_Group(self)
 
             # Create comment
-            id = self.GetNewId()
-            comment = Comment(self, _("Comment"), id)
+            Id = self.GetNewId()
+            comment = Comment(self, _("Comment"), Id)
             comment.SetPosition(startx, starty)
             comment.SetSize(LD_COMMENT_DEFAULTSIZE[0], LD_COMMENT_DEFAULTSIZE[1])
             self.AddComment(comment)
             self.RungComments.append(comment)
-            self.Controler.AddEditedElementComment(self.TagName, id)
+            self.Controler.AddEditedElementComment(self.TagName, Id)
             self.RefreshCommentModel(comment)
             starty += LD_COMMENT_DEFAULTSIZE[1] + LD_OFFSET[1]
 
             # Create LeftPowerRail
-            id = self.GetNewId()
-            leftpowerrail = LD_PowerRail(self, LEFTRAIL, id)
+            Id = self.GetNewId()
+            leftpowerrail = LD_PowerRail(self, LEFTRAIL, Id)
             leftpowerrail.SetPosition(startx, starty)
             leftpowerrail_connectors = leftpowerrail.GetConnectors()
             self.AddBlock(leftpowerrail)
             rung.SelectElement(leftpowerrail)
-            self.Controler.AddEditedElementPowerRail(self.TagName, id, LEFTRAIL)
+            self.Controler.AddEditedElementPowerRail(self.TagName, Id, LEFTRAIL)
             self.RefreshPowerRailModel(leftpowerrail)
 
             # Create Coil
-            id = self.GetNewId()
-            coil = LD_Coil(self, values["type"], values["name"], id)
+            Id = self.GetNewId()
+            coil = LD_Coil(self, values["type"], values["name"], Id)
             coil.SetPosition(startx, starty + (LD_LINE_SIZE - LD_ELEMENT_SIZE[1]) // 2)
             coil_connectors = coil.GetConnectors()
             self.AddBlock(coil)
             rung.SelectElement(coil)
-            self.Controler.AddEditedElementCoil(self.TagName, id)
+            self.Controler.AddEditedElementCoil(self.TagName, Id)
 
             # Create Wire between LeftPowerRail and Coil
             wire = Wire(self)
@@ -549,13 +550,13 @@ class LD_Viewer(Viewer):
             rung.SelectElement(wire)
 
             # Create RightPowerRail
-            id = self.GetNewId()
-            rightpowerrail = LD_PowerRail(self, RIGHTRAIL, id)
+            Id = self.GetNewId()
+            rightpowerrail = LD_PowerRail(self, RIGHTRAIL, Id)
             rightpowerrail.SetPosition(startx, starty)
             rightpowerrail_connectors = rightpowerrail.GetConnectors()
             self.AddBlock(rightpowerrail)
             rung.SelectElement(rightpowerrail)
-            self.Controler.AddEditedElementPowerRail(self.TagName, id, RIGHTRAIL)
+            self.Controler.AddEditedElementPowerRail(self.TagName, Id, RIGHTRAIL)
 
             # Create Wire between LeftPowerRail and Coil
             wire = Wire(self)
@@ -588,9 +589,9 @@ class LD_Viewer(Viewer):
             dialog = LDElementDialog(self.ParentWindow, self.Controler, self.TagName, "contact")
             dialog.SetPreviewFont(self.GetFont())
             varlist = []
-            vars = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
-            if vars:
-                for var in vars:
+            Vars = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
+            if Vars:
+                for var in Vars:
                     if var.Class != "Output" and var.Type == "BOOL":
                         varlist.append(var.Name)
             dialog.SetVariables(varlist)
@@ -598,11 +599,11 @@ class LD_Viewer(Viewer):
             if dialog.ShowModal() == wx.ID_OK:
                 values = dialog.GetValues()
                 points = wires[0].GetSelectedSegmentPoints()
-                id = self.GetNewId()
-                contact = LD_Contact(self, values["type"], values["name"], id)
+                Id = self.GetNewId()
+                contact = LD_Contact(self, values["type"], values["name"], Id)
                 contact.SetPosition(0, points[0].y - (LD_ELEMENT_SIZE[1] + 1) // 2)
                 self.AddBlock(contact)
-                self.Controler.AddEditedElementContact(self.TagName, id)
+                self.Controler.AddEditedElementContact(self.TagName, Id)
                 rungindex = self.FindRung(wires[0])
                 rung = self.Rungs[rungindex]
                 old_bbox = rung.GetBoundingBox()
@@ -799,12 +800,12 @@ class LD_Viewer(Viewer):
                             new_wire.ConnectEndPoint(None, connectors["outputs"][index + 1])
                         right_elements.reverse()
                     elif right_powerrail:
-                        dialog = LDElementDialog(self.ParentWindow, self.Controleur, self.TagName, "coil")
+                        dialog = LDElementDialog(self.ParentWindow, self.Controler, self.TagName, "coil")
                         dialog.SetPreviewFont(self.GetFont())
                         varlist = []
-                        vars = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
-                        if vars:
-                            for var in vars:
+                        Vars = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
+                        if Vars:
+                            for var in Vars:
                                 if var.Class != "Input" and var.Type == "BOOL":
                                     varlist.append(var.Name)
                         returntype = self.Controler.GetEditedElementInterfaceReturnType(self.TagName, debug=self.Debug)
@@ -823,13 +824,13 @@ class LD_Viewer(Viewer):
                             connectors = powerrail.GetConnectors()
 
                             # Create Coil
-                            id = self.GetNewId()
-                            coil = LD_Coil(self, values["type"], values["name"], id)
+                            Id = self.GetNewId()
+                            coil = LD_Coil(self, values["type"], values["name"], Id)
                             pos = blocks[0].GetPosition()
                             coil.SetPosition(pos[0], pos[1] + LD_LINE_SIZE)
                             self.AddBlock(coil)
                             rung.SelectElement(coil)
-                            self.Controler.AddEditedElementCoil(self.TagName, id)
+                            self.Controler.AddEditedElementCoil(self.TagName, Id)
                             coil_connectors = coil.GetConnectors()
 
                             # Create Wire between LeftPowerRail and Coil
@@ -1001,7 +1002,7 @@ class LD_Viewer(Viewer):
                 right_elements = [wire.StartConnected for wire in output_wires]
                 for wire in output_wires:
                     wire.Clean()
-                    self.Wires.remove(wire)
+                    self.Wires.pop(wire)
                     self.Elements.remove(wire)
                     rung.SelectElement(wire)
                 for right_element in right_elements:
@@ -1198,3 +1199,56 @@ class LD_Viewer(Viewer):
     def EditPowerRailContent(self, powerrail):
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.EditPowerRailContent(self, powerrail)
+
+    def DeleteiCoil(self, coil):
+        if self.GetDrawingMode() == FREEDRAWING_MODE:
+            Viewer.DeleteContact(self, coil)
+        else:
+            rungindex = self.FindRung(coil)
+            rung = self.Rungs[rungindex]
+            old_bbox = rung.GetBoundingBox()
+            nbcoils = 0
+            for element in rung.GetElements():
+                if isinstance(element, LD_iCoil):
+                    nbcoils += 1
+            if nbcoils > 1:
+                connectors = coil.GetConnectors()
+                output_wires = [wire for wire, _handle in connectors["outputs"][0].GetWires()]
+                right_elements = [wire.StartConnected for wire in output_wires]
+                for wire in output_wires:
+                    wire.Clean()
+                    self.Wires.remove(wire)
+                    self.Elements.remove(wire)
+                    rung.SelectElement(wire)
+                for right_element in right_elements:
+                    right_block = right_element.GetParentBlock()
+                    if isinstance(right_block, LD_PowerRail):
+                        if len(right_element.GetWires()) == 0:
+                            index = right_block.GetConnectorIndex(right_element)
+                            right_block.DeleteConnector(index)
+                            powerrail_connectors = right_block.GetConnectors()
+                            for connector in powerrail_connectors["inputs"]:
+                                for wire, _handle in connector.GetWires():
+                                    block = wire.EndConnected.GetParentBlock()
+                                    endpoint = wire.EndConnected.GetPosition(False)
+                                    startpoint = connector.GetPosition(False)
+                                    block.Move(0, startpoint.y - endpoint.y)
+                                    self.RefreshPosition(block)
+                self.RecursiveDeletion(coil, rung)
+            else:
+                for element in rung.GetElements():
+                    if self.IsWire(element):
+                        element.Clean()
+                        self.RemoveWire(element)
+                for element in rung.GetElements():
+                    if self.IsBlock(element):
+                        self.Controler.RemoveEditedElementInstance(self.TagName, element.GetId())
+                        self.RemoveBlock(element)
+                self.Controler.RemoveEditedElementInstance(self.TagName, self.Comments[rungindex].GetId())
+                self.RemoveComment(self.RungComments[rungindex])
+                self.RungComments.pop(rungindex)
+                self.Rungs.pop(rungindex)
+                if rungindex < len(self.Rungs):
+                    next_bbox = self.Rungs[rungindex].GetBoundingBox()
+                    self.RefreshRungs(old_bbox.y - next_bbox.y, rungindex)
+            self.SelectedElement = None

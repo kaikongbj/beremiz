@@ -33,8 +33,8 @@ from threading import Thread, Semaphore, currentThread
 from loguru import logger
 
 import runtime
-from Beremiz.runtime import PlcStatus
-from Beremiz_version import app_version
+from Beremiz.runtime import PlcStatus, LogMessageAndException
+from Beremiz.version import app_version
 from runtime.PyroServer import PyroServer
 from runtime.Stunnel import ensurePSK
 from runtime.xenomai import TryPreloadXenomai

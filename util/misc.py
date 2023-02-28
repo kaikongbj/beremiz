@@ -26,10 +26,11 @@
 Misc definitions
 """
 import os
+import random
+import sys
 from functools import reduce
 
 import wx
-from loguru import logger
 
 from .BitmapLibrary import AddBitmapFolder
 from .TranslationCatalogs import AddCatalog
@@ -44,22 +45,37 @@ def CheckPathPerm(path):
     for root, dirs, files in os.walk(path):
         files = [f for f in files if not f[0] == '.']
         dirs[:] = [d for d in dirs if not d[0] == '.']
+        if sys.platform.startswith('win'):
+            try:
+                testdirpath = os.path.join(root, "testdir_" + str(random.randint(0, 4294967296)))
+                os.mkdir(testdirpath)
+                os.rmdir(testdirpath)
+            except:
+                return False
+        else:
+            if os.access(root, os.W_OK) is not True:
+                return False
         for name in files:
-            if os.access(root, os.W_OK) is not True or os.access(os.path.join(root, name), os.W_OK) is not True:
+            if os.access(os.path.join(root, name), os.W_OK) is not True:
                 return False
     return True
 
 
-def GetClassImporter(classpath):
-    if isinstance(classpath, str):
-        def fac():
+def GetClassImporter(param):
+    """
+    is used to resolve library class names in features.py
+    if param is a string, returns a callable that return the class pointed by param
+    if a class is given, then returns a callable that returns the given class.
+    """
+    if isinstance(param, str):
+        def factory():
             # on-demand import, only when using class
-            mod = classpath()  # __import__(classpath.rsplit('.', 1)[0])
-            return reduce(getattr, classpath.split('.')[1:], mod)
+            mod = __import__(param.rsplit('.', 1)[0])
+            return reduce(getattr, param.split('.')[1:], mod)
 
-        return fac
+        return factory
     else:
-        return classpath
+        return lambda: param
 
 
 def InstallLocalRessources(CWD):
@@ -67,9 +83,7 @@ def InstallLocalRessources(CWD):
     AddBitmapFolder(os.path.join(CWD, "images"))
 
     # Internationalization
-    logger.debug("before AddCatalog")
     AddCatalog(os.path.join(CWD, "locale"))
-    print("after AddCatalog")
     ## windows7环境下，执行代码报ValueError: embedded null byte时，在原代码前面加一行代码：locale.setlocale(locale.LC_ALL,'en')即可解决
     # locale.setlocale(locale.LC_ALL, 'zh_CN')
     # locale.setlocale(locale.LC_CTYPE, 'zh_CN')

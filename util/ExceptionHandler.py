@@ -79,8 +79,13 @@ Traceback:
 
 
 def get_last_traceback(tb):
-    while tb and tb.tb_next:
-        tb = tb.tb_next
+    while True:
+        if not hasattr(tb, "tb_next"):
+            break
+        if tb.tb_next:
+            tb = tb.tb_next
+        else:
+            break
     return tb
 
 
@@ -91,8 +96,7 @@ def format_namespace(d, indent='    '):
 ignored_exceptions = []  # a problem with a line in a module is only reported once per session
 
 
-def AddExceptHook(app_version='[No version]'):
-
+def AddExceptHook(app_version='[No version]', logf=None):
     def save_bug_report(e_type, e_value, e_traceback, bug_report_path, date):
         info = {
             'app-title': wx.GetApp().GetAppName(),
@@ -109,7 +113,7 @@ def AddExceptHook(app_version='[No version]'):
         if e_traceback:
             info['traceback'] = ''.join(traceback.format_tb(e_traceback)) + '%s: %s' % (e_type, e_value)
             last_tb = get_last_traceback(e_traceback)
-            exception_locals = last_tb.tb_frame.f_locals  # the locals at the level of the stack trace where the exception actually occurred
+            exception_locals = last_tb.tb_frame.f_locals if last_tb else {};
             info['locals'] = format_namespace(exception_locals)
             if 'self' in exception_locals:
                 try:
@@ -123,22 +127,25 @@ def AddExceptHook(app_version='[No version]'):
         lst = list(info.keys())
         lst.sort()
         for a in lst:
-            output.write(a + ":\n" + str(info[a]) + "\n\n")
+            line = a + ":\n" + str(info[a]) + "\n\n"
+            output.write(line)
+            if logf is not None:
+                logf.write(line)
         output.close()
 
     def handle_exception(e_type, e_value, e_traceback, exit=False):
         traceback.print_exception(e_type, e_value,
                                   e_traceback)  # this is very helpful when there's an exception in the rest of this func
         last_tb = get_last_traceback(e_traceback)
-        if last_tb:
-            ex = (last_tb.tb_frame.f_code.co_filename, last_tb.tb_frame.f_lineno)
-            if ex not in ignored_exceptions:
-                ignored_exceptions.append(ex)
-                date = time.ctime()
-                path = tempfile.gettempdir() + os.sep + wx.GetApp().GetAppName()
-                bug_report_path = path + os.sep + "bug_report_" + time.strftime("%Y_%m_%d__%H-%M-%S") + ".txt"
-                save_bug_report(e_type, e_value, e_traceback, bug_report_path, date)
-                wx.CallAfter(Display_Exception_Dialog, e_type, e_value, e_traceback, bug_report_path, exit)
+        ex = (last_tb.tb_frame.f_code.co_filename if last_tb else "unknown",
+              last_tb.tb_frame.f_lineno if last_tb else None)
+        if ex not in ignored_exceptions:
+            ignored_exceptions.append(ex)
+            date = time.ctime()
+            path = tempfile.gettempdir() + os.sep + wx.GetApp().GetAppName()
+            bug_report_path = path + os.sep + "bug_report_" + time.strftime("%Y_%m_%d__%H-%M-%S") + ".txt"
+            save_bug_report(e_type, e_value, e_traceback, bug_report_path, date)
+            wx.CallAfter(Display_Exception_Dialog, e_type, e_value, e_traceback, bug_report_path, exit)
     # sys.excepthook = lambda *args: wx.CallAfter(handle_exception, *args)
     sys.excepthook = handle_exception
 

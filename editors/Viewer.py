@@ -25,10 +25,10 @@
 '''
 @todo: 当前显示区域的变量,监控状态
 '''
-import traceback
-from future.builtins import round
 from threading import Lock
 from time import time as gettime
+
+from future.builtins import round
 
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
@@ -686,7 +686,7 @@ class Viewer(EditorPanel, DebugViewer):
         self.Editor.SetBackgroundStyle(wx.BG_STYLE_CUSTOM)
         self.ResetView()
         self.LastClientSize = None
-        self.Scaling = None
+        self.Scaling = [[10, 10], [10, 10], [10, 10]]
         self.DrawGrid = True
         self.GridBrush = wx.TRANSPARENT_BRUSH
         self.PageSize = None
@@ -699,9 +699,12 @@ class Viewer(EditorPanel, DebugViewer):
         self.SearchResults = None
         self.CurrentFindHighlight = None
         self.InstancePath = instancepath
+        self.resourcePath = '.'.join(instancepath.split('.')[0:2])
         self.StartMousePos = None
         self.StartScreenPos = None
         self.InstanceName = DebugInstanceName(self)
+        self.loaded = False
+        self.showComment = True
 
         # Prevent search for highlighted element to be called too often
         self.LastHighlightCheckTime = gettime()
@@ -730,15 +733,16 @@ class Viewer(EditorPanel, DebugViewer):
 
         dc = wx.ClientDC(self.Editor)
         while True:
-            font = wx.Font(faces["size"], wx.SWISS, wx.NORMAL, wx.NORMAL, faceName=faces["mono"])
+            font = wx.Font((faces["size"]), wx.SWISS, wx.NORMAL, wx.NORMAL, faceName=faces["mono"])
             dc.SetFont(font)
             width, _height = dc.GetTextExtent("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-            if width < 260:
+            if width < (260):
                 break
             faces["size"] -= 1
         self.Editor.SetFont(font)
         self.MiniTextDC = wx.MemoryDC(wx.Bitmap(1, 1))
-        self.MiniTextDC.SetFont(wx.Font(faces["size"] * 0.75, wx.SWISS, wx.NORMAL, wx.NORMAL, faceName=faces["helv"]))
+        self.MiniTextDC.SetFont(
+            wx.Font((faces["size"]) * 0.75, wx.SWISS, wx.NORMAL, wx.NORMAL, faceName=faces["helv"]))
 
         self.CurrentScale = None
         self.SetScale(ZOOM_FACTORS.index(1.0), False)
@@ -765,6 +769,15 @@ class Viewer(EditorPanel, DebugViewer):
         self.Editor.Bind(wx.EVT_MOUSEWHEEL, self.OnMouseWheelWindow)
         self.Editor.Bind(wx.EVT_SIZE, self.OnMoveWindow)
         self.Editor.Bind(wx.EVT_MOUSE_EVENTS, self.OnViewerMouseEvent)
+        self.Editor.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
+        self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.onEVT_MOUSE_CAPTURE_LOST)
+        self.Blocks: dict = {}
+        self.Wires: dict = {}
+        self.Comments: dict = {}
+        self.Subscribed: dict = {}
+        self.SelectedElement = None
+        self.HighlightedElement = None
+        self.ToolTipElement = None
 
     # Destructor
     def __del__(self):
@@ -941,20 +954,20 @@ class Viewer(EditorPanel, DebugViewer):
         wires = list(self.Wires.keys())
         comments = list(self.Comments.values())
         if sort_blocks:
-            def id(item):
+            def Id(item):
                 return item.GetId()
 
-            blocks.sort(key=id)
+            blocks.sort(key=Id)
         if sort_wires:
             def wr(item):
                 return self.Wires[item]
 
             wires.sort(key=wr)
         if sort_comments:
-            def id(item):
+            def Id(item):
                 return item.GetId()
 
-            comments.sort(key=id)
+            comments.sort(key=Id)
         return blocks + wires + comments
 
     def GetContinuationByName(self, name):
@@ -1016,10 +1029,16 @@ class Viewer(EditorPanel, DebugViewer):
                     connector = connection.GetConnector()
                     if len(connector.Wires) == 1:
                         iec_path = self.GetElementIECPath(connector.Wires[0][0])
-        elif isinstance(element, LD_Contact):
-            iec_path = "%s.%s" % (instance_path, element.GetName())
+        elif isinstance(element, (LD_Contact, LD_Coil)):
+            if element.var and element.var.Class == "External":
+                iec_path = "%s.%s" % ('.'.join(instance_path.split('.')[0:2]), element.var.Name)
+            else:
+                iec_path = "%s.%s" % (instance_path, element.GetName())
         elif isinstance(element, SFC_Step):
-            iec_path = "%s.%s.X" % (instance_path, element.GetName())
+            if element.var.Class == "External":
+                iec_path = "%s.%s.X" % ('.'.join(instance_path.split('.')[0:2]), element.var.Name)
+            else:
+                iec_path = "%s.%s.X" % (instance_path, element.GetName())
         elif isinstance(element, SFC_Transition):
             connectors = element.GetConnectors()
             previous_steps = self.GetPreviousSteps(connectors["inputs"])
@@ -1060,7 +1079,7 @@ class Viewer(EditorPanel, DebugViewer):
     # Resets Viewer lists
     def ResetView(self):
         self.Blocks = {}
-        self.Wires = {}
+        self.Wires: dict = {}
         self.Comments = {}
         self.Subscribed = {}
         self.SelectedElement = None
@@ -1187,6 +1206,9 @@ class Viewer(EditorPanel, DebugViewer):
             refresh_rect = None
             self.ElementRefreshList_lock.acquire()
             for element in self.ElementRefreshList:
+                if not element.GetRedrawRect():
+                    logger.error("Element %s has no redraw rect", element.GetType())
+                    continue
                 if refresh_rect is None:
                     refresh_rect = element.GetRedrawRect()
                 else:
@@ -1447,7 +1469,7 @@ class Viewer(EditorPanel, DebugViewer):
         if selection is not None and selection[0].get(instance.id, False):
             self.SelectInGroup(element)
 
-    def CreateWires(self, start_connector, id, links, remaining_instances, selection=None):
+    def CreateWires(self, start_connector, Id, links, remaining_instances, selection=None):
         links_connected = True
         for link in links:
             refLocalId = link.refLocalId
@@ -1484,8 +1506,8 @@ class Viewer(EditorPanel, DebugViewer):
                 wire.EndConnected = end_connector
                 connected.RefreshConnectors()
                 self.AddWire(wire)
-                if selection is not None and (selection[1].get((id, refLocalId), False) or
-                                              selection[1].get((refLocalId, id), False)):
+                if selection is not None and (selection[1].get((Id, refLocalId), False) or
+                                              selection[1].get((refLocalId, Id), False)):
                     self.SelectInGroup(wire)
             else:
                 links_connected = False
@@ -1551,11 +1573,11 @@ class Viewer(EditorPanel, DebugViewer):
                 return connector, error
         return None, error
 
-    def FindElementById(self, id):
-        block = self.Blocks.get(id, None)
+    def FindElementById(self, Id):
+        block = self.Blocks.get(Id, None)
         if block is not None:
             return block
-        comment = self.Comments.get(id, None)
+        comment = self.Comments.get(Id, None)
         if comment is not None:
             return comment
         return None
@@ -1653,11 +1675,8 @@ class Viewer(EditorPanel, DebugViewer):
                 item.Check(True)
         menu.AppendSeparator()
         self.AddDefaultMenuItems(menu, block=True)
-        try:
-            self.Editor.PopupMenu(menu)
-            menu.Destroy()
-        except Exception as ex:
-            logger.error(traceback.format_exc())
+        self.Editor.PopupMenu(menu)
+        menu.Destroy()
 
     def PopupConnectionMenu(self):
         menu = wx.Menu(title='')
@@ -1817,8 +1836,8 @@ class Viewer(EditorPanel, DebugViewer):
                 self.TagName, None, "Connection%d", 0)
 
             # Create a connector to connect to wire
-            id = self.GetNewId()
-            connection = FBD_Connector(self, CONNECTOR, connection_name, id)
+            Id = self.GetNewId()
+            connection = FBD_Connector(self, CONNECTOR, connection_name, Id)
             connection.SetSize(*self.GetScaledSize(*connection.GetMinSize()))
 
             # Calculate position of connector at the right of start connector
@@ -1841,7 +1860,7 @@ class Viewer(EditorPanel, DebugViewer):
 
             # Add connector to Viewer and model
             self.AddBlock(connection)
-            self.Controler.AddEditedElementConnection(self.TagName, id,
+            self.Controler.AddEditedElementConnection(self.TagName, Id,
                                                       CONNECTOR)
             connection.RefreshModel()
             # Update redraw bbox with new connector bbox so that it will be
@@ -1849,8 +1868,8 @@ class Viewer(EditorPanel, DebugViewer):
             redraw_rect.Union(connection.GetRedrawRect())
 
             # Add new continuation
-            id = self.GetNewId()
-            connection = FBD_Connector(self, CONTINUATION, connection_name, id)
+            Id = self.GetNewId()
+            connection = FBD_Connector(self, CONTINUATION, connection_name, Id)
             connection.SetSize(*self.GetScaledSize(*connection.GetMinSize()))
 
             # Calculate position of connection at the left of end connector
@@ -1876,7 +1895,7 @@ class Viewer(EditorPanel, DebugViewer):
 
             # Add connection to Viewer and model
             self.AddBlock(connection)
-            self.Controler.AddEditedElementConnection(self.TagName, id,
+            self.Controler.AddEditedElementConnection(self.TagName, Id,
                                                       CONTINUATION)
             connection.RefreshModel()
             # Update redraw bbox with new connection bbox so that it will be
@@ -2268,13 +2287,17 @@ class Viewer(EditorPanel, DebugViewer):
                 else:
                     iec_path = self.GetElementIECPath(self.SelectedElement)
                     if iec_path is not None:
+                        if self.SelectedElement.var.Class == "External":  # 外部变量
+                            var_path = "%s.%s" % ('.'.join(iec_path.split('.')[0:2]), self.SelectedElement.var.Name)
+                        else:
+                            var_path = iec_path
                         if isinstance(self.SelectedElement, Wire):
                             if self.SelectedElement.EndConnected is not None:
                                 self.ParentWindow.OpenDebugViewer(
-                                    ITEM_VAR_LOCAL, iec_path,
+                                    ITEM_VAR_LOCAL, var_path,
                                     self.SelectedElement.EndConnected.GetType())
                         else:
-                            self.ParentWindow.OpenDebugViewer(ITEM_VAR_LOCAL, iec_path, "BOOL")
+                            self.ParentWindow.OpenDebugViewer(ITEM_VAR_LOCAL, var_path, "BOOL")
             elif event.ControlDown() and not event.ShiftDown():
                 if not isinstance(self.SelectedElement, Graphic_Group):
                     if isinstance(self.SelectedElement, FBD_Block):
@@ -2534,8 +2557,8 @@ class Viewer(EditorPanel, DebugViewer):
     # -------------------------------------------------------------------------------
 
     def AddVariableBlock(self, x, y, scaling, var_class, var_name, var_type):
-        id = self.GetNewId()
-        variable = FBD_Variable(self, var_class, var_name, var_type, id)
+        Id = self.GetNewId()
+        variable = FBD_Variable(self, var_class, var_name, var_type, Id)
         width, height = variable.GetMinSize()
         if scaling is not None:
             x = round(x / scaling[0]) * scaling[0]
@@ -2545,7 +2568,7 @@ class Viewer(EditorPanel, DebugViewer):
         variable.SetPosition(x, y)
         variable.SetSize(width, height)
         self.AddBlock(variable)
-        self.Controler.AddEditedElementVariable(self.GetTagName(), id, var_class)
+        self.Controler.AddEditedElementVariable(self.GetTagName(), Id, var_class)
         self.RefreshVariableModel(variable)
         self.RefreshBuffer()
         self.RefreshScrollBars()
@@ -2596,15 +2619,15 @@ class Viewer(EditorPanel, DebugViewer):
         dialog.SetPreviewFont(self.GetFont())
         dialog.SetMinElementSize((bbox.width, bbox.height))
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewId()
+            Id = self.GetNewId()
             values = dialog.GetValues()
             values.setdefault("name", "")
             block = FBD_Block(
-                self, values["type"], values["name"], id,
+                self, values["type"], values["name"], Id,
                 values["extension"], values["inputs"],
                 executionControl=values["executionControl"],
                 executionOrder=values["executionOrder"])
-            self.Controler.AddEditedElementBlock(self.TagName, id, values["type"], values.get("name", None))
+            self.Controler.AddEditedElementBlock(self.TagName, Id, values["type"], values.get("name", None))
             connector = None
             if wire is not None:
                 for input_connector in block.GetConnectors()["inputs"]:
@@ -2623,11 +2646,11 @@ class Viewer(EditorPanel, DebugViewer):
         dialog.SetPreviewFont(self.GetFont())
         dialog.SetMinElementSize((bbox.width, bbox.height))
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewId()
+            Id = self.GetNewId()
             values = dialog.GetValues()
-            variable = FBD_Variable(self, values["class"], values["expression"], values["var_type"], id)
+            variable = FBD_Variable(self, values["class"], values["expression"], values["var_type"], Id)
             variable.SetExecutionOrder(values["executionOrder"])
-            self.Controler.AddEditedElementVariable(self.TagName, id, values["class"])
+            self.Controler.AddEditedElementVariable(self.TagName, Id, values["class"])
             self.AddNewElement(variable, bbox, wire)
         dialog.Destroy()
 
@@ -2646,9 +2669,9 @@ class Viewer(EditorPanel, DebugViewer):
                       else None)
             dialog.Destroy()
         if values is not None:
-            id = self.GetNewId()
-            connection = FBD_Connector(self, values["type"], values["name"], id)
-            self.Controler.AddEditedElementConnection(self.TagName, id, values["type"])
+            Id = self.GetNewId()
+            connection = FBD_Connector(self, values["type"], values["name"], Id)
+            self.Controler.AddEditedElementConnection(self.TagName, Id, values["type"])
             self.AddNewElement(connection, bbox, wire)
 
     def AddNewComment(self, bbox):
@@ -2656,13 +2679,13 @@ class Viewer(EditorPanel, DebugViewer):
                                    self.GetFont())
         if dialog.ShowModal() == wx.ID_OK:
             value = dialog.GetValue()
-            id = self.GetNewId()
-            comment = Comment(self, value, id)
+            Id = self.GetNewId()
+            comment = Comment(self, value, Id)
             comment.SetPosition(bbox.x, bbox.y)
             min_width, min_height = comment.GetMinSize()
             comment.SetSize(*self.GetScaledSize(max(min_width, bbox.width), max(min_height, bbox.height)))
             self.AddComment(comment)
-            self.Controler.AddEditedElementComment(self.TagName, id)
+            self.Controler.AddEditedElementComment(self.TagName, Id)
             self.RefreshCommentModel(comment)
             self.RefreshBuffer()
             self.RefreshScrollBars()
@@ -2675,10 +2698,10 @@ class Viewer(EditorPanel, DebugViewer):
         dialog.SetPreviewFont(self.GetFont())
         dialog.SetMinElementSize((bbox.width, bbox.height))
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewId()
+            Id = self.GetNewId()
             values = dialog.GetValues()
-            contact = LD_Contact(self, values["modifier"], values["variable"], id)
-            self.Controler.AddEditedElementContact(self.TagName, id)
+            contact = LD_Contact(self, values["modifier"], values["variable"], Id)
+            self.Controler.AddEditedElementContact(self.TagName, Id)
             self.AddNewElement(contact, bbox, wire)
         dialog.Destroy()
 
@@ -2687,10 +2710,10 @@ class Viewer(EditorPanel, DebugViewer):
         dialog.SetPreviewFont(self.GetFont())
         dialog.SetMinElementSize((bbox.width, bbox.height))
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewId()
+            Id = self.GetNewId()
             values = dialog.GetValues()
-            coil = LD_Coil(self, values["modifier"], values["variable"], id)
-            self.Controler.AddEditedElementCoil(self.TagName, id)
+            coil = LD_Coil(self, values["modifier"], values["variable"], Id)
+            self.Controler.AddEditedElementCoil(self.TagName, Id)
             self.AddNewElement(coil, bbox, wire)
         dialog.Destroy()
 
@@ -2708,9 +2731,9 @@ class Viewer(EditorPanel, DebugViewer):
                       else None)
             dialog.Destroy()
         if values is not None:
-            id = self.GetNewId()
-            powerrail = LD_PowerRail(self, values["type"], id, values["pin_number"])
-            self.Controler.AddEditedElementPowerRail(self.TagName, id, values["type"])
+            Id = self.GetNewId()
+            powerrail = LD_PowerRail(self, values["type"], Id, values["pin_number"])
+            self.Controler.AddEditedElementPowerRail(self.TagName, Id, values["type"])
             self.AddNewElement(powerrail, bbox, wire)
 
     def AddNewStep(self, bbox, initial=False, wire=None):
@@ -2730,9 +2753,9 @@ class Viewer(EditorPanel, DebugViewer):
                       else None)
             dialog.Destroy()
         if values is not None:
-            id = self.GetNewId()
-            step = SFC_Step(self, values["name"], initial, id)
-            self.Controler.AddEditedElementStep(self.TagName, id)
+            Id = self.GetNewId()
+            step = SFC_Step(self, values["name"], initial, Id)
+            self.Controler.AddEditedElementStep(self.TagName, Id)
             for connector in ["input", "output", "action"]:
                 getattr(step, ("Add"
                                if values[connector]
@@ -2755,9 +2778,9 @@ class Viewer(EditorPanel, DebugViewer):
                       else None)
             dialog.Destroy()
         if values is not None:
-            id = self.GetNewId()
-            transition = SFC_Transition(self, values["type"], values["value"], values["priority"], id)
-            self.Controler.AddEditedElementTransition(self.TagName, id)
+            Id = self.GetNewId()
+            transition = SFC_Transition(self, values["type"], values["value"], values["priority"], Id)
+            self.Controler.AddEditedElementTransition(self.TagName, Id)
             if connection:
                 connector = transition.GetConditionConnector()
             else:
@@ -2769,10 +2792,10 @@ class Viewer(EditorPanel, DebugViewer):
         dialog.SetPreviewFont(self.GetFont())
         dialog.SetMinElementSize((bbox.width, bbox.height))
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewId()
+            Id = self.GetNewId()
             values = dialog.GetValues()
-            divergence = SFC_Divergence(self, values["type"], values["number"], id)
-            self.Controler.AddEditedElementDivergence(self.TagName, id, values["type"])
+            divergence = SFC_Divergence(self, values["type"], values["number"], Id)
+            self.Controler.AddEditedElementDivergence(self.TagName, Id, values["type"])
             self.AddNewElement(divergence, bbox, wire)
         dialog.Destroy()
 
@@ -2787,9 +2810,9 @@ class Viewer(EditorPanel, DebugViewer):
                                        choices,
                                        wx.DEFAULT_DIALOG_STYLE | wx.OK | wx.CANCEL)
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewId()
-            jump = SFC_Jump(self, dialog.GetStringSelection(), id)
-            self.Controler.AddEditedElementJump(self.TagName, id)
+            Id = self.GetNewId()
+            jump = SFC_Jump(self, dialog.GetStringSelection(), Id)
+            self.Controler.AddEditedElementJump(self.TagName, Id)
             self.AddNewElement(jump, bbox, wire)
         dialog.Destroy()
 
@@ -2799,9 +2822,9 @@ class Viewer(EditorPanel, DebugViewer):
         dialog.SetActionList(self.Controler.GetEditedElementActions(self.TagName, self.Debug))
         dialog.SetVariableList(self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug))
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewId()
-            actionblock = SFC_ActionBlock(self, dialog.GetValues(), id)
-            self.Controler.AddEditedElementActionBlock(self.TagName, id)
+            Id = self.GetNewId()
+            actionblock = SFC_ActionBlock(self, dialog.GetValues(), Id)
+            self.Controler.AddEditedElementActionBlock(self.TagName, Id)
             self.AddNewElement(actionblock, bbox, wire)
         dialog.Destroy()
 
@@ -2864,9 +2887,9 @@ class Viewer(EditorPanel, DebugViewer):
             variable.SetExecutionOrder(new_values["executionOrder"])
             rect = rect.Union(variable.GetRedrawRect())
             if old_values["class"] != new_values["class"]:
-                id = variable.GetId()
-                self.Controler.RemoveEditedElementInstance(self.TagName, id)
-                self.Controler.AddEditedElementVariable(self.TagName, id, new_values["class"])
+                Id = variable.GetId()
+                self.Controler.RemoveEditedElementInstance(self.TagName, Id)
+                self.Controler.AddEditedElementVariable(self.TagName, Id, new_values["class"])
             self.RefreshVariableModel(variable)
             self.RefreshBuffer()
             if old_values["executionOrder"] != new_values["executionOrder"]:
@@ -2895,9 +2918,9 @@ class Viewer(EditorPanel, DebugViewer):
             connection.SetSize(*self.GetScaledSize(values["width"], values["height"]))
             rect = rect.Union(connection.GetRedrawRect())
             if old_type != values["type"]:
-                id = connection.GetId()
-                self.Controler.RemoveEditedElementInstance(self.TagName, id)
-                self.Controler.AddEditedElementConnection(self.TagName, id, values["type"])
+                Id = connection.GetId()
+                self.Controler.RemoveEditedElementInstance(self.TagName, Id)
+                self.Controler.AddEditedElementConnection(self.TagName, Id, values["type"])
             self.RefreshConnectionModel(connection)
             if old_name != values["name"] and result == wx.ID_YESTOALL:
                 self.Controler.UpdateEditedElementUsedVariable(self.TagName, old_name, values["name"])
@@ -2965,9 +2988,9 @@ class Viewer(EditorPanel, DebugViewer):
             powerrail.SetSize(*self.GetScaledSize(values["width"], values["height"]))
             rect = rect.Union(powerrail.GetRedrawRect())
             if powerrail_type != values["type"]:
-                id = powerrail.GetId()
-                self.Controler.RemoveEditedElementInstance(self.TagName, id)
-                self.Controler.AddEditedElementPowerRail(self.TagName, id, values["type"])
+                Id = powerrail.GetId()
+                self.Controler.RemoveEditedElementInstance(self.TagName, Id)
+                self.Controler.AddEditedElementPowerRail(self.TagName, Id, values["type"])
             self.RefreshPowerRailModel(powerrail)
             self.RefreshBuffer()
             self.RefreshScrollBars()
@@ -3132,9 +3155,9 @@ class Viewer(EditorPanel, DebugViewer):
         rect = variable.GetRedrawRect(1, 1)
         if old_type != new_type:
             variable.SetType(new_type, variable.GetValueType())
-            id = variable.GetId()
-            self.Controler.RemoveEditedElementInstance(self.TagName, id)
-            self.Controler.AddEditedElementVariable(self.TagName, id, new_type)
+            Id = variable.GetId()
+            self.Controler.RemoveEditedElementInstance(self.TagName, Id)
+            self.Controler.AddEditedElementVariable(self.TagName, Id, new_type)
             self.RefreshVariableModel(variable)
             self.RefreshBuffer()
             self.RefreshVisibleElements()
@@ -3157,9 +3180,9 @@ class Viewer(EditorPanel, DebugViewer):
         rect = connection.GetRedrawRect(1, 1)
         if old_type != new_type:
             connection.SetType(new_type)
-            id = connection.GetId()
-            self.Controler.RemoveEditedElementInstance(self.TagName, id)
-            self.Controler.AddEditedElementConnection(self.TagName, id, new_type)
+            Id = connection.GetId()
+            self.Controler.RemoveEditedElementInstance(self.TagName, Id)
+            self.Controler.AddEditedElementConnection(self.TagName, Id, new_type)
             self.RefreshConnectionModel(connection)
             self.RefreshBuffer()
             self.RefreshScrollBars()
@@ -3203,12 +3226,9 @@ class Viewer(EditorPanel, DebugViewer):
 
     def RefreshCoilModel(self, coil):
         coilid = coil.GetId()
-        infos = {}
-        infos["name"] = coil.GetName()
-        infos["type"] = coil.GetType()
-        infos["x"], infos["y"] = coil.GetPosition()
-        infos["width"], infos["height"] = coil.GetSize()
-        infos["connectors"] = coil.GetConnectors()
+        infos = {"name": coil.GetName(), "type": coil.GetType(), "x": (coil.GetPosition())[0],
+                 "y": (coil.GetPosition())[1], "width": (coil.GetSize())[0], "height": (coil.GetSize())[1],
+                 "connectors": coil.GetConnectors()}
         self.Controler.SetEditedElementCoilInfos(self.TagName, coilid, infos)
 
     def RefreshStepModel(self, step):
@@ -3474,16 +3494,16 @@ class Viewer(EditorPanel, DebugViewer):
 
     def GenerateNewName(self, element=None, blocktype=None, exclude=None):
         if element is not None and isinstance(element, SFC_Step):
-            format = "Step%d"
+            Format = "Step%d"
         else:
             if element is not None:
                 blocktype = element.GetType()
             if blocktype is None:
                 blocktype = "Block"
-            format = "%s%%d" % blocktype
+            Format = "%s%%d" % blocktype
         return self.Controler.GenerateNewName(self.TagName,
                                               None,
-                                              format,
+                                              Format,
                                               exclude=exclude,
                                               debug=self.Debug)
 
@@ -3604,6 +3624,7 @@ class Viewer(EditorPanel, DebugViewer):
         else:
             self.Highlights = [(infos, start, end, highlight) for (infos, start, end, highlight) in self.Highlights if
                                highlight != highlight_type]
+        self.RefreshView()
 
     def AddHighlight(self, infos, start, end, highlight_type):
         EditorPanel.AddHighlight(self, infos, start, end, highlight_type)
@@ -3692,7 +3713,7 @@ class Viewer(EditorPanel, DebugViewer):
     def DoDrawing(self, dc, printing=False):
         if printing:
             if getattr(dc, "printing", False):
-                font = wx.Font(self.GetFont().GetPointSize(), wx.MODERN, wx.NORMAL, wx.NORMAL)
+                font = wx.Font((self.GetFont().GetPointSize()), wx.MODERN, wx.NORMAL, wx.NORMAL)
                 dc.SetFont(font)
             else:
                 dc.SetFont(self.GetFont())
@@ -3703,24 +3724,24 @@ class Viewer(EditorPanel, DebugViewer):
             dc.SetPen(wx.TRANSPARENT_PEN)
             dc.SetBrush(self.GridBrush)
             xstart, ystart = self.GetViewStart()
-            window_size = self.Editor.GetClientSize()
-            width, height = self.Editor.GetVirtualSize()
+            window_size = (self.Editor.GetClientSize())
+            width, height = (self.Editor.GetVirtualSize())
             width = int(max(width, xstart * SCROLLBAR_UNIT + window_size[0]) / self.ViewScale[0])
             height = int(max(height, ystart * SCROLLBAR_UNIT + window_size[1]) / self.ViewScale[1])
             dc.DrawRectangle(1, 1, width, height)
         if self.PageSize is not None and not printing:
             dc.SetPen(self.PagePen)
             xstart, ystart = self.GetViewStart()
-            window_size = self.Editor.GetClientSize()
+            window_size = (self.Editor.GetClientSize())
             if self.PageSize[0] != 0:
-                for x in range(self.PageSize[0] - (xstart * SCROLLBAR_UNIT) % self.PageSize[0],
-                               int(window_size[0] / self.ViewScale[0]), self.PageSize[0]):
+                for x in list(range(self.PageSize[0] - (xstart * SCROLLBAR_UNIT) % self.PageSize[0],
+                                    int(window_size[0] / self.ViewScale[0]), self.PageSize[0])):
                     dc.DrawLine(xstart * SCROLLBAR_UNIT + x + 1, int(ystart * SCROLLBAR_UNIT / self.ViewScale[0]),
                                 xstart * SCROLLBAR_UNIT + x + 1,
                                 int((ystart * SCROLLBAR_UNIT + window_size[1]) / self.ViewScale[0]))
             if self.PageSize[1] != 0:
-                for y in range(self.PageSize[1] - (ystart * SCROLLBAR_UNIT) % self.PageSize[1],
-                               int(window_size[1] / self.ViewScale[1]), self.PageSize[1]):
+                for y in list(range(self.PageSize[1] - (ystart * SCROLLBAR_UNIT) % self.PageSize[1],
+                                    int(window_size[1] / self.ViewScale[1]), self.PageSize[1])):
                     dc.DrawLine(int(xstart * SCROLLBAR_UNIT / self.ViewScale[0]), ystart * SCROLLBAR_UNIT + y + 1,
                                 int((xstart * SCROLLBAR_UNIT + window_size[0]) / self.ViewScale[1]),
                                 ystart * SCROLLBAR_UNIT + y + 1)
@@ -3762,3 +3783,23 @@ class Viewer(EditorPanel, DebugViewer):
         wx.BufferedPaintDC(self.Editor, dc.GetAsBitmap())
         if self.Debug:
             DebugViewer.RefreshNewData(self)
+
+    def onEVT_MOUSE_CAPTURE_LOST(self, event):
+        if self.HasCapture():
+            self.ReleaseMouse()
+
+    def setDebug(self, instancepath):
+        if instancepath:
+            self.InstancePath = instancepath
+            self.resourcePath = '.'.join(instancepath.split('.')[0:2])
+            self.Debug = True
+            EditorPanel.Debug = True
+            DebugViewer.Debug = True
+            self.SetDataProducer(self.Controler)
+        else:
+            self.Debug = False
+            EditorPanel.Debug = False
+            DebugViewer.Debug = False
+            self.UnsubscribeAllDataConsumers()
+            self.SetDataProducer(None)
+        self.RefreshView()

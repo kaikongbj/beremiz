@@ -29,8 +29,6 @@ import wx
 # -------------------------------------------------------------------------------
 from loguru import logger
 
-import resources
-
 BitmapLibrary = {}
 BitmapFolders = []
 
@@ -42,20 +40,12 @@ BitmapFolders = []
 
 
 def AddBitmapFolder(path):
-    """
-    Args:
-        path:
-    """
     if os.path.exists(path) and os.path.isdir(path) and path not in BitmapFolders:
         BitmapFolders.append(path)
         logger.debug('AddBitmapFolder %s' % path)
 
 
 def SearchBitmap(bmp_name):
-    """
-    Args:
-        bmp_name:
-    """
     for folder in BitmapFolders:
         bmp_path = os.path.join(folder, bmp_name + ".png")
         if os.path.isfile(bmp_path):
@@ -64,15 +54,6 @@ def SearchBitmap(bmp_name):
 
 
 def GetBitmap(bmp_name1, bmp_name2=None, size=None):
-    """
-    Args:
-        bmp_name1:
-        bmp_name2:
-        size:
-    """
-    bmp = resources.GetBitmap(bmp_name1, bmp_name2, size)
-    if bmp:
-        return bmp
     bmp = BitmapLibrary.get((bmp_name1, bmp_name2, size))
     if bmp is not None:
         return bmp

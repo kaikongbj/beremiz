@@ -30,7 +30,7 @@ import signal
 import subprocess
 import sys
 import time
-from threading import Timer, Lock, Thread, Semaphore
+from threading import Timer, Lock, Thread, Semaphore, Condition
 
 import wx
 
@@ -40,16 +40,11 @@ output_encoding = locale.getdefaultlocale()[1]
 
 
 class outputThread(Thread):
-    """Thread is used to print the output of a command to the stdout"""
+    """
+    Thread is used to print the output of a command to the stdout
+    """
 
     def __init__(self, Proc, fd, callback=None, endcallback=None):
-        """
-        Args:
-            Proc:
-            fd:
-            callback:
-            endcallback:
-        """
         Thread.__init__(self)
         self.killed = False
         self.finished = False
@@ -90,25 +85,6 @@ class ProcessLogger(object):
                  timeout=None, outlimit=None, errlimit=None,
                  endlog=None, keyword=None, kill_it=False, cwd=None,
                  encoding=None, output_encoding=None):
-        """
-        Args:
-            logger:
-            Command:
-            finish_callback:
-            no_stdout:
-            no_stderr:
-            no_gui:
-            timeout:
-            outlimit:
-            errlimit:
-            endlog:
-            keyword:
-            kill_it:
-            cwd:
-            encoding:
-            output_encoding:
-        """
-        assert (logger)
         self.logger = logger
         if not isinstance(Command, list):
             self.Command_str = Command
@@ -163,12 +139,12 @@ class ProcessLogger(object):
             popenargs["shell"] = False
 
         if timeout:
-            self._timeout = timeout
             self.timeout = Timer(timeout, self.endlog)
             self.timeout.start()
         else:
             self.timeout = None
-            self._timeout = None
+        if _debug and self.logger:
+            self.logger.write("(DEBUG) launching:\n" + self.Command_str + "\n")
 
         self.Proc = subprocess.Popen(self.Command, **popenargs)
 
@@ -185,71 +161,52 @@ class ProcessLogger(object):
             self.errors)
         self.errt.start()
         self.startsem.release()
-        self.startTime = time.time()
+        self.spinwakeuplock = Lock()
+        self.spinwakeupcond = Condition(self.spinwakeuplock)
+        self.spinwakeuptimer = None
 
     def output(self, v):
-        """
-        Args:
-            v:
-        """
         if v and self.output_encoding:
             v = v.decode(self.output_encoding)
-            self.outdata.append(v)
-            self.outlen += 1
-        if not self.no_stdout:
-            self.logger.info(v)
+        self.outdata.append(v)
+        self.outlen += 1
+        if self.logger and not self.no_stdout:
+            self.logger.write(v)
         if (self.keyword and v.find(self.keyword) != -1) or (self.outlimit and self.outlen > self.outlimit):
             self.endlog()
 
     def errors(self, v):
-        """
-        Args:
-            v:
-        """
         if v and self.output_encoding:
             v = v.decode(self.output_encoding)
-            self.errdata.append(v)
-            self.errlen += 1
-        if not self.no_stderr:
-            self.logger.warning(v)
+        self.errdata.append(v)
+        self.errlen += 1
+        if self.logger and not self.no_stderr:
+            self.logger.write_warning(v)
         if self.errlimit and self.errlen > self.errlimit:
             self.endlog()
 
     def log_the_end(self, ecode, pid):
-        """
-        Args:
-            ecode:
-            pid:
-        """
         if self.logger is not None:
-            self.logger.info(self.Command_str + "\n")
-            self.logger.warning(_("exited with status {a1} (pid {a2})\n").format(a1=str(ecode), a2=str(pid)))
+            self.logger.write(self.Command_str + "\n")
+            self.logger.write_warning(_("exited with status {a1} (pid {a2})\n").format(a1=str(ecode), a2=str(pid)))
 
     def finish(self, pid, ecode):
         # avoid running function before start is finished
-        """
-        Args:
-            pid:
-            ecode:
-        """
         self.startsem.acquire()
         self.startsem.release()
         if self.timeout:
             self.timeout.cancel()
         self.exitcode = ecode
-        if _debug or self.exitcode != 0:
+        if self.exitcode != 0:
             self.log_the_end(ecode, pid)
         if self.finish_callback is not None:
             self.finish_callback(self, ecode, pid)
         self.errt.join()
         self.finishsem.release()
+        self.spinwakeup()
 
     def kill(self, gently=True):
         # avoid running kill before start is finished
-        """
-        Args:
-            gently:
-        """
         self.startsem.acquire()
         self.startsem.release()
 
@@ -277,21 +234,25 @@ class ProcessLogger(object):
             if not self.outt.finished and self.kill_it:
                 self.kill()
             self.finishsem.release()
+            self.spinwakeup()
+
+    def spinwakeup(self):
+        with self.spinwakeuplock:
+            if self.spinwakeuptimer is not None:
+                self.spinwakeuptimer.cancel()
+            self.spinwakeuptimer = None
+            self.spinwakeupcond.notify()
 
     def spin(self):
-        if os.name in ("nt", "ce"):
-
-            while not self.finishsem.acquire(blocking=False) and (
-                    not self._timeout or ((time.time() - self.startTime) * 1000) < self._timeout):
+        start = time.time()
+        if self.logger:
+            while not self.finishsem.acquire(False):
                 # eventLoop = wx.GUIEventLoop()
-                # eventLoop.Dispatch()
-                pass
-            try:
-                return [self.exitcode, "".join([x for x in self.outdata]),
-                        "".join([x for x in self.errdata])]
-            except:
-                return [self.exitcode, "".join([x for x in self.outdata]),
-                        "".join([x for x in self.errdata])]
+                with self.spinwakeuplock:
+                    self.spinwakeuptimer = Timer(0.1, self.spinwakeup)
+                    self.spinwakeuptimer.start()
+                    self.spinwakeupcond.wait()
+                    self.logger.progress("%.3fs" % (time.time() - start))
         else:
             self.finishsem.acquire()
-            return [self.exitcode, "".join(self.outdata), "".join(self.errdata)]
+        return [self.exitcode, "".join(self.outdata), "".join(self.errdata)]

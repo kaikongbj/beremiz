@@ -42,6 +42,7 @@ from Beremiz.plcopen.structures import ST_BLOCK_START_KEYWORDS, IEC_BLOCK_START_
 #                         Textual programs Viewer class
 # -------------------------------------------------------------------------------
 
+_ = wx.GetTranslation
 
 NEWLINE = "\n"
 NUMBERS = [str(i) for i in range(10)]
@@ -71,7 +72,7 @@ HIGHLIGHT_TYPES = {
 
 
 def LineStartswith(line, symbols):
-    return reduce(lambda x, y: x or y, map(line.startswith, symbols), False)
+    return reduce(lambda x, y: x or y, list(map(line.startswith, symbols)), False)
 
 
 class TextViewer(EditorPanel):
@@ -357,7 +358,7 @@ class TextViewer(EditorPanel):
                         message = _("\"%s\" pou already exists!") % var_name
                     else:
                         var_type = values[2]
-                        if not var_name.upper() in [name.upper() for name in
+                        if var_name.upper() not in [name.upper() for name in
                                                     self.Controler.GetEditedElementVariables(self.TagName, self.Debug)]:
                             self.Controler.AddEditedElementPouVar(self.TagName,
                                                                   var_type,
@@ -380,7 +381,7 @@ class TextViewer(EditorPanel):
                 elif var_name.upper() in [name.upper() for name in self.Controler.GetProjectPouNames(self.Debug)]:
                     message = _("\"%s\" pou already exists!") % var_name
                 else:
-                    if not var_name.upper() in [name.upper() for name in
+                    if var_name.upper() not in [name.upper() for name in
                                                 self.Controler.GetEditedElementVariables(self.TagName, self.Debug)]:
                         kwargs = dict(description=values[4]) if len(values) > 4 else {}
                         self.Controler.AddEditedElementPouExternalVar(self.TagName, values[2], var_name, **kwargs)
@@ -449,7 +450,7 @@ class TextViewer(EditorPanel):
         if self.CurrentAction is not None:
             self.EndBuffering()
             self.CurrentAction = None
-            self.Buffering == "Off"
+            self.Buffering = "Off"
 
     def GetBufferState(self):
         if not self.Debug and self.TextSyntax != "ALL":
@@ -482,7 +483,7 @@ class TextViewer(EditorPanel):
             column = self.Editor.GetXOffset()
             old_text = self.GetText()
             new_text = self.Controler.GetEditedElementText(self.TagName, self.Debug)
-            if old_text != new_text:
+            if new_text and old_text != new_text:
                 self.SetText(new_text)
                 new_cursor_pos = GetCursorPos(old_text, new_text)
                 self.Editor.LineScroll(column, line)
@@ -870,11 +871,11 @@ class TextViewer(EditorPanel):
 
         if self.Buffering == "ShouldStart":
             self.StartBuffering()
-            self.Buffering == "On"
+            self.Buffering = "On"
         elif self.Buffering == "ShouldRestart":
             self.EndBuffering()
             self.StartBuffering()
-            self.Buffering == "On"
+            self.Buffering = "On"
 
         self.Controler.SetEditedElementText(self.TagName, self.GetText())
         self.ResetSearchResults()
@@ -919,9 +920,9 @@ class TextViewer(EditorPanel):
                         elif words[0].upper() in ["JMP", "JMPC", "JMPNC"]:
                             kw = self.Jumps
                         else:
-                            kw = self.Variables.keys()
+                            kw = list(self.Variables.keys())
                 else:
-                    kw = self.Keywords + self.Variables.keys() + self.Functions.keys()
+                    kw = self.Keywords + list(self.Variables.keys()) + list(self.Functions.keys())
                 if len(kw) > 0:
                     if len(words[-1]) > 0:
                         kw = [keyword for keyword in kw if keyword.startswith(words[-1])]
@@ -1004,6 +1005,18 @@ class TextViewer(EditorPanel):
             if highlight_start_pos < end_pos and highlight_end_pos > start_pos:
                 self.StartStyling(highlight_start_pos)
                 self.SetStyling(highlight_end_pos - highlight_start_pos, highlight_type)
-                self.StartStyling(highlight_start_pos)
-                until_end = max(0, len(self.Editor.GetText()) - highlight_end_pos)
-                self.SetStyling(until_end, wx.stc.STC_STYLE_DEFAULT)
+                # self.StartStyling(highlight_start_pos)
+                # until_end = max(0, len(self.Editor.GetText()) - highlight_end_pos)
+                # self.SetStyling(until_end, wx.stc.STC_STYLE_DEFAULT)
+
+    def setDebug(self, instancepath):
+        if instancepath:
+            self.Editor.SetReadOnly(True)
+            self.InstancePath = instancepath
+            self.Debug = True
+            EditorPanel.Debug = True
+        else:
+            self.Debug = False
+            EditorPanel.Debug = False
+            self.Editor.SetReadOnly(False)
+        self.RefreshView()

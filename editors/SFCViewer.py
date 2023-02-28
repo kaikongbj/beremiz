@@ -26,6 +26,7 @@
 from .Viewer import *
 from ..graphics.SFC_Objects import *
 
+_ = wx.GetTranslation
 SFC_Objects = (SFC_Step, SFC_ActionBlock, SFC_Transition, SFC_Divergence, SFC_Jump)
 
 
@@ -112,8 +113,8 @@ class SFC_Viewer(Viewer):
             next:
         """
         previous = connector.GetParentBlock()
-        id = self.GetNewIdRef()
-        transition = SFC_Transition(self, "reference", "", 0, id)
+        Id = self.GetNewIdRef()
+        transition = SFC_Transition(self, "reference", "", 0, Id)
         pos = connector.GetPosition(False)
         transition.SetPosition(pos.x, pos.y + SFC_WIRE_MIN_SIZE)
         transition_connectors = transition.GetConnectors()
@@ -124,7 +125,7 @@ class SFC_Viewer(Viewer):
             previous.RefreshOutputPosition()
         wire.SetPoints([wx.Point(pos.x, pos.y + GetWireSize(previous)), wx.Point(pos.x, pos.y)])
         self.AddBlock(transition)
-        self.Controler.AddEditedElementTransition(self.TagName, id)
+        self.Controler.AddEditedElementTransition(self.TagName, Id)
         self.RefreshTransitionModel(transition)
         if next:
             wire = self.ConnectConnectors(next, transition_connectors["output"])
@@ -155,13 +156,13 @@ class SFC_Viewer(Viewer):
         if len(output_wires) != 1:
             return
         output_wire = output_wires[0][0]
-        next = output_wire.StartConnected
+        Next = output_wire.StartConnected
         output_wire.Clean()
         self.RemoveWire(output_wire)
         transition.Clean()
         self.RemoveBlock(transition)
         self.Controler.RemoveEditedElementInstance(self.TagName, transition.GetId())
-        wire = self.ConnectConnectors(next, previous)
+        wire = self.ConnectConnectors(Next, previous)
         return wire
 
     def CreateStep(self, name, connector, next=None):
@@ -172,8 +173,8 @@ class SFC_Viewer(Viewer):
             next:
         """
         previous = connector.GetParentBlock()
-        id = self.GetNewIdRef()
-        step = SFC_Step(self, name, False, id)
+        Id = self.GetNewIdRef()
+        step = SFC_Step(self, name, False, Id)
         if next:
             step.AddOutput()
         min_width, min_height = step.GetMinSize()
@@ -188,7 +189,7 @@ class SFC_Viewer(Viewer):
             previous.RefreshOutputPosition()
         wire.SetPoints([wx.Point(pos.x, pos.y + GetWireSize(previous)), wx.Point(pos.x, pos.y)])
         self.AddBlock(step)
-        self.Controler.AddEditedElementStep(self.TagName, id)
+        self.Controler.AddEditedElementStep(self.TagName, Id)
         self.RefreshStepModel(step)
         if next:
             wire = self.ConnectConnectors(next, step_connectors["output"])
@@ -223,19 +224,19 @@ class SFC_Viewer(Viewer):
             if len(output_wires) != 1:
                 return
             output_wire = output_wires[0][0]
-            next = output_wire.StartConnected
+            Next = output_wire.StartConnected
             output_wire.Clean()
             self.RemoveWire(output_wire)
         else:
-            next = None
+            Next = None
         action = step.GetActionConnected()
         if action:
             self.DeleteActionBlock(action.GetParentBlock())
         step.Clean()
         self.RemoveBlock(step)
         self.Controler.RemoveEditedElementInstance(self.TagName, step.GetId())
-        if next and previous:
-            wire = self.ConnectConnectors(next, previous)
+        if Next and previous:
+            wire = self.ConnectConnectors(Next, previous)
             return wire
         else:
             return None
@@ -513,15 +514,15 @@ class SFC_Viewer(Viewer):
         dialog.SetVariables(self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug))
         dialog.SetStepNames([block.GetName() for block in self.Blocks if isinstance(block, SFC_Step)])
         if dialog.ShowModal() == wx.ID_OK:
-            id = self.GetNewIdRef()
+            Id = self.GetNewIdRef()
             name = dialog.GetValue()
-            step = SFC_Step(self, name, True, id)
+            step = SFC_Step(self, name, True, Id)
             min_width, min_height = step.GetMinSize()
             step.SetPosition(pos.x, pos.y)
             width, height = step.GetSize()
             step.SetSize(max(min_width, width), max(min_height, height))
             self.AddBlock(step)
-            self.Controler.AddEditedElementStep(self.TagName, id)
+            self.Controler.AddEditedElementStep(self.TagName, Id)
             self.RefreshStepModel(step)
             self.RefreshBuffer()
             self.RefreshScrollBars()
@@ -539,7 +540,7 @@ class SFC_Viewer(Viewer):
                 if self.IsWire(self.SelectedElement):
                     self.SelectedElement.SetSelectedSegment(None)
                     previous = self.SelectedElement.EndConnected
-                    next = self.SelectedElement.StartConnected
+                    Next = self.SelectedElement.StartConnected
                     self.SelectedElement.Clean()
                     self.RemoveWire(self.SelectedElement)
                 else:
@@ -550,7 +551,7 @@ class SFC_Viewer(Viewer):
                         if len(wires) != 1:
                             return
                         wire = wires[0][0]
-                        next = wire.StartConnected
+                        Next = wire.StartConnected
                         wire.Clean()
                         self.RemoveWire(wire)
                     else:
@@ -558,18 +559,20 @@ class SFC_Viewer(Viewer):
                         connectors = self.SelectedElement.GetConnectors()
                         self.RefreshStepModel(self.SelectedElement)
                         previous = connectors["output"]
-                        next = None
+                        Next = None
                 previous_block = previous.GetParentBlock()
-                if isinstance(previous_block, SFC_Step) or isinstance(previous_block, SFC_Divergence) and previous_block.GetType() in [SELECTION_DIVERGENCE, SELECTION_CONVERGENCE]:
+                if isinstance(previous_block, SFC_Step) or isinstance(previous_block,
+                                                                      SFC_Divergence) and previous_block.GetType() in [
+                    SELECTION_DIVERGENCE, SELECTION_CONVERGENCE]:
                     transition = self.CreateTransition(previous)
                     transition_connectors = transition.GetConnectors()
-                    step = self.CreateStep(name, transition_connectors["output"], next)
+                    step = self.CreateStep(name, transition_connectors["output"], Next)
                 else:
                     step = self.CreateStep(name, previous)
                     step.AddOutput()
                     step.RefreshModel()
                     step_connectors = step.GetConnectors()
-                    transition = self.CreateTransition(step_connectors["output"], next)
+                    self.CreateTransition(step_connectors["output"], Next)
                 if self.IsWire(self.SelectedElement):
                     self.SelectedElement = wire
                     self.SelectedElement.SetSelectedSegment(0)
@@ -596,15 +599,15 @@ class SFC_Viewer(Viewer):
                     self.RefreshStepModel(self.SelectedElement)
                     connectors = self.SelectedElement.GetConnectors()
                     pos = connectors["action"].GetPosition(False)
-                    id = self.GetNewIdRef()
-                    actionblock = SFC_ActionBlock(self, [], id)
+                    Id = self.GetNewIdRef()
+                    actionblock = SFC_ActionBlock(self, [], Id)
                     actionblock.SetPosition(pos.x + SFC_WIRE_MIN_SIZE, pos.y - SFC_STEP_DEFAULT_SIZE[1] // 2)
                     actionblock_connector = actionblock.GetConnector()
                     wire = self.ConnectConnectors(actionblock_connector, connectors["action"])
                     wire.SetPoints([wx.Point(pos.x + SFC_WIRE_MIN_SIZE, pos.y), wx.Point(pos.x, pos.y)])
                     actionblock.SetActions(actions)
                     self.AddBlock(actionblock)
-                    self.Controler.AddEditedElementActionBlock(self.TagName, id)
+                    self.Controler.AddEditedElementActionBlock(self.TagName, Id)
                     self.RefreshActionBlockModel(actionblock)
                     self.RefreshBuffer()
                     self.RefreshScrollBars()
@@ -612,16 +615,18 @@ class SFC_Viewer(Viewer):
                 dialog.Destroy()
 
     def AddDivergence(self):
-        if self.SelectedElement in self.Wires or isinstance(self.SelectedElement, Graphic_Group) or isinstance(self.SelectedElement, SFC_Step):
+        if self.SelectedElement in self.Wires or isinstance(self.SelectedElement, Graphic_Group) or isinstance(
+                self.SelectedElement, SFC_Step):
             dialog = SFCDivergenceDialog(self.ParentWindow, self.Controler, self.TagName)
             dialog.SetPreviewFont(self.GetFont())
             if dialog.ShowModal() == wx.ID_OK:
                 value = dialog.GetValues()
                 if value["type"] == SELECTION_DIVERGENCE:
-                    if self.SelectedElement in self.Wires and isinstance(self.SelectedElement.EndConnected.GetParentBlock(), SFC_Step):
+                    if self.SelectedElement in self.Wires and isinstance(
+                            self.SelectedElement.EndConnected.GetParentBlock(), SFC_Step):
                         self.SelectedElement.SetSelectedSegment(None)
                         previous = self.SelectedElement.EndConnected
-                        next = self.SelectedElement.StartConnected
+                        _next = self.SelectedElement.StartConnected
                         self.SelectedElement.Clean()
                         self.RemoveWire(self.SelectedElement)
                         self.SelectedElement = None
@@ -633,7 +638,7 @@ class SFC_Viewer(Viewer):
                             if len(wires) != 1:
                                 return
                             wire = wires[0][0]
-                            next = wire.StartConnected
+                            _next = wire.StartConnected
                             wire.Clean()
                             self.RemoveWire(wire)
                         else:
@@ -641,11 +646,11 @@ class SFC_Viewer(Viewer):
                             connectors = self.SelectedElement.GetConnectors()
                             self.RefreshStepModel(self.SelectedElement)
                             previous = connectors["output"]
-                            next = None
+                            _next = None
                     else:
                         return
-                    id = self.GetNewIdRef()
-                    divergence = SFC_Divergence(self, SELECTION_DIVERGENCE, value["number"], id)
+                    _id = self.GetNewIdRef()
+                    divergence = SFC_Divergence(self, SELECTION_DIVERGENCE, value["number"], _id)
                     pos = previous.GetPosition(False)
                     previous_block = previous.GetParentBlock()
                     wire_size = GetWireSize(previous_block)
@@ -655,28 +660,29 @@ class SFC_Viewer(Viewer):
                     previous_block.RefreshOutputPosition()
                     wire.SetPoints([wx.Point(pos.x, pos.y + wire_size), wx.Point(pos.x, pos.y)])
                     self.AddBlock(divergence)
-                    self.Controler.AddEditedElementDivergence(self.TagName, id, value["type"])
+                    self.Controler.AddEditedElementDivergence(self.TagName, _id, value["type"])
                     self.RefreshDivergenceModel(divergence)
                     for _index, connector in enumerate(divergence_connectors["outputs"]):
-                        if next:
-                            wire = self.ConnectConnectors(next, connector)
+                        if _next:
+                            wire = self.ConnectConnectors(_next, connector)
                             pos = connector.GetPosition(False)
-                            next_pos = next.GetPosition(False)
-                            next_block = next.GetParentBlock()
+                            next_pos = _next.GetPosition(False)
+                            next_block = _next.GetParentBlock()
                             divergence.RefreshOutputPosition((0, pos.y + SFC_WIRE_MIN_SIZE - next_pos.y))
                             divergence.RefreshConnectedPosition(connector)
                             wire.SetPoints([wx.Point(pos.x, pos.y + SFC_WIRE_MIN_SIZE), wx.Point(pos.x, pos.y)])
                             next_block.RefreshModel()
-                            next = None
+                            _next = None
                         else:
                             transition = self.CreateTransition(connector)
                             transition_connectors = transition.GetConnectors()
                             _step = self.CreateStep("Step", transition_connectors["output"])
                 elif value["type"] == SIMULTANEOUS_DIVERGENCE:
-                    if self.SelectedElement in self.Wires and isinstance(self.SelectedElement.EndConnected.GetParentBlock(), SFC_Transition):
+                    if self.SelectedElement in self.Wires and isinstance(
+                            self.SelectedElement.EndConnected.GetParentBlock(), SFC_Transition):
                         self.SelectedElement.SetSelectedSegment(None)
                         previous = self.SelectedElement.EndConnected
-                        next = self.SelectedElement.StartConnected
+                        _next = self.SelectedElement.StartConnected
                         self.SelectedElement.Clean()
                         self.RemoveWire(self.SelectedElement)
                         self.SelectedElement = None
@@ -688,7 +694,7 @@ class SFC_Viewer(Viewer):
                             if len(wires) != 1:
                                 return
                             wire = wires[0][0]
-                            next = wire.StartConnected
+                            _next = wire.StartConnected
                             wire.Clean()
                             self.RemoveWire(wire)
                         else:
@@ -696,14 +702,14 @@ class SFC_Viewer(Viewer):
                             connectors = self.SelectedElement.GetConnectors()
                             self.RefreshStepModel(self.SelectedElement)
                             previous = connectors["output"]
-                            next = None
+                            _next = None
                         transition = self.CreateTransition(previous)
                         transition_connectors = transition.GetConnectors()
                         previous = transition_connectors["output"]
                     else:
                         return
-                    id = self.GetNewIdRef()
-                    divergence = SFC_Divergence(self, SIMULTANEOUS_DIVERGENCE, value["number"], id)
+                    _id = self.GetNewIdRef()
+                    divergence = SFC_Divergence(self, SIMULTANEOUS_DIVERGENCE, value["number"], _id)
                     pos = previous.GetPosition(False)
                     previous_block = previous.GetParentBlock()
                     wire_size = GetWireSize(previous_block)
@@ -713,28 +719,28 @@ class SFC_Viewer(Viewer):
                     previous_block.RefreshOutputPosition()
                     wire.SetPoints([wx.Point(pos.x, pos.y + wire_size), wx.Point(pos.x, pos.y)])
                     self.AddBlock(divergence)
-                    self.Controler.AddEditedElementDivergence(self.TagName, id, value["type"])
+                    self.Controler.AddEditedElementDivergence(self.TagName, _id, value["type"])
                     self.RefreshDivergenceModel(divergence)
                     for _index, connector in enumerate(divergence_connectors["outputs"]):
-                        if next:
-                            wire = self.ConnectConnectors(next, connector)
+                        if _next:
+                            wire = self.ConnectConnectors(_next, connector)
                             pos = connector.GetPosition(False)
-                            next_pos = next.GetPosition(False)
-                            next_block = next.GetParentBlock()
+                            next_pos = _next.GetPosition(False)
+                            next_block = _next.GetParentBlock()
                             divergence.RefreshOutputPosition((0, pos.y + SFC_WIRE_MIN_SIZE - next_pos.y))
                             divergence.RefreshConnectedPosition(connector)
                             wire.SetPoints([wx.Point(pos.x, pos.y + SFC_WIRE_MIN_SIZE), wx.Point(pos.x, pos.y)])
                             next_block.RefreshModel()
-                            next = None
+                            _next = None
                         else:
                             _step = self.CreateStep("Step", connector)
                 elif isinstance(self.SelectedElement, Graphic_Group) and len(self.SelectedElement.GetElements()) > 1:
-                    next = None
+                    _next = None
                     for element in self.SelectedElement.GetElements():
                         connectors = element.GetConnectors()
-                        if not isinstance(element, SFC_Step) or connectors["output"] and next:
+                        if not isinstance(element, SFC_Step) or connectors["output"] and _next:
                             return
-                        elif connectors["output"] and not next:
+                        elif connectors["output"] and not _next:
                             wires = connectors["output"].GetWires()
                             if len(wires) != 1:
                                 return
@@ -745,7 +751,7 @@ class SFC_Viewer(Viewer):
                                 if len(wires) != 1:
                                     return
                             wire = wires[0][0]
-                            next = wire.StartConnected
+                            _next = wire.StartConnected
                             wire.Clean()
                             self.RemoveWire(wire)
                     inputs = []
@@ -768,8 +774,8 @@ class SFC_Viewer(Viewer):
                             inputs.append(transition_connectors["output"])
                         else:
                             inputs.append(input_connectors["output"])
-                    id = self.GetNewId()
-                    divergence = SFC_Divergence(self, value["type"], len(inputs), id)
+                    _id = self.GetNewId()
+                    divergence = SFC_Divergence(self, value["type"], len(inputs), _id)
                     pos = inputs[0].GetPosition(False)
                     divergence.SetPosition(pos.x, pos.y + SFC_WIRE_MIN_SIZE)
                     divergence_connectors = divergence.GetConnectors()
@@ -784,13 +790,13 @@ class SFC_Viewer(Viewer):
                     pos = divergence_connectors["outputs"][0].GetRelPosition()
                     divergence.MoveConnector(divergence_connectors["outputs"][0], - pos.x)
                     self.AddBlock(divergence)
-                    self.Controler.AddEditedElementDivergence(self.TagName, id, value["type"])
+                    self.Controler.AddEditedElementDivergence(self.TagName, _id, value["type"])
                     self.RefreshDivergenceModel(divergence)
-                    if next:
-                        wire = self.ConnectConnectors(next, divergence_connectors["outputs"][0])
+                    if _next:
+                        wire = self.ConnectConnectors(_next, divergence_connectors["outputs"][0])
                         pos = divergence_connectors["outputs"][0].GetPosition(False)
-                        next_pos = next.GetPosition(False)
-                        next_block = next.GetParentBlock()
+                        next_pos = _next.GetPosition(False)
+                        next_block = _next.GetParentBlock()
                         divergence.RefreshOutputPosition((0, pos.y + SFC_WIRE_MIN_SIZE - next_pos.y))
                         divergence.RefreshConnectedPosition(divergence_connectors["outputs"][0])
                         wire.SetPoints([wx.Point(pos.x, pos.y + SFC_WIRE_MIN_SIZE), wx.Point(pos.x, pos.y)])
@@ -818,11 +824,11 @@ class SFC_Viewer(Viewer):
                 divergence.AddBranch()
                 self.RefreshDivergenceModel(divergence)
             else:
-                type = divergence.GetType()
-                if type in [SELECTION_DIVERGENCE, SIMULTANEOUS_DIVERGENCE]:
+                _type = divergence.GetType()
+                if _type in [SELECTION_DIVERGENCE, SIMULTANEOUS_DIVERGENCE]:
                     divergence.AddBranch()
                     divergence_connectors = divergence.GetConnectors()
-                    if type == SELECTION_DIVERGENCE:
+                    if _type == SELECTION_DIVERGENCE:
                         transition = self.CreateTransition(divergence_connectors["outputs"][-1])
                         transition_connectors = transition.GetConnectors()
                         previous = transition_connectors["output"]
@@ -864,12 +870,12 @@ class SFC_Viewer(Viewer):
                 step_connectors = self.SelectedElement.GetConnectors()
                 transition = self.CreateTransition(step_connectors["output"])
                 transition_connectors = transition.GetConnectors()
-                id = self.GetNewId()
-                jump = SFC_Jump(self, value, id)
+                _id = self.GetNewId()
+                jump = SFC_Jump(self, value, _id)
                 pos = transition_connectors["output"].GetPosition(False)
                 jump.SetPosition(pos.x, pos.y + SFC_WIRE_MIN_SIZE)
                 self.AddBlock(jump)
-                self.Controler.AddEditedElementJump(self.TagName, id)
+                self.Controler.AddEditedElementJump(self.TagName, _id)
                 jump_connector = jump.GetConnector()
                 wire = self.ConnectConnectors(jump_connector, transition_connectors["output"])
                 transition.RefreshOutputPosition()
@@ -925,16 +931,16 @@ class SFC_Viewer(Viewer):
                     previous_block = previous.GetParentBlock()
                 else:
                     previous_block = None
-                next = step.GetNextConnector()
-                if next:
-                    next_block = next.GetParentBlock()
+                _next = step.GetNextConnector()
+                if _next:
+                    next_block = _next.GetParentBlock()
                 else:
                     next_block = None
                 if isinstance(next_block, SFC_Transition):
                     self.RemoveTransition(next_block)
-                    next = step.GetNextConnector()
-                    if next:
-                        next_block = next.GetParentBlock()
+                    _next = step.GetNextConnector()
+                    if _next:
+                        next_block = _next.GetParentBlock()
                     else:
                         next_block = None
                 elif isinstance(previous_block, SFC_Transition):
@@ -947,10 +953,12 @@ class SFC_Viewer(Viewer):
                 wire = self.RemoveStep(step)
                 self.SelectedElement = None
                 if next_block:
-                    if isinstance(next_block, SFC_Divergence) and next_block.GetType() == SIMULTANEOUS_CONVERGENCE and isinstance(previous_block, SFC_Divergence) and previous_block.GetType() == SIMULTANEOUS_DIVERGENCE:
+                    if isinstance(next_block,
+                                  SFC_Divergence) and next_block.GetType() == SIMULTANEOUS_CONVERGENCE and isinstance(
+                        previous_block, SFC_Divergence) and previous_block.GetType() == SIMULTANEOUS_DIVERGENCE:
                         wire.Clean()
                         self.RemoveWire(wire)
-                        next_block.RemoveBranch(next)
+                        next_block.RemoveBranch(_next)
                         if next_block.GetBranchNumber() < 2:
                             self.DeleteDivergence(next_block)
                         else:
@@ -962,7 +970,7 @@ class SFC_Viewer(Viewer):
                             previous_block.RefreshModel()
                     else:
                         pos = previous.GetPosition(False)
-                        next_pos = next.GetPosition(False)
+                        next_pos = _next.GetPosition(False)
                         wire_size = GetWireSize(previous_block)
                         previous_block.RefreshOutputPosition((0, pos.y + wire_size - next_pos.y))
                         wire.SetPoints([wx.Point(pos.x, pos.y + wire_size), wx.Point(pos.x, pos.y)])
@@ -993,18 +1001,18 @@ class SFC_Viewer(Viewer):
         else:
             previous = transition.GetPreviousConnector()
             previous_block = previous.GetParentBlock()
-            next = transition.GetNextConnector()
-            next_block = next.GetParentBlock()
+            _next = transition.GetNextConnector()
+            next_block = _next.GetParentBlock()
             if isinstance(previous_block,
                           SFC_Divergence) and previous_block.GetType() == SELECTION_DIVERGENCE and isinstance(
-                    next_block, SFC_Divergence) and next_block.GetType() == SELECTION_CONVERGENCE:
+                next_block, SFC_Divergence) and next_block.GetType() == SELECTION_CONVERGENCE:
                 wires = previous.GetWires()
                 if len(wires) != 1:
                     return
                 wire = wires[0][0]
                 wire.Clean()
                 self.RemoveWire(wire)
-                wires = next.GetWires()
+                wires = _next.GetWires()
                 if len(wires) != 1:
                     return
                 wire = wires[0][0]
@@ -1018,7 +1026,7 @@ class SFC_Viewer(Viewer):
                     self.DeleteDivergence(previous_block)
                 else:
                     self.RefreshDivergenceModel(previous_block)
-                next_block.RemoveBranch(next)
+                next_block.RemoveBranch(_next)
                 if next_block.GetBranchNumber() < 2:
                     self.DeleteDivergence(next_block)
                 else:
@@ -1033,29 +1041,29 @@ class SFC_Viewer(Viewer):
             Viewer.DeleteDivergence(self, divergence)
         else:
             connectors = divergence.GetConnectors()
-            type = divergence.GetType()
-            if type in [SELECTION_CONVERGENCE, SIMULTANEOUS_CONVERGENCE]:
+            _type = divergence.GetType()
+            if _type in [SELECTION_CONVERGENCE, SIMULTANEOUS_CONVERGENCE]:
                 wires = connectors["outputs"][0].GetWires()
                 if len(wires) > 1:
                     return
                 elif len(wires) == 1:
-                    next = wires[0][0].StartConnected
-                    next_block = next.GetParentBlock()
+                    _next = wires[0][0].StartConnected
+                    next_block = _next.GetParentBlock()
                     wire = wires[0][0]
                     wire.Clean()
                     self.RemoveWire(wire)
                 else:
-                    next = None
+                    _next = None
                     next_block = None
                 for index, connector in enumerate(connectors["inputs"]):
-                    if next and index == 0:
+                    if _next and index == 0:
                         wires = connector.GetWires()
                         wire = wires[0][0]
                         previous = wires[0][0].EndConnected
                         wire.Clean()
                         self.RemoveWire(wire)
                     else:
-                        if type == SELECTION_CONVERGENCE:
+                        if _type == SELECTION_CONVERGENCE:
                             wires = connector.GetWires()
                             previous_block = wires[0][0].EndConnected.GetParentBlock()
                             self.RemoveTransition(previous_block)
@@ -1080,11 +1088,11 @@ class SFC_Viewer(Viewer):
                 divergence.Clean()
                 self.RemoveBlock(divergence)
                 self.Controler.RemoveEditedElementInstance(self.TagName, divergence.GetId())
-                if next:
-                    wire = self.ConnectConnectors(next, previous)
+                if _next:
+                    wire = self.ConnectConnectors(_next, previous)
                     previous_block = previous.GetParentBlock()
                     previous_pos = previous.GetPosition(False)
-                    next_pos = next.GetPosition(False)
+                    next_pos = _next.GetPosition(False)
                     wire_size = GetWireSize(previous_block)
                     previous_block.RefreshOutputPosition((0, previous_pos.y + wire_size - next_pos.y))
                     wire.SetPoints([wx.Point(previous_pos.x, previous_pos.y + wire_size),
@@ -1105,18 +1113,19 @@ class SFC_Viewer(Viewer):
                 if len(wires) != 1:
                     return
                 wire = wires[0][0]
-                next = wire.StartConnected
-                next_block = next.GetParentBlock()
+                _next = wire.StartConnected
+                next_block = _next.GetParentBlock()
                 wire.Clean()
                 self.RemoveWire(wire)
                 divergence.Clean()
                 self.RemoveBlock(divergence)
                 self.Controler.RemoveEditedElementInstance(self.TagName, divergence.GetId())
-                wire = self.ConnectConnectors(next, previous)
+                wire = self.ConnectConnectors(_next, previous)
                 previous_pos = previous.GetPosition(False)
-                next_pos = next.GetPosition(False)
+                next_pos = _next.GetPosition(False)
                 wire_size = GetWireSize(previous_block)
-                previous_block.RefreshOutputPosition((previous_pos.x - next_pos.x, previous_pos.y + wire_size - next_pos.y))
+                previous_block.RefreshOutputPosition(
+                    (previous_pos.x - next_pos.x, previous_pos.y + wire_size - next_pos.y))
                 wire.SetPoints([wx.Point(previous_pos.x, previous_pos.y + wire_size),
                                 wx.Point(previous_pos.x, previous_pos.y)])
                 if isinstance(next_block, SFC_Divergence):

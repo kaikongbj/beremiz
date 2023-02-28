@@ -2,7 +2,6 @@
 
 import wx
 
-from bvpac.controls.DiscoveryPanel import nDiscoveryPanel
 from ..connectors import ConnectorSchemes, EditorClassFromScheme
 
 _ = wx.GetTranslation
@@ -115,7 +114,7 @@ class UriEditor(wx.Dialog):
             self.scheme_editor = EditorClass(scheme, self)
         else:
             # None is for searching local network
-            self.scheme_editor = nDiscoveryPanel(self, service_type)
+            self.scheme_editor = DiscoveryPanel(self, service_type)
 
         self.editor_sizer.Add(self.scheme_editor)
         self.scheme_editor.Refresh()

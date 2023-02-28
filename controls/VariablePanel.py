@@ -32,8 +32,10 @@ from .CustomGrid import CustomGrid
 from .CustomTable import CustomTable
 from .LocationCellEditor import LocationCellEditor
 from .SelectionCellEditor import SelectionCellEditor
+from ..PLCControler import VARIABLE_NAME_SUFFIX_MODEL
 from ..check import check_var_name
-from ..graphics.GraphicCommons import ERROR_HIGHLIGHT
+from ..dialogs.ArrayTypeDialog import ArrayTypeDialog
+from ..graphics.GraphicCommons import ERROR_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD
 from ..plcopen.VariableInfoCollector import _VariableInfos
 from ..plcopen.structures import LOCATIONDATATYPES, TestIdentifier, IEC_KEYWORDS, DefaultType
 from ..util.BitmapLibrary import GetBitmap
@@ -261,7 +263,7 @@ class VariableTable(CustomTable):
 
 
 class VariableDropTarget(wx.TextDropTarget):
-    """
+    '''
     This allows dragging a variable location from somewhere to the Location
     column of a variable row.
 
@@ -270,7 +272,7 @@ class VariableDropTarget(wx.TextDropTarget):
 
     c_ext/CFileEditor.py has an example of this (you can drag a C extension
     variable to the Location column of the variable panel).
-    """
+    '''
 
     def __init__(self, parent):
         wx.TextDropTarget.__init__(self)
@@ -332,7 +334,7 @@ class VariableDropTarget(wx.TextDropTarget):
                                         selected = None
                                     dialog.Destroy()
                                     if selected is None:
-                                        return
+                                        return False
                                     if selected == 0:
                                         location = "%I" + location
                                     elif selected == 1:
@@ -343,16 +345,14 @@ class VariableDropTarget(wx.TextDropTarget):
                             if message is None:
                                 self.ParentWindow.Table.SetValue(row, col, location)
                                 self.ParentWindow.Table.ResetView(self.ParentWindow.VariablesGrid)
-                                self.changed = True
-                                # self.ParentWindow.SaveValues()
+                                self.ParentWindow.SaveValues()
                 elif colname == "Initial Value" and values[1] == "Constant":
                     if not self.ParentWindow.Table.GetValueByName(row, "Edit"):
                         message = _("Can't set an initial value to a function block instance")
                     else:
                         self.ParentWindow.Table.SetValue(row, col, values[0])
                         self.ParentWindow.Table.ResetView(self.ParentWindow.VariablesGrid)
-                        self.changed = True
-                        # self.ParentWindow.SaveValues()
+                        self.ParentWindow.SaveValues()
             elif (element_type not in ["config", "resource", "function"] and values[1] == "Global" and
                   self.ParentWindow.Filter in ["All", "Interface", "External"] or
                   element_type != "function" and values[1] in ["location", "NamedConstant"]):
@@ -432,14 +432,14 @@ class VariableDropTarget(wx.TextDropTarget):
                         var_infos.Class = "External"
                     var_infos.Number = len(self.ParentWindow.Values)
                     self.ParentWindow.Values.append(var_infos)
-                    self.changed = True
-                    # self.ParentWindow.SaveValues()
+                    self.ParentWindow.SaveValues()
                     self.ParentWindow.RefreshValues()
                 else:
                     message = _("\"%s\" element for this pou already exists!") % var_name
 
         if message is not None:
             wx.CallAfter(self.ShowMessage, message)
+            return False
         return True
 
     def ShowMessage(self, message):
@@ -463,7 +463,7 @@ class VariablePanel(wx.Panel):
         self.DeleteButton = None
         self.AddButton = None
         self.VARIABLE_CHOICES_DICT = dict([(_(_class), _class) for
-                                           _class in GetFilterChoiceTransfer().keys()])
+                                           _class in list(GetFilterChoiceTransfer().keys())])
 
         self.MainSizer = wx.FlexGridSizer(cols=1, hgap=10, rows=2, vgap=0)
         self.MainSizer.AddGrowableCol(0)
@@ -558,11 +558,10 @@ class VariablePanel(wx.Panel):
         self.Controler = controler
         self.ElementType = element_type
         self.Debug = debug
-        self.changed = False
 
-        # self.RefreshHighlightsTimer = wx.Timer(self, -1)
-        # self.Bind(wx.EVT_TIMER, self.OnRefreshHighlightsTimer,
-        #           self.RefreshHighlightsTimer)
+        self.RefreshHighlightsTimer = wx.Timer(self, -1)
+        self.Bind(wx.EVT_TIMER, self.OnRefreshHighlightsTimer,
+                  self.RefreshHighlightsTimer)
 
         self.Filter = "All"
         self.FilterChoices = []
@@ -670,8 +669,7 @@ class VariablePanel(wx.Panel):
             else:
                 self.Values.append(row_content)
                 new_row = self.Table.GetNumberRows()
-            # self.SaveValues()
-            self.changed = True
+            self.SaveValues()
             if self.ElementType == "resource":
                 self.ParentWindow.RefreshView(variablepanel=False)
             self.RefreshValues()
@@ -682,12 +680,10 @@ class VariablePanel(wx.Panel):
         def _DeleteVariable(row):
             if _GetRowEdit(row):
                 self.Values.remove(self.Table.GetRow(row))
-                self.changed = True
-                # self.SaveValues()
+                self.SaveValues()
                 if self.ElementType == "resource":
                     self.ParentWindow.RefreshView(variablepanel=False)
                 self.RefreshValues()
-                self.RefreshView(reload=False)
 
         setattr(self.VariablesGrid, "_DeleteRow", _DeleteVariable)
 
@@ -696,8 +692,7 @@ class VariablePanel(wx.Panel):
                 new_row = max(0, min(row + move, len(self.Values) - 1))
                 if new_row != row:
                     self.Values.insert(new_row, self.Values.pop(row))
-                    self.changed = True
-                    # self.SaveValues()
+                    self.SaveValues()
                     self.RefreshValues()
                 return new_row
             return row
@@ -853,8 +848,8 @@ class VariablePanel(wx.Panel):
         self.Table.filter(t)
         self.VariablesGrid.Refresh()
 
-    # def __del__(self):
-    # self.RefreshHighlightsTimer.Stop()
+    def __del__(self):
+        self.RefreshHighlightsTimer.Stop()
 
     def SetTagName(self, tagname):
         self.TagName = tagname
@@ -876,43 +871,40 @@ class VariablePanel(wx.Panel):
         description = None
 
         words = self.TagName.split("::")
-        if not self.loaded or reload:
-            if self.ElementType == "config":
-                self.Values = self.Controler.GetConfigurationGlobalVars(words[1], self.Debug)
-            elif self.ElementType == "resource":
-                self.Values = self.Controler.GetConfigurationResourceGlobalVars(words[1], words[2], self.Debug)
-            else:
-                if self.ElementType == "function":
-                    self.ReturnType.Clear()
-                    for data_type in self.Controler.GetDataTypes(self.TagName, debug=self.Debug):
-                        self.ReturnType.Append(data_type)
-                    returnType = self.Controler.GetEditedElementInterfaceReturnType(self.TagName, debug=self.Debug)
-                description = self.Controler.GetPouDescription(words[1])
-                self.Values = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
-            self.changed = False
-            self.loaded = True
+        if self.ElementType == "config":
+            self.Values = self.Controler.GetConfigurationGlobalVars(words[1], self.Debug)
+        elif self.ElementType == "resource":
+            self.Values = self.Controler.GetConfigurationResourceGlobalVars(words[1], words[2], self.Debug)
+        else:
+            if self.ElementType == "function":
+                self.ReturnType.Clear()
+                for data_type in self.Controler.GetDataTypes(self.TagName, debug=self.Debug):
+                    self.ReturnType.Append(data_type)
+                returnType = self.Controler.GetEditedElementInterfaceReturnType(self.TagName, debug=self.Debug)
+            description = self.Controler.GetPouDescription(words[1])
+            self.Values = self.Controler.GetEditedElementInterfaceVars(self.TagName, debug=self.Debug)
 
-            if returnType is not None:
-                self.ReturnType.SetStringSelection(returnType)
-                self.ReturnType.Enable(not self.Debug)
-                self.ReturnTypeLabel.Show()
-                self.ReturnType.Show()
-            else:
-                self.ReturnType.Enable(False)
-                self.ReturnTypeLabel.Hide()
-                self.ReturnType.Hide()
+        if returnType is not None:
+            self.ReturnType.SetStringSelection(returnType)
+            self.ReturnType.Enable(not self.Debug)
+            self.ReturnTypeLabel.Show()
+            self.ReturnType.Show()
+        else:
+            self.ReturnType.Enable(False)
+            self.ReturnTypeLabel.Hide()
+            self.ReturnType.Hide()
 
-            if description is not None:
-                self.Description.SetValue(description)
-                self.Description.Enable(not self.Debug)
-                self.DescriptionLabel.Show()
-                self.Description.Show()
-            else:
-                self.Description.Enable(False)
-                self.DescriptionLabel.Hide()
-                self.Description.Hide()
+        if description is not None:
+            self.Description.SetValue(description)
+            self.Description.Enable(not self.Debug)
+            self.DescriptionLabel.Show()
+            self.Description.Show()
+        else:
+            self.Description.Enable(False)
+            self.DescriptionLabel.Hide()
+            self.Description.Hide()
 
-            self.RefreshValues()
+        self.RefreshValues()
         self.VariablesGrid.RefreshButtons()
         self.MainSizer.Layout()
 
@@ -922,7 +914,6 @@ class VariablePanel(wx.Panel):
         self.Controler.BufferProject()
         self.ParentWindow.RefreshView(variablepanel=False)
         self.ParentWindow._Refresh(TITLE, FILEMENU, EDITMENU, POUINSTANCEVARIABLESPANEL, LIBRARYTREE)
-        self.changed = True
         event.Skip()
 
     def OnDescriptionChanged(self, event):
@@ -932,7 +923,6 @@ class VariablePanel(wx.Panel):
         if new_description != old_description:
             self.Controler.SetPouDescription(words[1], new_description)
             self.ParentWindow._Refresh(TITLE, FILEMENU, EDITMENU, PAGETITLES, POUINSTANCEVARIABLESPANEL, LIBRARYTREE)
-            self.changed = True
         event.Skip()
 
     def OnClassFilter(self, event):
@@ -962,7 +952,6 @@ class VariablePanel(wx.Panel):
         """ propagate renaming of variable to the rest of the project """
         if old_name != "":
             self.Controler.UpdateEditedElementUsedVariable(self.TagName, old_name, new_name)
-        self.changed = True
         # self.SaveValues()
         self.Controler.BufferProject()
         wx.CallAfter(self.ParentWindow.RefreshView, False)
@@ -991,17 +980,16 @@ class VariablePanel(wx.Panel):
         if colname == "Name" and value != "":
             message = self.CheckVariableName(value, row)
             if message is None:
-                # self.SaveValues(False)
+                self.SaveValues(False)
                 old_value = self.Table.GetOldValue()
                 self.OnVariableNameChange(old_value, value)
         else:
-            # self.SaveValues()
+            self.SaveValues()
             if colname == "Class":
                 self.ClearLocation(row, col, value)
-                # wx.CallAfter(self.RefreshView)
+                wx.CallAfter(self.ParentWindow.RefreshView)
             elif colname == "Location":
-                wx.CallAfter(self.RefreshView)
-        self.changed = True
+                wx.CallAfter(self.ParentWindow.RefreshView)
 
         if message is not None:
             wx.CallAfter(self.ShowErrorMessage, message)
@@ -1010,14 +998,12 @@ class VariablePanel(wx.Panel):
             event.Skip()
 
     def ClearLocation(self, row, col, value):
-        if self.Values[row].Location != '' and self.Table.GetColLabelValue(col, False) == 'Class' and value not in [
-            "Local", "Global"] or self.Table.GetColLabelValue(col,
-                                                              False) == 'Type' and not self.Controler.IsLocatableType(
-            value):
-            self.Values[row].Location = ''
-            self.changed = True
-            self.RefreshValues()
-            # self.SaveValues()
+        if self.Values[row].Location != '':
+            if self.Table.GetColLabelValue(col, False) == 'Class' and value not in ["Local", "Global"] or \
+                    self.Table.GetColLabelValue(col, False) == 'Type' and not self.Controler.IsLocatableType(value):
+                self.Values[row].Location = ''
+                self.RefreshValues()
+                self.SaveValues()
 
     def BuildStdIECTypesMenu(self, type_menu):
         # build a submenu containing standard IEC types
@@ -1110,8 +1096,7 @@ class VariablePanel(wx.Panel):
             row = self.VariablesGrid.GetGridCursorRow()
             self.Table.SetValueByName(row, "Type", base_type)
             self.Table.ResetView(self.VariablesGrid)
-            self.changed = True
-            # self.SaveValues(False)
+            self.SaveValues(False)
             self.ParentWindow.RefreshView(variablepanel=False)
             self.Controler.BufferProject()
             self.ParentWindow._Refresh(TITLE, FILEMENU, EDITMENU, PAGETITLES, POUINSTANCEVARIABLESPANEL, LIBRARYTREE)
@@ -1119,7 +1104,6 @@ class VariablePanel(wx.Panel):
         return VariableTypeFunction
 
     def VariableArrayTypeFunction(self, event):
-        from ..dialogs.ArrayTypeDialog import ArrayTypeDialog
         row = self.VariablesGrid.GetGridCursorRow()
         dialog = ArrayTypeDialog(self,
                                  self.Controler.GetDataTypes(self.TagName),
@@ -1127,8 +1111,7 @@ class VariablePanel(wx.Panel):
         if dialog.ShowModal() == wx.ID_OK:
             self.Table.SetValueByName(row, "Type", dialog.GetValue())
             self.Table.ResetView(self.VariablesGrid)
-            self.changed = True
-            # self.SaveValues(False)
+            self.SaveValues(False)
             self.ParentWindow.RefreshView(variablepanel=False)
             self.Controler.BufferProject()
             self.ParentWindow._Refresh(TITLE, FILEMENU, EDITMENU, PAGETITLES, POUINSTANCEVARIABLESPANEL, LIBRARYTREE)
@@ -1140,7 +1123,8 @@ class VariablePanel(wx.Panel):
             var_name = self.Table.GetValueByName(row, "Name")
             var_class = self.Table.GetValueByName(row, "Class")
             var_type = self.Table.GetValueByName(row, "Type")
-            data = wx.TextDataObject(str((var_name, var_class, var_type, self.TagName)))
+            var_doc = self.Table.GetValueByName(row, "Documentation")
+            data = wx.TextDataObject(str((var_name, var_class, var_type, self.TagName, var_doc)))
             dragSource = wx.DropSource(self.VariablesGrid)
             dragSource.SetData(data)
             dragSource.DoDragDrop()
@@ -1155,7 +1139,7 @@ class VariablePanel(wx.Panel):
         self.Table.SetData(data)
         self.Table.ResetView(self.VariablesGrid)
 
-    def SaveValues(self, buffer=True, refersh=True):
+    def SaveValues(self, buffer=True):
         words = self.TagName.split("::")
         if self.ElementType == "config":
             self.Controler.SetConfigurationGlobalVars(words[1], self.Values)
@@ -1167,8 +1151,6 @@ class VariablePanel(wx.Panel):
             self.Controler.SetPouInterfaceVars(words[1], self.Values)
         if buffer:
             self.Controler.BufferProject()
-            wx.CallAfter(self.ParentWindow._Refresh, TITLE, FILEMENU, EDITMENU, PAGETITLES, POUINSTANCEVARIABLESPANEL,
-                         LIBRARYTREE)
 
     def SaveValue(self, row, buffer=True):
         value = self.Values[row - 1]
@@ -1220,7 +1202,7 @@ class VariablePanel(wx.Panel):
             cell_visible = infos[0]
         colnames = [colname.lower() for colname in self.Table.colnames]
         self.VariablesGrid.MakeCellVisible(cell_visible, colnames.index(infos[1]))
-        # self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
+        self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
 
     def RemoveVariableHighlight(self, infos, highlight_type):
         if isinstance(infos[0], tuple):
@@ -1228,8 +1210,23 @@ class VariablePanel(wx.Panel):
                 self.Table.RemoveHighlight(self.VariablesGrid, (i,) + infos[1:], highlight_type=highlight_type)
         else:
             self.Table.RemoveHighlight(self.VariablesGrid, infos, highlight_type)
-        # self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
+        self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
 
     def ClearHighlights(self, highlight_type=None):
         self.Table.ClearHighlights(highlight_type)
-        # self.Table.ResetView(self.VariablesGrid)
+        self.Table.ResetView(self.VariablesGrid)
+
+    def GenerateNewName(self, tagname, name: str, forma, start_idx=0, exclude=None, debug=False):
+        if name is not None:
+            result = re.search(VARIABLE_NAME_SUFFIX_MODEL, name)
+            if result is not None:
+                forma = name[:result.start(1)] + '%d'
+                start_idx = int(result.group(1))
+            else:
+                forma = name + '%d'
+        names = list(map(lambda x: x.Name.upper(), self.Values))
+        i = start_idx
+        while name is None or name.upper() in names:
+            name = (forma % i)
+            i += 1
+        return name

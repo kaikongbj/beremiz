@@ -1,0 +1,7 @@
+
+<xsd:element name="platformio">
+    <xsd:complexType>
+        %(toolchain_platformio)s
+        <xsd:attribute name="ONLINE_DEBUG" type="xsd:boolean"  default="true"/>
+    </xsd:complexType>
+</xsd:element>

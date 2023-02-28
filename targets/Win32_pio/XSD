@@ -1,0 +1,7 @@
+
+                  <xsd:element name="Win32_pio">
+                    <xsd:complexType>
+                      %(toolchain_platformio)s
+                    </xsd:complexType>
+                  </xsd:element>
+

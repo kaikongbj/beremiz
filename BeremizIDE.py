@@ -24,24 +24,29 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-from __future__ import absolute_import
-from __future__ import print_function
-
+import asyncio
+import locale
 import os
 import pickle
+import random
+import shutil
 import signal
 import sys
+import tempfile
 import time
+import traceback
 from threading import Lock, Timer, currentThread
 from time import time as gettime
 
 import wx.lib.buttons
 import wx.lib.statbmp
 import wx.stc
+from loguru import logger
+from wxasync import StartCoroutine
 
-import version
-from Beremiz.Beremiz_service import Bpath
-from IDEFrame import \
+from APPVersion import appchannel
+from Beremiz import version
+from Beremiz.IDEFrame import \
     TITLE, \
     EDITORTOOLBAR, \
     FILEMENU, \
@@ -53,19 +58,39 @@ from IDEFrame import \
     PAGETITLES, \
     IDEFrame, \
     EncodeFileSystemPath, \
-    DecodeFileSystemPath
-from LocalRuntimeMixin import LocalRuntimeMixin
-from ProjectController import ProjectController, GetAddMenuItems, MATIEC_ERROR_MODEL
-from controls import EnhancedStatusBar as esb
-from controls.CustomStyledTextCtrl import CustomStyledTextCtrl
-from controls.LogViewer import LogViewer
-from dialogs.AboutDialog import ShowAboutDialog
-from editors.DataTypeEditor import DataTypeEditor
-from editors.EditorPanel import EditorPanel
-from editors.ResourceEditor import ConfigurationEditor, ResourceEditor
-from editors.TextViewer import TextViewer
-from editors.Viewer import Viewer
-from plcopen.types_enums import \
+    DecodeFileSystemPath, ID_PLCOPENEDITOREDITORTOOLBARCOIL, ID_PLCOPENEDITOREDITORTOOLBARCONTACT, USETAB, \
+    ID_PLCOPENEDITOREDITORTOOLBARCOMMENT, ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, ID_PLCOPENEDITOREDITORTOOLBARBLOCK, \
+    ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL, ID_PLCOPENEDITOREDITORTOOLBARINITIALSTEP, ID_PLCOPENEDITOREDITORTOOLBARSTEP, \
+    ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, ID_PLCOPENEDITOREDITORTOOLBARACTIONBLOCK, \
+    ID_PLCOPENEDITOREDITORTOOLBARTRANSITION, ID_PLCOPENEDITOREDITORTOOLBARDIVERGENCE, \
+    ID_PLCOPENEDITOREDITORTOOLBARMOTION, ID_PLCOPENEDITOREDITORTOOLBARRUNG, ID_PLCOPENEDITOREDITORTOOLBARBRANCH, \
+    ID_PLCOPENEDITOREDITORTOOLBARJUMP
+from Beremiz.LocalRuntimeMixin import LocalRuntimeMixin
+from Beremiz.connectors import ConnectorFactory
+from Beremiz.controls import EnhancedStatusBar
+from Beremiz.editors.LDViewer import LD_Viewer
+from Beremiz.editors.SFCViewer import SFC_Viewer
+from Beremiz.graphics.GraphicCommons import MODE_JUMP, FREEDRAWING_MODE, MODE_COIL, MODE_CONTACT, MODE_COMMENT, \
+    MODE_VARIABLE, MODE_BLOCK, MODE_POWERRAIL, MODE_INITIALSTEP, MODE_STEP, MODE_CONNECTION, MODE_ACTION, \
+    MODE_TRANSITION, MODE_DIVERGENCE, DRIVENDRAWING_MODE
+from Beremiz.plcopen.structures import ST_KEYWORDS, IL_KEYWORDS
+from Beremiz.util.ProcessLogger import ProcessLogger
+from Beremiz.util.paths import Bpath
+from backend.local_port import localPort
+from backend.mdns import mdns
+from bvpac.oem import oem
+from globalobj import home_path, globalOBJ
+from webviewcef import Webview
+from .ProjectController import ProjectController, GetAddMenuItems, MATIEC_ERROR_MODEL
+from .controls.CustomStyledTextCtrl import CustomStyledTextCtrl
+from .controls.LogViewer import LogViewer
+from .dialogs.AboutDialog import ShowAboutDialog
+from .editors.DataTypeEditor import DataTypeEditor
+from .editors.EditorPanel import EditorPanel
+from .editors.ResourceEditor import ConfigurationEditor, ResourceEditor
+from .editors.TextViewer import TextViewer
+from .editors.Viewer import Viewer
+from .plcopen.types_enums import \
     ComputeConfigurationName, \
     LOCATION_CONFNODE, \
     LOCATION_MODULE, \
@@ -75,9 +100,10 @@ from plcopen.types_enums import \
     LOCATION_VAR_MEMORY, \
     ITEM_PROJECT, \
     ITEM_RESOURCE, \
-    ITEM_CONFNODE
-from util.BitmapLibrary import GetBitmap
-from util.MiniTextControler import MiniTextControler
+    ITEM_CONFNODE, ITEMS_VARIABLE, ITEM_ACTION, ITEM_TRANSITION, ITEM_PROGRAM, ITEM_FUNCTIONBLOCK, ITEM_CONFIGURATION, \
+    ITEM_POU, ITEM_DATATYPE
+from .util.BitmapLibrary import GetBitmap
+from .util.MiniTextControler import MiniTextControler
 
 _ = wx.GetTranslation
 
@@ -125,6 +151,8 @@ class LogPseudoFile(object):
         self.logf = logf
 
     def write(self, s, style=None):
+        if not isinstance(s, str): s = s.decode()
+        if not s.endswith('\n'): s += '\n'
         if self.logf is not None:
             self.logf.write(s)
             self.logf.flush()
@@ -205,6 +233,15 @@ class LogPseudoFile(object):
     def write_error(self, s):
         self.write(s, self.red_yellow)
 
+    def error(self, s):
+        self.write(s, self.red_yellow)
+
+    def warning(self, s):
+        self.write(s, self.red_white)
+
+    def info(self, s):
+        self.write(s, self.black_white)
+
     def flush(self):
         # Temporary deactivate read only mode on StyledTextCtrl for clearing
         # text. It seems that text modifications, even programmatically, are
@@ -231,6 +268,7 @@ ID_FILEMENURECENTPROJECTS = wx.NewId()
 
 
 class Beremiz(IDEFrame, LocalRuntimeMixin):
+    running = True
 
     def _init_utils(self):
         self.ConfNodeMenu = wx.Menu(title='')
@@ -248,7 +286,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         parent.AppendSeparator()
         parent.Append(wx.ID_ANY, _("&Tutorials and Examples"), self.TutorialsProjectsMenu)
 
-        exemples_dir = Bpath("exemples")
+        exemples_dir = os.path.join(home_path, "demo")
         project_list = sorted(os.listdir(exemples_dir))
 
         for idx, dirname in enumerate(project_list):
@@ -277,6 +315,9 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         AppendMenu(parent, help='', id=wx.ID_CLOSE_ALL,
                    kind=wx.ITEM_NORMAL, text=_(u'Close Project') + '\tCTRL+SHIFT+W')
         parent.AppendSeparator()
+        AppendMenu(parent, help='', id=wx.ID_FILE9,
+                   kind=wx.ITEM_NORMAL, text=_(u'Package Project'))
+        parent.AppendSeparator()
         AppendMenu(parent, help='', id=wx.ID_PAGE_SETUP,
                    kind=wx.ITEM_NORMAL, text=_(u'Page Setup') + '\tCTRL+ALT+P')
         AppendMenu(parent, help='', id=wx.ID_PREVIEW,
@@ -290,6 +331,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         self.Bind(wx.EVT_MENU, self.OnNewProjectMenu, id=wx.ID_NEW)
         self.Bind(wx.EVT_MENU, self.OnOpenProjectMenu, id=wx.ID_OPEN)
         self.Bind(wx.EVT_MENU, self.OnSaveProjectMenu, id=wx.ID_SAVE)
+        self.Bind(wx.EVT_MENU, self.OnPackageProjectMenu, id=wx.ID_FILE9)
         self.Bind(wx.EVT_MENU, self.OnSaveProjectAsMenu, id=wx.ID_SAVEAS)
         self.Bind(wx.EVT_MENU, self.OnCloseTabMenu, id=wx.ID_CLOSE)
         self.Bind(wx.EVT_MENU, self.OnCloseProjectMenu, id=wx.ID_CLOSE_ALL)
@@ -333,13 +375,15 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         self.Bind(wx.EVT_MENU, self.OnAboutMenu, id=wx.ID_ABOUT)
 
     def _init_coll_ConnectionStatusBar_Fields(self, parent):
-        parent.SetFieldsCount(3)
+        parent.SetFieldsCount(5)
 
         parent.SetStatusText(i=0, text='')
         parent.SetStatusText(i=1, text='')
         parent.SetStatusText(i=2, text='')
+        parent.SetStatusText(i=3, text='')
+        parent.SetStatusText(i=4, text='')
 
-        parent.SetStatusWidths([-1, 300, 200])
+        parent.SetStatusWidths([80, 300, -1, 300, 200])
 
     def _init_ctrls(self, prnt):
         IDEFrame._init_ctrls(self, prnt)
@@ -387,12 +431,21 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         self.LogConsole.Bind(wx.stc.EVT_STC_UPDATEUI, self.OnLogConsoleUpdateUI)
         self.LogConsole.SetReadOnly(True)
         self.LogConsole.SetWrapMode(wx.stc.STC_WRAP_CHAR)
-
+        if wx.Platform == '__WXMSW__':
+            self.faces = {
+                'mono': 'Courier New',
+                'size': 8,
+            }
+        else:
+            self.faces = {
+                'mono': 'Courier',
+                'size': 10,
+            }
         # Define Log Console styles
-        self.LogConsole.StyleSetSpec(wx.stc.STC_STYLE_DEFAULT, "face:%(mono)s,size:%(size)d" % faces)
+        self.LogConsole.StyleSetSpec(wx.stc.STC_STYLE_DEFAULT, "face:%(mono)s,size:%(size)d" % self.faces)
         self.LogConsole.StyleClearAll()
-        self.LogConsole.StyleSetSpec(1, "face:%(mono)s,fore:#FF0000,size:%(size)d" % faces)
-        self.LogConsole.StyleSetSpec(2, "face:%(mono)s,fore:#FF0000,back:#FFFF00,size:%(size)d" % faces)
+        self.LogConsole.StyleSetSpec(1, "face:%(mono)s,fore:#FF0000,size:%(size)d" % self.faces)
+        self.LogConsole.StyleSetSpec(2, "face:%(mono)s,fore:#FF0000,back:#FFFF00,size:%(size)d" % self.faces)
 
         # Define Log Console markers
         self.LogConsole.SetMarginSensitive(1, True)
@@ -426,12 +479,23 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
 
         self.AUIManager.Update()
 
-        self.ConnectionStatusBar = esb.EnhancedStatusBar(self, style=wx.STB_SIZEGRIP)
+        self.ConnectionStatusBar = EnhancedStatusBar.EnhancedStatusBar(self, style=wx.STB_SIZEGRIP)
         self._init_coll_ConnectionStatusBar_Fields(self.ConnectionStatusBar)
+        self.btnUpdate = wx.Button(self.ConnectionStatusBar, label=_('update'))
         self.ProgressStatusBar = wx.Gauge(self.ConnectionStatusBar, -1, range=100)
-        self.ConnectionStatusBar.AddWidget(self.ProgressStatusBar, esb.ESB_EXACT_FIT, esb.ESB_EXACT_FIT, 2)
+        # self.ConnectionStatusBar.AddWidget(self.updateBar, esb.ESB_EXACT_FIT, esb.ESB_EXACT_FIT, pos=1)
+        self.ConnectionStatusBar.AddWidget(self.btnUpdate, EnhancedStatusBar.ESB_ALIGN_LEFT,
+                                           EnhancedStatusBar.ESB_ALIGN_CENTER_VERTICAL, pos=0)
+        self.ConnectionStatusBar.AddWidget(self.ProgressStatusBar, EnhancedStatusBar.ESB_EXACT_FIT,
+                                           EnhancedStatusBar.ESB_EXACT_FIT, 2)
         self.ProgressStatusBar.Hide()
+        self.btnUpdate.Hide()
         self.SetStatusBar(self.ConnectionStatusBar)
+        win = wx.MDIChildFrame(self, -1, _("HomePage"))
+        self.homePage = Webview(win, "HomePage")
+        self.homePage.load_url('http://localhost:%d/' % localPort.port)
+        win.Maximize()
+        win.Show(True)
 
     def __init_execute_path(self):
         if os.name == 'nt':
@@ -445,6 +509,8 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
     def __init__(self, parent, projectOpen=None, buildpath=None, ctr=None, debug=True, logf=None):
 
         # Add beremiz's icon in top left corner of the frame
+        self.title = oem.title
+        self.parent = parent
         self.icon = wx.Icon(Bpath("images", "brz.ico"), wx.BITMAP_TYPE_ICO)
         self.__init_execute_path()
 
@@ -452,6 +518,9 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         self.Log = LogPseudoFile(self.LogConsole, self.SelectTab, logf)
 
         LocalRuntimeMixin.__init__(self, self.Log)
+        self.local_runtime = None
+        self.runtime_port = None
+        self.local_runtime_tmpdir = None
 
         self.LastPanelSelected = None
 
@@ -479,6 +548,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
 
         if projectOpen is not None and os.path.isdir(projectOpen):
             self.CTR = ProjectController(self, self.Log)
+            self.CTR.SetAppFrame(self, self.Log)
             self.Controler = self.CTR
             result, _err = self.CTR.LoadProject(projectOpen, buildpath)
             if not result:
@@ -502,6 +572,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         if self.EnableDebug:
             self.DebugVariablePanel.SetDataProducer(self.CTR)
 
+        self.Bind(wx.EVT_CLOSE, self.OnCloseFrame)
         self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU, DISPLAYMENU)
         self.RefreshAll()
         self.LogConsole.SetFocus()
@@ -509,7 +580,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         signal.signal(signal.SIGTERM, self.signalTERM_handler)
 
     def RefreshTitle(self):
-        name = _("Beremiz")
+        name = self.title
         if self.CTR is not None:
             projectname = self.CTR.GetProjectName()
             if self.CTR.ProjectTestModified():
@@ -517,6 +588,43 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
             self.SetTitle("%s - %s" % (name, projectname))
         else:
             self.SetTitle(name)
+
+    def StartLocalRuntime(self, taskbaricon=True):
+        if (self.local_runtime is None) or (self.local_runtime.exitcode is not None):
+            self.local_runtime_tmpdir = tempfile.mkdtemp()
+            self.runtime_port = int(random.random() * 1000) + 61131
+            if hasattr(sys, "frozen"):
+                cmdd = "%s \"%s\" -p %s -i localhost %s %s" % (
+                    os.path.join(os.path.dirname(sys.executable), "Python36", "python.exe"),
+                    Bpath("Beremiz_service.py"),
+                    self.runtime_port,
+                    {False: "-x 0", True: "-x 1"}[taskbaricon],
+                    self.local_runtime_tmpdir)
+            else:
+                cmdd = "\"%s\" \"%s\" -p %s -i localhost %s %s" % (
+                    sys.executable,
+                    Bpath("Beremiz_service.py"),
+                    self.runtime_port,
+                    {False: "-x 0", True: "-x 1"}[taskbaricon],
+                    self.local_runtime_tmpdir)
+            output_encoding = locale.getdefaultlocale()[1]
+            self.local_runtime = ProcessLogger(
+                self.Log,
+                cmdd,
+                no_gui=True,
+                timeout=500, keyword=self.local_runtime_tmpdir,
+                cwd=self.local_runtime_tmpdir, output_encoding='utf-8')
+            self.local_runtime.spin()
+            self.Log.write(_('Beremiz_service Started.'))
+        return self.runtime_port
+
+    def KillLocalRuntime(self):
+        if self.local_runtime is not None:
+            # shutdown local runtime
+            self.local_runtime.kill(gently=False)
+            # clear temp dir
+            shutil.rmtree(self.local_runtime_tmpdir)
+            self.local_runtime = None
 
     def OnOpenWidgetInspector(self, evt):
         # Activate the widget inspection tool
@@ -532,7 +640,11 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         InspectionTool().Show(wnd, True)
 
     def OnLogConsoleFocusChanged(self, event):
-        self.RefreshEditMenu()
+        try:
+            if self.running:
+                self.RefreshEditMenu()
+        except Exception as ex:
+            logger.debug(traceback.format_exc())
         event.Skip()
 
     def OnLogConsoleUpdateUI(self, event):
@@ -574,15 +686,23 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
                                       title,
                                       wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
             answer = dialog.ShowModal()
-            dialog.Destroy()
+            # dialog.Destroy()
             if answer == wx.ID_YES:
-                self.CTR.SaveProject()
+                if USETAB:
+                    for idx in range(self.TabsOpened.GetPageCount()):
+                        window = self.TabsOpened.GetPage(idx)
+                        if not window.CheckSaveBeforeClosing():
+                            return False
+                else:
+                    for idx in self.ChildWindow():
+                        window = idx
+                        if window and isinstance(window.Children[0], (
+                                Viewer, TextViewer, ResourceEditor, ConfigurationEditor, DataTypeEditor)) and not \
+                                window.Children[
+                                    0].CheckSaveBeforeClosing():
+                            return False
+                asyncio.get_event_loop().run_until_complete(self.CTR.SaveProject())
             elif answer == wx.ID_CANCEL:
-                return False
-
-        for idx in range(self.TabsOpened.GetPageCount()):
-            window = self.TabsOpened.GetPage(idx)
-            if not window.CheckSaveBeforeClosing():
                 return False
 
         return True
@@ -619,8 +739,17 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
     def AddToDoBeforeQuit(self, Thing):
         self.ToDoBeforeQuit.append(Thing)
 
-    def TryCloseFrame(self):
+    async def TryCloseFrame(self):
         if self.CTR is None or self.CheckSaveBeforeClosing(_("Close Application")):
+            self.running = False
+            globalOBJ.Exit = True
+            # self.updateCmd.close()
+            # self.queueData.close()
+            # self.updater.terminate()
+            # self.updater.join()
+            # StartCoroutine(self.app.shutdown,self)
+            # sleep(1)
+            # StartCoroutine(self.app.cleanup,self)
             if self.CTR is not None:
                 self.CTR.KillDebugThread()
                 self.CTR._Disconnect()
@@ -636,9 +765,10 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         return False
 
     def OnCloseFrame(self, event):
-        if self.TryCloseFrame():
+        loop = asyncio.get_event_loop()
+        if loop.run_until_complete(self.TryCloseFrame()):
             self.LogConsole.Disconnect(-1, -1, wx.wxEVT_KILL_FOCUS)
-            super(Beremiz, self).OnCloseFrame(event)
+            mdns.close()
             event.Skip()
         else:
             # prevent event to continue, i.e. cancel closing
@@ -654,28 +784,57 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
 
         MenuToolBar = self.Panes["MenuToolBar"]
         if self.CTR is not None:
-            selected = self.TabsOpened.GetSelection()
-            if selected >= 0:
-                window = self.TabsOpened.GetPage(selected)
-                viewer_is_modified = window.IsModified()
-                is_viewer = isinstance(window, Viewer)
-            else:
-                viewer_is_modified = is_viewer = False
-            if self.TabsOpened.GetPageCount() > 0:
-                self.FileMenu.Enable(wx.ID_CLOSE, True)
-                if is_viewer:
-                    self.FileMenu.Enable(wx.ID_PREVIEW, True)
-                    self.FileMenu.Enable(wx.ID_PRINT, True)
-                    MenuToolBar.EnableTool(wx.ID_PRINT, True)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected >= 0:
+                    window = self.TabsOpened.GetPage(selected)
+                    viewer_is_modified = window.IsModified()
+                    is_viewer = isinstance(window, Viewer)
                 else:
+                    viewer_is_modified = is_viewer = False
+                if self.TabsOpened.GetPageCount() > 0:
+                    self.FileMenu.Enable(wx.ID_CLOSE, True)
+                    if is_viewer:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, True)
+                        self.FileMenu.Enable(wx.ID_PRINT, True)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, True)
+                    else:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, False)
+                        self.FileMenu.Enable(wx.ID_PRINT, False)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, False)
+                else:
+                    self.FileMenu.Enable(wx.ID_CLOSE, False)
                     self.FileMenu.Enable(wx.ID_PREVIEW, False)
                     self.FileMenu.Enable(wx.ID_PRINT, False)
                     MenuToolBar.EnableTool(wx.ID_PRINT, False)
             else:
-                self.FileMenu.Enable(wx.ID_CLOSE, False)
-                self.FileMenu.Enable(wx.ID_PREVIEW, False)
-                self.FileMenu.Enable(wx.ID_PRINT, False)
-                MenuToolBar.EnableTool(wx.ID_PRINT, False)
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    window = selected.Children[0]
+                    is_viewer = isinstance(window, Viewer)
+                    if is_viewer:
+                        viewer_is_modified = window.IsModified()
+                    else:
+                        viewer_is_modified = is_viewer = False
+                else:
+                    viewer_is_modified = is_viewer = False
+                if len(self.ChildWindow()) > 0:
+                    self.FileMenu.Enable(wx.ID_CLOSE, True)
+                    self.FileMenu.Enable(wx.ID_FILE9, True)
+                    if is_viewer:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, True)
+                        self.FileMenu.Enable(wx.ID_PRINT, True)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, True)
+                    else:
+                        self.FileMenu.Enable(wx.ID_PREVIEW, False)
+                        self.FileMenu.Enable(wx.ID_PRINT, False)
+                        MenuToolBar.EnableTool(wx.ID_PRINT, False)
+                else:
+                    self.FileMenu.Enable(wx.ID_CLOSE, False)
+                    self.FileMenu.Enable(wx.ID_FILE9, False)
+                    self.FileMenu.Enable(wx.ID_PREVIEW, False)
+                    self.FileMenu.Enable(wx.ID_PRINT, False)
+                    MenuToolBar.EnableTool(wx.ID_PRINT, False)
             self.FileMenu.Enable(wx.ID_PAGE_SETUP, True)
             project_modified = self.CTR.ProjectTestModified() or viewer_is_modified
             self.FileMenu.Enable(wx.ID_SAVE, project_modified)
@@ -690,6 +849,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
             self.FileMenu.Enable(wx.ID_PRINT, False)
             MenuToolBar.EnableTool(wx.ID_PRINT, False)
             self.FileMenu.Enable(wx.ID_SAVE, False)
+            self.FileMenu.Enable(wx.ID_FILE9, False)
             MenuToolBar.EnableTool(wx.ID_SAVE, False)
             self.FileMenu.Enable(wx.ID_SAVEAS, False)
             MenuToolBar.EnableTool(wx.ID_SAVEAS, False)
@@ -773,38 +933,78 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
             self.Panes["MenuToolBar"].EnableTool(wx.ID_COPY, True)
 
         if self.CTR is not None:
-            selected = self.TabsOpened.GetSelection()
-            if selected >= 0:
-                panel = self.TabsOpened.GetPage(selected)
-            else:
-                panel = None
-            if panel != self.LastPanelSelected:
-                for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
-                    item = self.EditMenu.FindItemByPosition(self.EditMenuSize)
-                    if item is not None:
-                        if item.IsSeparator():
-                            self.EditMenu.RemoveItem(item)
-                        else:
-                            self.EditMenu.Delete(item.GetId())
-                self.LastPanelSelected = panel
-                if panel is not None:
-                    items = panel.GetConfNodeMenuItems()
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected >= 0:
+                    panel = self.TabsOpened.GetPage(selected)
                 else:
-                    items = []
-                if len(items) > 0:
-                    self.EditMenu.AppendSeparator()
-                    self.GenerateMenuRecursive(items, self.EditMenu)
-            if panel is not None:
-                panel.RefreshConfNodeMenu(self.EditMenu)
-        else:
-            for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
-                item = self.EditMenu.FindItemByPosition(i)
-                if item is not None:
-                    if item.IsSeparator():
-                        self.EditMenu.RemoveItem(item)
+                    panel = None
+                if panel != self.LastPanelSelected:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(self.EditMenuSize)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.RemoveItem(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = panel
+                    if panel is not None:
+                        items = panel.GetConfNodeMenuItems()
                     else:
-                        self.EditMenu.Delete(item.GetId())
-            self.LastPanelSelected = None
+                        items = []
+                    if len(items) > 0:
+                        self.EditMenu.AppendSeparator()
+                        self.GenerateMenuRecursive(items, self.EditMenu)
+                if panel is not None:
+                    panel.RefreshConfNodeMenu(self.EditMenu)
+                else:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(i)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.RemoveItem(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = None
+            else:
+                selected = self.ActiveChild
+                if selected:
+                    panel = selected
+                    window = panel.Children[0]
+                else:
+                    panel = None
+                if panel != self.LastPanelSelected:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(self.EditMenuSize)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.Remove(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = panel
+                    if panel is not None:
+                        if not hasattr(window, 'GetConfNodeMenuItems'):
+                            logger.debug(window)
+                        items = window.GetConfNodeMenuItems()
+                    else:
+                        items = []
+                    if len(items) > 0:
+                        self.EditMenu.AppendSeparator()
+                        self.GenerateMenuRecursive(items, self.EditMenu)
+                if panel is not None:
+                    if not hasattr(window, 'RefreshConfNodeMenu'):
+                        logger.debug(window)
+                    else:
+                        window.RefreshConfNodeMenu(self.EditMenu)
+                else:
+                    for i in range(self.EditMenuSize, self.EditMenu.GetMenuItemCount()):
+                        item = self.EditMenu.FindItemByPosition(i)
+                        if item is not None:
+                            if item.IsSeparator():
+                                self.EditMenu.Remove(item)
+                            else:
+                                self.EditMenu.Delete(item.GetId())
+                    self.LastPanelSelected = None
         self.MenuBar.Refresh()
 
     def RefreshAll(self):
@@ -830,7 +1030,8 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
 
     def ResetConnectionStatusBar(self):
         for field in range(self.ConnectionStatusBar.GetFieldsCount()):
-            self.ConnectionStatusBar.SetStatusText('', field)
+            if field > 1:  # ���°�ť�Ͱ汾�����
+                self.ConnectionStatusBar.SetStatusText('', field)
 
     def ResetView(self):
         IDEFrame.ResetView(self)
@@ -863,40 +1064,60 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         self.RefreshStatusToolBar()
 
     def OnNewProjectMenu(self, event):
+        logger.info('OnNewProjectMenu')
         if self.CTR is not None and not self.CheckSaveBeforeClosing():
             return
 
         try:
-            defaultpath = DecodeFileSystemPath(self.Config.Read("lastopenedfolder"))
-        except Exception:
-            defaultpath = os.path.expanduser("~")
+            try:
+                defaultpath = DecodeFileSystemPath(self.Config.Read("lastopenedfolder").encode())
+            except Exception:
+                defaultpath = os.path.expanduser("~")
 
-        dialog = wx.DirDialog(self, _("Choose an empty directory for new project"), defaultpath)
-        if dialog.ShowModal() == wx.ID_OK:
-            projectpath = dialog.GetPath()
-            self.Config.Write("lastopenedfolder",
-                              EncodeFileSystemPath(os.path.dirname(projectpath)))
-            self.Config.Flush()
-            self.ResetView()
-            ctr = ProjectController(self, self.Log)
-            result = ctr.NewProject(projectpath)
-            if not result:
-                self.CTR = ctr
-                self.Controler = self.CTR
-                self.LibraryPanel.SetController(self.Controler)
-                self.ProjectTree.Enable(True)
-                self.PouInstanceVariablesPanel.SetController(self.Controler)
-                self.RefreshConfigRecentProjects(projectpath)
-                if self.EnableDebug:
-                    self.DebugVariablePanel.SetDataProducer(self.CTR)
-                self.RefreshAfterLoad()
-                IDEFrame.OnAddNewProject(self, event)
-            else:
+            dialog = wx.DirDialog(self, _("Choose an empty directory for new project"), defaultpath)
+            if dialog.ShowModal() == wx.ID_OK:
+                logger.info('OnNewProjectMenu')
+                projectpath = dialog.GetPath()
+                self.Config.Write("lastopenedfolder",
+                                  EncodeFileSystemPath(os.path.dirname(projectpath)))
+                logger.info('OnNewProjectMenu')
+                self.Config.Flush()
+                logger.info('OnNewProjectMenu')
                 self.ResetView()
-                self.ShowErrorMessage(result)
-            self.RefreshAll()
-            self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU)
-        dialog.Destroy()
+                logger.info('OnNewProjectMenu')
+                ctr = ProjectController(self, self.Log)
+                logger.info('OnNewProjectMenu')
+                result = ctr.NewProject(projectpath)
+                logger.info('OnNewProjectMenu')
+                if not result:
+                    self.CTR = ctr
+                    self.Controler = self.CTR
+                    logger.info('OnNewProjectMenu')
+                    self.LibraryPanel.SetController(self.Controler)
+                    logger.info('OnNewProjectMenu')
+                    self.ProjectTree.Enable(True)
+                    logger.info('OnNewProjectMenu')
+                    self.PouInstanceVariablesPanel.SetController(self.Controler)
+                    logger.info('OnNewProjectMenu')
+                    self.RefreshConfigRecentProjects(projectpath)
+                    if self.EnableDebug:
+                        self.DebugVariablePanel.SetDataProducer(self.CTR)
+                    logger.info('OnNewProjectMenu')
+                    self.RefreshAfterLoad()
+                    logger.info('OnNewProjectMenu')
+                    IDEFrame.OnAddNewProject(self, event)
+                    logger.info('OnNewProjectMenu')
+                else:
+                    self.ResetView()
+                    self.ShowErrorMessage(result)
+                logger.info('OnNewProjectMenu')
+                self.RefreshAll()
+                logger.info('OnNewProjectMenu')
+                self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU)
+                logger.info('OnNewProjectMenu')
+            dialog.Destroy()
+        except Exception:
+            logger.error(traceback.format_exc())
 
     def OnOpenProjectMenu(self, event):
         if self.CTR is not None and not self.CheckSaveBeforeClosing():
@@ -920,6 +1141,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
             self.Config.Flush()
             self.ResetView()
             self.CTR = ProjectController(self, self.Log)
+            self.CTR.SetAppFrame(self, self.Log)
             self.Controler = self.CTR
             result, err = self.CTR.LoadProject(projectpath)
             if not result:
@@ -955,37 +1177,69 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         self.RefreshAll()
         self._Refresh(TITLE, FILEMENU, EDITMENU, PAGETITLES)
 
+    def Save(self):
+        for selected in self.ChildWindow():
+            window = selected
+            if selected and isinstance(selected.Children[0], (Viewer,
+                                                              TextViewer,
+                                                              ResourceEditor,
+                                                              ConfigurationEditor,
+                                                              DataTypeEditor)):
+                window.Children[0].Save()
+
     def OnSaveProjectMenu(self, event):
-        selected = self.TabsOpened.GetSelection()
-        if selected != -1:
-            window = self.TabsOpened.GetPage(selected)
-            window.Save()
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                window.Save()
+        else:
+            for selected in self.ChildWindow():
+                window = selected
+                if selected and isinstance(selected.Children[0], (Viewer,
+                                                                  TextViewer,
+                                                                  ResourceEditor,
+                                                                  ConfigurationEditor,
+                                                                  DataTypeEditor)):
+                    window.Children[0].Save()
         if self.CTR is not None:
-            self.CTR.SaveProject()
+            asyncio.get_event_loop().run_until_complete(self.CTR.SaveProject())
             self.RefreshAfterSave()
 
+    def OnPackageProjectMenu(self, event):
+        if self.CTR is not None:
+            self.CTR.PackageProject()
+
     def OnSaveProjectAsMenu(self, event):
-        selected = self.TabsOpened.GetSelection()
-        if selected != -1:
-            window = self.TabsOpened.GetPage(selected)
-            window.SaveAs()
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                window.SaveAs()
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], (Viewer,
+                                                              TextViewer,
+                                                              ResourceEditor,
+                                                              ConfigurationEditor,
+                                                              DataTypeEditor)):
+                window = selected
+                window.Children[0].SaveAs()
         if self.CTR is not None:
             self.CTR.SaveProjectAs()
             self.RefreshAfterSave()
             self.RefreshConfigRecentProjects(self.CTR.ProjectPath)
 
     def OnQuitMenu(self, event):
-        self.Close()
+        self.Close(True)
+
+    def OnHelpMenu(self, event):
+        if sys.platform == 'win32':
+            os.startfile("manual.chm")
 
     def OnAboutMenu(self, event):
-        info = wx.adv.AboutDialogInfo()
-        info = version.GetAboutDialogInfo(info)
-        info.Name = "Beremiz"
-        info.Description = _("Open Source framework for automation, "
-                             "implementing IEC 61131 IDE with constantly growing set of extensions "
-                             "and flexible PLC runtime.")
-
-        info.Icon = wx.Icon(Bpath("images", "about_brz_logo.png"), wx.BITMAP_TYPE_PNG)
+        info = version.GetAboutDialogInfo()
+        info.Name = self.title
 
         ShowAboutDialog(self, info)
 
@@ -1064,7 +1318,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
     def SelectProjectTreeItem(self, tagname):
         if self.ProjectTree is not None:
             root = self.ProjectTree.GetRootItem()
-            if root.IsOk():
+            if root and root.IsOk():
                 words = tagname.split("::")
                 if len(words) == 1:
                     if tagname == "Project":
@@ -1122,9 +1376,675 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
         config_name = self.Controler.GetProjectMainConfigurationName()
         if config_name is not None and infos[0] == ComputeConfigurationName(config_name):
             self.CTR._OpenView()
-            selected = self.TabsOpened.GetSelection()
-            if selected != -1:
-                viewer = self.TabsOpened.GetPage(selected)
-                viewer.AddHighlight(infos[1:], start, end, highlight_type)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    viewer = self.TabsOpened.GetPage(selected)
+                    viewer.AddHighlight(infos[1:], start, end, highlight_type)
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    viewer = selected
+                    viewer.AddHighlight(infos[1:], start, end, highlight_type)
         else:
             IDEFrame.ShowHighlight(self, infos, start, end, highlight_type)
+
+    def CloseTabsWithoutModel(self, refresh=True):
+        """
+        Args:
+            refresh:
+        """
+        if USETAB:
+            idxs = list(range(self.TabsOpened.GetPageCount()))
+            idxs.reverse()
+            for idx in idxs:
+                window = self.TabsOpened.GetPage(idx)
+                if window.HasNoModel():
+                    self.TabsOpened.DeletePage(idx)
+        else:
+            for idx in self.ChildWindow():
+                window = idx.Children[0]
+                if not isinstance(window, Webview) and window.HasNoModel():
+                    idx.Close()
+        if refresh:
+            self.RefreshEditor()
+
+    def DeleteAllPages(self):
+        """Function that fix difference in deleting all tabs between wx.Notebook
+        and wx.aui.AUINotebook.
+        """
+        if USETAB:
+            for dummy in range(self.TabsOpened.GetPageCount()):
+                self.TabsOpened.DeletePage(0)
+        else:
+            for dummy in self.ChildWindow():
+                if not isinstance(dummy.Children[0], Webview):
+                    dummy.Close()
+        self.RefreshTabCtrlEvent()
+
+    def OnTest(self, event):
+        """
+        Args:
+            event:
+        """
+        StartCoroutine(self.do_test, self)
+
+    async def do_test(self):
+        for ID in range(65535):
+            if ID not in [wx.ID_EXIT, ]:
+                logger.debug("test id:%d" % ID)
+                wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, ID))
+                await asyncio.sleep(0.1)
+        wx.PostEvent(self, wx.CommandEvent(wx.EVT_MENU.typeId, wx.ID_EXIT))
+
+    async def test(self):
+        prj = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'demo', 'progtest'))
+        self.OpenProject(prj)
+        self.CTR.CallMethod('_Build')
+        ConnectorFactory('LOCAL://', self.CTR)
+        self.Close()
+
+    def OnCoilTool(self, event):
+        """
+        Args:
+            event:
+        """
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCOIL)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_COIL)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_COIL)
+
+    def OnContactTool(self, event):
+        """
+        Args:
+            event:
+        """
+        if self.DrawingMode == FREEDRAWING_MODE:
+            self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCONTACT)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.DrawingMode == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_CONTACT)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddLadderContact()
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.DrawingMode == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_CONTACT)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddLadderContact()
+
+    def OnCommentTool(self, event):
+        """
+        Args:
+            event:
+        """
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCOMMENT)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_COMMENT)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_COMMENT)
+
+    def OnVariableTool(self, event):
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARVARIABLE)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_VARIABLE)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_VARIABLE)
+
+    def OnBlockTool(self, event):
+        """
+        Args:
+            event:
+        """
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARBLOCK)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_BLOCK)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_BLOCK)
+
+    def OnConnectionTool(self, event):
+        """
+        Args:
+            event:
+        """
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCONNECTION)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_CONNECTION)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_CONNECTION)
+
+    def OnPowerRailTool(self, event):
+        """
+        Args:
+            event:
+        """
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_POWERRAIL)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_POWERRAIL)
+
+    def OnInitialStepTool(self, event):
+        """
+        Args:
+            event:
+        """
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARINITIALSTEP)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_INITIALSTEP)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_INITIALSTEP)
+
+    def OnStepTool(self, event):
+        """
+        Args:
+            event:
+        """
+        if self.GetDrawingMode() == FREEDRAWING_MODE:
+            self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARSTEP)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_STEP)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddStep()
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_STEP)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddStep()
+
+    def OnActionBlockTool(self, event):
+        """
+        Args:
+            event:
+        """
+        if self.GetDrawingMode() == FREEDRAWING_MODE:
+            self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARACTIONBLOCK)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_ACTION)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddStepAction()
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_ACTION)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddStepAction()
+
+    def OnTransitionTool(self, event):
+        """
+        Args:
+            event:
+        """
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARTRANSITION)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_TRANSITION)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_TRANSITION)
+
+    def OnDivergenceTool(self, event):
+        """
+        Args:
+            event:
+        """
+        if self.GetDrawingMode() == FREEDRAWING_MODE:
+            self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARDIVERGENCE)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_DIVERGENCE)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddDivergence()
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_DIVERGENCE)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddDivergence()
+
+    def OnJumpTool(self, event):
+        """
+        Args:
+            event:
+        """
+        if self.GetDrawingMode() == FREEDRAWING_MODE:
+            self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARJUMP)
+            if USETAB:
+                selected = self.TabsOpened.GetSelection()
+                if selected != -1:
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        self.TabsOpened.GetPage(selected).SetMode(MODE_JUMP)
+                    else:
+                        self.TabsOpened.GetPage(selected).AddJump()
+            else:
+                selected = self.ActiveChild
+                if selected and isinstance(selected.Children[0], Viewer):
+                    if self.GetDrawingMode() == FREEDRAWING_MODE:
+                        selected.Children[0].SetMode(MODE_JUMP)
+                    else:
+                        selected.Children[0].saveVari()
+                        selected.Children[0].AddJump()
+
+    def setVers(self, current, tags):
+        self.ConnectionStatusBar.SetStatusText(current, 1)
+
+    def OpenDebugViewer(self, instance_category, instance_path, instance_type):
+        openedidx = self.IsOpened(instance_type)
+        new_window = None
+        if openedidx is not None and isinstance(openedidx.Children[0], Viewer):
+            window = openedidx
+            if window.Children[0].Debug:
+                window.Children[0].setDebug(None)
+            else:
+                window.Children[0].setDebug(instance_path)
+            old_selected = self.ActiveChild
+            if old_selected != openedidx:
+                if old_selected:
+                    old_selected.Children[0].ResetBuffer()
+                openedidx.Show()
+        elif instance_category in ITEMS_VARIABLE:
+            if self.Controler.IsNumType(instance_type, True):
+                self.AddDebugVariable(instance_path, True)
+        else:
+            bodytype = self.Controler.GetEditedElementBodyType(instance_type, True)
+            win = wx.MDIChildFrame(self, -1, instance_type)
+            if bodytype == "FBD":
+                new_window = Viewer(win, instance_type, self, self.Controler, True, instance_path)
+                new_window.RefreshScaling(False)
+            elif bodytype == "LD":
+                new_window = LD_Viewer(win, instance_type, self, self.Controler, True, instance_path)
+                new_window.RefreshScaling(False)
+            elif bodytype == "SFC":
+                new_window = SFC_Viewer(win, instance_type, self, self.Controler, True, instance_path)
+                new_window.RefreshScaling(False)
+            else:
+                new_window = TextViewer(win, instance_type, self, self.Controler, True, instance_path)
+                new_window.SetTextSyntax(bodytype)
+                if bodytype == "IL":
+                    new_window.SetKeywords(IL_KEYWORDS)
+                else:
+                    new_window.SetKeywords(ST_KEYWORDS)
+            win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
+            win.Bind(wx.EVT_CLOSE, new_window.onClose)
+            win.Maximize()
+            win.Show(True)
+            if new_window is not None:
+                if instance_category in [ITEM_FUNCTIONBLOCK, ITEM_PROGRAM]:
+                    pou_type = self.Controler.GetEditedElementType(instance_type, True)[1].upper()
+                    icon = GetBitmap(pou_type, bodytype)
+                elif instance_category == ITEM_TRANSITION:
+                    icon = GetBitmap("TRANSITION", bodytype)
+                elif instance_category == ITEM_ACTION:
+                    icon = GetBitmap("ACTION", bodytype)
+        if new_window is not None:
+            new_window.SetIcon(icon)
+            self.AddPage(new_window, "")
+            new_window.RefreshView()
+            new_window.setDebug(instance_path)
+            new_window.SetFocus()
+            self.RefreshPageTitles()
+        return new_window
+
+    def RefreshEditorToolBar(self):
+        menu = None
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            menu = None
+            if selected != -1:
+                window = self.TabsOpened.GetPage(selected)
+                if isinstance(window, (Viewer, TextViewer)):
+                    if not window.IsDebugging():
+                        menu = self.Controler.GetEditedElementBodyType(window.GetTagName())
+                    else:
+                        menu = "debug"
+        else:
+            if self.ActiveChild and self.ActiveChild.Children and isinstance(self.ActiveChild.Children[0], Viewer):
+                window = self.ActiveChild.Children[0]
+                if isinstance(window, (Viewer, TextViewer)):
+                    if not window.IsDebugging() and self.Controler:
+                        menu = self.Controler.GetEditedElementBodyType(window.GetTagName())
+                    else:
+                        menu = "debug"
+        if self.running:
+            if menu is not None and menu != self.CurrentMenu:
+                self.ResetEditorToolBar()
+                self.CurrentMenu = menu
+                self.CurrentEditorToolBar = []
+                EditorToolBar = self.Panes["EditorToolBar"]
+                if EditorToolBar:
+                    for radio, modes, id, method, picture, help in self.EditorToolBarItems[menu]:
+                        if modes & self.DrawingMode:
+                            if radio or self.DrawingMode == FREEDRAWING_MODE:
+                                EditorToolBar.AddRadioTool(id, 'label', GetBitmap(picture), wx.NullBitmap, help)
+                            else:
+                                EditorToolBar.AddTool(id, GetBitmap(picture), help)
+                            self.Bind(wx.EVT_MENU, getattr(self, method), id=id)
+                            self.CurrentEditorToolBar.append(id)
+                    EditorToolBar.Realize()
+                    self.AUIManager.GetPane("EditorToolBar").Show()
+                    self.AUIManager.Update()
+                    self.AUIManager.GetPane("EditorToolBar").BestSize(EditorToolBar.GetBestSize())
+                    self.AUIManager.Update()
+            elif menu is None:
+                self.ResetEditorToolBar()
+                self.CurrentMenu = menu
+            self.ResetCurrentMode()
+
+    def GetProjectElementWindow(self, element, tagname):
+        """
+        Args:
+            element:
+            tagname:
+        """
+        new_window = None
+        if self.Controler.GetEditedElement(tagname) is not None:
+            new_window = None
+            if USETAB:
+                win = self.TabsOpened
+            else:
+                win = wx.MDIChildFrame(self, -1, tagname)
+            if element == ITEM_CONFIGURATION:
+                new_window = ConfigurationEditor(win, tagname, self, self.Controler)
+                new_window.SetIcon(GetBitmap("CONFIGURATION"))
+            elif element == ITEM_RESOURCE:
+                new_window = ResourceEditor(win, tagname, self, self.Controler)
+                new_window.SetIcon(GetBitmap("RESOURCE"))
+            elif element in [ITEM_POU, ITEM_TRANSITION, ITEM_ACTION]:
+                bodytype = self.Controler.GetEditedElementBodyType(tagname)
+                if bodytype == "FBD":
+                    new_window = Viewer(win, tagname, self, self.Controler)
+                    new_window.RefreshScaling(False)
+                elif bodytype == "LD":
+                    new_window = LD_Viewer(win, tagname, self, self.Controler)
+                    new_window.RefreshScaling(False)
+                elif bodytype == "SFC":
+                    new_window = SFC_Viewer(win, tagname, self, self.Controler)
+                    new_window.RefreshScaling(False)
+                else:
+                    new_window = TextViewer(win, tagname, self, self.Controler)
+                    new_window.SetTextSyntax(bodytype)
+                    if bodytype == "IL":
+                        new_window.SetKeywords(IL_KEYWORDS)
+                    else:
+                        new_window.SetKeywords(ST_KEYWORDS)
+                if element == ITEM_POU:
+                    pou_type = self.Controler.GetEditedElementType(tagname)[1].upper()
+                    icon = GetBitmap(pou_type, bodytype)
+                elif element == ITEM_TRANSITION:
+                    icon = GetBitmap("TRANSITION", bodytype)
+                else:
+                    icon = GetBitmap("ACTION", bodytype)
+                new_window.SetIcon(icon)
+            elif element == ITEM_DATATYPE:
+                new_window = DataTypeEditor(win, tagname, self, self.Controler)
+                new_window.SetIcon(GetBitmap("DATATYPE"))
+            if not USETAB:
+                new_window.RefreshView()
+                win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
+                win.Bind(wx.EVT_CLOSE, new_window.onClose)
+                win.Maximize()
+                win.Show(True)
+
+        return new_window
+
+    def OniCoilTool(self, event):
+        """
+        Args:
+            event:
+        """
+        if appchannel != 'alpha':
+            raise Exception("not use")
+        self.ResetToolToggle(ID_PLCOPENEDITOREDITORTOOLBARCOIL)
+        if USETAB:
+            selected = self.TabsOpened.GetSelection()
+            if selected != -1:
+                self.TabsOpened.GetPage(selected).SetMode(MODE_COIL)
+        else:
+            selected = self.ActiveChild
+            if selected and isinstance(selected.Children[0], Viewer):
+                selected.Children[0].SetMode(MODE_COIL)
+
+        event.Skip()
+
+    def OnOpenProjectMenu(self, event):
+        if self.CTR is not None and not self.CheckSaveBeforeClosing():
+            return
+
+        try:
+            defaultpath = DecodeFileSystemPath(self.Config.Read("lastopenedfolder"))
+        except Exception:
+            defaultpath = os.path.expanduser("~")
+
+        dialog = wx.DirDialog(self, _("Choose a project"), defaultpath,
+                              style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        if dialog.ShowModal() == wx.ID_OK:
+            self.OpenProject(dialog.GetPath())
+        dialog.Destroy()
+
+    def InitEditorToolbarItems(self, ID_PLCOPENEDITOREDITORTOOLBARICOIL=None):
+        """Initialize dictionary with lists of elements that need to be shown if
+        POU in particular programming language is edited.
+        """
+        # Define behaviour of each Toolbar item according to current POU body type
+        # Informations meaning are in this order:
+        #  - Item is toggled
+        #  - PLCOpenEditor mode where item is displayed (could be more then one)
+        #  - Item id
+        #  - Item callback function name
+        #  - Item icon filename
+        #  - Item tooltip text
+        self.EditorToolBarItems = {
+            "FBD": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
+                     "move", _("Move the view")),
+                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARCOMMENT, "OnCommentTool",
+                     "add_comment", _("Create a new comment")),
+                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, "OnVariableTool",
+                     "add_variable", _("Create a new variable")),
+                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARBLOCK, "OnBlockTool",
+                     "add_block", _("Create a new block")),
+                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, "OnConnectionTool",
+                     "add_connection", _("Create a new connection"))],
+            "LD": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
+                    "move", _("Move the view")),
+                   (True, FREEDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARCOMMENT, "OnCommentTool",
+                    "add_comment", _("Create a new comment")),
+                   (True, FREEDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL, "OnPowerRailTool",
+                    "add_powerrail", _("Create a new power rail")),
+                   (False, DRIVENDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARRUNG, "OnRungTool",
+                    "add_rung", _("Create a new rung")),
+                   (True, FREEDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARCOIL, "OnCoilTool",
+                    "add_coil", _("Create a new coil")),
+                   (True, FREEDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARICOIL, "OniCoilTool",
+                    "add_icoil", _("Create a new icoil")),
+                   (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARCONTACT, "OnContactTool",
+                    "add_contact", _("Create a new contact")),
+                   (False, DRIVENDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARBRANCH, "OnBranchTool",
+                    "add_branch", _("Create a new branch")),
+                   (True, FREEDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, "OnVariableTool",
+                    "add_variable", _("Create a new variable")),
+                   (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARBLOCK, "OnBlockTool",
+                    "add_block", _("Create a new block")),
+                   (True, FREEDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, "OnConnectionTool",
+                    "add_connection", _("Create a new connection"))],
+            "SFC": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
+                     "move", _("Move the view")),
+                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARCOMMENT, "OnCommentTool",
+                     "add_comment", _("Create a new comment")),
+                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARINITIALSTEP, "OnInitialStepTool",
+                     "add_initial_step", _("Create a new initial step")),
+                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARSTEP, "OnStepTool",
+                     "add_step", _("Create a new step")),
+                    (True, FREEDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARTRANSITION, "OnTransitionTool",
+                     "add_transition", _("Create a new transition")),
+                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARACTIONBLOCK, "OnActionBlockTool",
+                     "add_action", _("Create a new action block")),
+                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARDIVERGENCE, "OnDivergenceTool",
+                     "add_divergence", _("Create a new divergence")),
+                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARJUMP, "OnJumpTool",
+                     "add_jump", _("Create a new jump")),
+                    (True, FREEDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, "OnVariableTool",
+                     "add_variable", _("Create a new variable")),
+                    (True, FREEDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARBLOCK, "OnBlockTool",
+                     "add_block", _("Create a new block")),
+                    (True, FREEDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, "OnConnectionTool",
+                     "add_connection", _("Create a new connection")),
+                    (True, FREEDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL, "OnPowerRailTool",
+                     "add_powerrail", _("Create a new power rail")),
+                    (True, FREEDRAWING_MODE,
+                     ID_PLCOPENEDITOREDITORTOOLBARCONTACT, "OnContactTool",
+                     "add_contact", _("Create a new contact"))],
+            "ST": [],
+            "IL": [],
+            "debug": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
+                       ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
+                       "move", _("Move the view"))],
+        }
+
+    def OnNewProjectMenu(self, event):
+        """
+        Args:
+            event:
+        """
+        if self.CTR is not None and not self.CheckSaveBeforeClosing():
+            return
+
+        try:
+            defaultpath = DecodeFileSystemPath(self.Config.Read("lastopenedfolder").encode())
+        except Exception:
+            defaultpath = os.path.expanduser("~")
+        logger.debug("OnNewProjectMenu")
+        dialog = wx.DirDialog(self, _("Choose an empty directory for new project"), defaultpath)
+        if dialog.ShowModal() == wx.ID_OK:
+            projectpath = dialog.GetPath()
+            logger.debug("OnNewProjectMenu")
+            self.Config.Write("lastopenedfolder",
+                              EncodeFileSystemPath(os.path.dirname(projectpath)))
+            logger.debug("OnNewProjectMenu")
+            self.Config.Flush()
+            logger.debug("OnNewProjectMenu")
+            self.ResetView()
+            logger.debug("OnNewProjectMenu")
+            ctr = ProjectController()
+            logger.debug("OnNewProjectMenu")
+            ctr.SetAppFrame(self, self.Log)
+            logger.debug("OnNewProjectMenu")
+            try:
+                loop = asyncio.get_event_loop()
+                result = loop.run_until_complete(ctr.NewProject(projectpath))
+            except Exception:
+                logger.error(traceback.format_exc())
+            logger.debug("OnNewProjectMenu")
+            if not result:
+                self.CTR = ctr
+                self.Controler = self.CTR
+                logger.debug("OnNewProjectMenu")
+                self.LibraryPanel.SetController(self.Controler)
+                logger.debug("OnNewProjectMenu")
+                self.ProjectTree.Enable(True)
+                logger.debug("OnNewProjectMenu")
+                self.PouInstanceVariablesPanel.SetController(self.Controler)
+                logger.debug("OnNewProjectMenu")
+                self.RefreshConfigRecentProjects(projectpath)
+                if self.EnableDebug:
+                    self.DebugVariablePanel.SetDataProducer(self.CTR)
+                logger.debug("OnNewProjectMenu")
+                self.RefreshAfterLoad()
+                logger.debug("OnNewProjectMenu")
+                IDEFrame.OnAddNewProject(self, event)
+                logger.debug("OnNewProjectMenu")
+            else:
+                self.ResetView()
+                self.ShowErrorMessage(result)
+            logger.debug("OnNewProjectMenu")
+            self.RefreshAll()
+            logger.debug("OnNewProjectMenu")
+            self._Refresh(TITLE, EDITORTOOLBAR, FILEMENU, EDITMENU)
+            logger.debug("OnNewProjectMenu")
+        dialog.Destroy()
+
+    def __init_execute_path(self):
+        if os.name == 'nt':
+            # on windows, desktop shortcut launches Beremiz.py
+            # with working dir set to mingw/bin.
+            # then we prefix CWD to PATH in order to ensure that
+            # commands invoked by build process by default are
+            # found here.
+            os.environ["PATH"] = os.getcwd() + ';' + os.environ["PATH"]

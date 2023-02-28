@@ -38,12 +38,33 @@ from os import listdir, path
 
 from .Generic import Generic_target
 from .Linux import Linux_target
+from .SYLIXOS_ARM import SYLIXOS_ARM_target
+from .SYLIXOS_X86 import SYLIXOS_X86_target
 from .Win32 import Win32_target
+from .Win32_pio import Win32_pio_target
 from .Xenomai import Xenomai_target
+from .__Linux_ARM import Linux_ARM_target
+from .__Xenomai_ARM import Xenomai_ARM_target
+from .__Xenomai_ARM_GMC import Xenomai_ARM_GMC_target
+from .__catkin import catkin_target
+from .platformio import pio_target
 
 _base_path = os.path.dirname(__file__)
 
-t_target = {'Generic': Generic_target, 'Linux': Linux_target, 'Win32': Win32_target, 'Xenomai': Xenomai_target}
+t_target = {
+    'Generic': Generic_target,
+    'Linux': Linux_target,
+    'Win32': Win32_target,
+    'Xenomai': Xenomai_target,
+    '__catkin': catkin_target,
+    '__Linux_ARM': Linux_ARM_target,
+    'platformio': pio_target,
+    'SYLIXOS_ARM': SYLIXOS_ARM_target,
+    'SYLIXOS_X86': SYLIXOS_X86_target,
+    'Win32_pio': Win32_pio_target,
+    '__Xenomai_ARM': Xenomai_ARM_target,
+    '__Xenomai_ARM_GMC': Xenomai_ARM_GMC_target
+}
 
 
 def _GetLocalTargetClassFactory(name):
@@ -54,13 +75,15 @@ targets = dict([(name, {"xsd": path.join(_base_path, name, "XSD"),
                         "class": _GetLocalTargetClassFactory(name),
                         "code": {fname: path.join(_base_path, name, fname)
                                  for fname in listdir(path.join(_base_path, name))
-                                 if (fname.startswith("plc_%s_main" % name))}})
+                                 if (fname.startswith("plc_%s_main" % name) and
+                                     fname.endswith(".c"))}})
                 for name in listdir(_base_path)
                 if (path.isdir(path.join(_base_path, name)) and
                     not name.startswith("__"))])
 
 toolchains = {"gcc": path.join(_base_path, "XSD_toolchain_gcc"),
-              "makefile": path.join(_base_path, "XSD_toolchain_makefile")}
+              "makefile": path.join(_base_path, "XSD_toolchain_makefile"),
+              "platformio": path.join(_base_path, "XSD_toolchain_platformio")}
 
 
 def GetBuilder(targetname):

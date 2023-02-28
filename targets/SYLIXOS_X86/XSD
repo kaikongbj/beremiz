@@ -1,0 +1,7 @@
+<xsd:element name="SYLIXOS_X86">
+    <xsd:complexType>
+      <xsd:attribute name="Compiler" type="xsd:string" use="optional" default="F:/ACOINFO/RealEvo/compiler/x86-sylixos-toolchain/bin/i386-sylixos-elf-"/>
+      %(toolchain_platformio)s
+    </xsd:complexType>
+</xsd:element>
+

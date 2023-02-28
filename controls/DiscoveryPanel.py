@@ -374,3 +374,45 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         info = self.ZeroConfInstance.get_service_info(_type, name)
         if info is None:
             return
+
+    def RefreshList(self):
+        query = '''
+        query{
+        mdns{
+        name
+        ip
+        port
+        protocol
+        url
+        }
+        }
+        '''
+        res = asyncio.run(localClient.execute_async(query=query))
+        self.ServicesList.DeleteAllItems()
+        num_items = self.ServicesList.GetItemCount()
+        if res.get('data') and res['data'].get('mdns'):
+            for item in res['data']['mdns']:
+                # display the new data in the list
+                name = item['name']
+                svcname = name.split(".")[0]
+                typename = item['protocol']
+                ip = item['ip']
+                port = item['port']
+                new_item = self.ServicesList.InsertItem(num_items, svcname)
+                self.ServicesList.SetItem(new_item, 1, "%s" % typename)
+                self.ServicesList.SetItem(new_item, 2, "%s" % ip)
+                self.ServicesList.SetItem(new_item, 3, "%s" % port)
+
+                # record the new data for the ColumnSorterMixin
+                # we assign every list item a unique id (that won't change when items
+                # are added or removed)
+                self.ServicesList.SetItemData(new_item, self.nextItemId)
+
+                # the value of each column has to be stored in the itemDataMap
+                # so that ColumnSorterMixin knows how to sort the column.
+
+                # "name" is included at the end so that self.removeService
+                # can access it.
+                self.itemDataMap[self.nextItemId] = [svcname, typename, ip, port, name]
+
+                self.nextItemId += 1

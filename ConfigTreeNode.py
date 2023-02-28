@@ -43,6 +43,7 @@ import wx
 from loguru import logger
 from lxml import etree
 
+from .POULibrary import UserAddressedException
 from .editors.ConfTreeNodeEditor import ConfTreeNodeEditor
 from .plcopen.types_enums import LOCATION_CONFNODE
 from .xmlclass import GenerateParserFromXSDstring

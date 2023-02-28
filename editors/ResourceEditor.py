@@ -101,11 +101,12 @@ def GetInstancesTableColnames():
 
 
 class ResourceTable(CustomTable):
-    """A custom wx.grid.Grid Table using user supplied data"""
+    TimerList = ["TIM1", "TIM2"]
+    ExtiLst = ['X1', 'X2']
 
     def GetTaskTriggeringOptions(self):
         _ = NoTranslate
-        return [_("Interrupt"), _("Cyclic")]
+        return [_("Interrupt"), _("Cyclic"), _("Timer"), _("Exti")]
 
     def __init__(self, parent, data, colnames):
         # The base class must be initialized *first*
@@ -200,7 +201,7 @@ class ResourceTable(CustomTable):
                     editor = DurationCellEditor(self, colname)
                     editor.IncRef()
                     renderer = wx.grid.GridCellStringRenderer()
-                    if self.GetValueByName(row, "Triggering") != "Cyclic":
+                    if self.GetValueByName(row, "Triggering") not in ("Cyclic", "Timer"):
                         grid.SetReadOnly(row, col, True)
                     interval = self.GetValueByName(row, colname)
                     if interval != "" and IEC_TIME_MODEL.match(interval.upper()) is None:
@@ -235,7 +236,34 @@ class ResourceTable(CustomTable):
                     # editor.SetParameters(self.Parent.TaskList)
                     editor.IncRef()
                     renderer = wx.grid.GridCellStringRenderer()
-
+                elif colname == "Timer":
+                    editor = SelectionCellEditor(self, row, colname, self.TimerList)
+                    editor.IncRef()
+                    renderer = wx.grid.GridCellStringRenderer()
+                    if self.GetValueByName(row, "Triggering") != "Timer":
+                        grid.SetReadOnly(row, col, True)
+                    else:
+                        val = self.GetValueByName(row, colname)
+                        if not CheckSingle(val, self.TimerList):
+                            error = True
+                elif colname == 'Exti':
+                    editor = SelectionCellEditor(self, row, colname, self.ExtiLst)
+                    editor.IncRef()
+                    renderer = wx.grid.GridCellStringRenderer()
+                    if self.GetValueByName(row, "Triggering") != "Exti":
+                        grid.SetReadOnly(row, col, True)
+                elif colname == "Rise":
+                    editor = SelectionCellEditor(self, row, colname, ["enable", "disable"])
+                    editor.IncRef()
+                    renderer = wx.grid.GridCellStringRenderer()
+                    if self.GetValueByName(row, "Triggering") != "Exti":
+                        grid.SetReadOnly(row, col, True)
+                elif colname == "Fall":
+                    editor = SelectionCellEditor(self, row, colname, ["enable", "disable"])
+                    editor.IncRef()
+                    renderer = wx.grid.GridCellStringRenderer()
+                    if self.GetValueByName(row, "Triggering") != "Exti":
+                        grid.SetReadOnly(row, col, True)
                 if editor:
                     # editor.IncRef()
                     grid.SetCellEditor(row, col, editor)
@@ -285,7 +313,8 @@ class ResourceEditor(EditorPanel):
 
     def GetTasksTableColnames(self):
         _ = NoTranslate
-        return [_("Name"), _("Triggering"), _("Single"), _("Interval"), _("Priority")]
+        return [_("Name"), _("Triggering"), _("Single"), _("Interval"), _("Priority"), _("Timer"), _("Exti"), _("Rise"),
+                _("Fall")]
 
     def _init_Editor(self, parent):
         """
@@ -376,10 +405,13 @@ class ResourceEditor(EditorPanel):
         self.Bind(wx.EVT_TIMER, self.OnRefreshHighlightsTimer, self.RefreshHighlightsTimer)
 
         self.TasksDefaultValue = {"Name": "task0", "Triggering": "Cyclic",
-                                  "Single": "", "Interval": "T#200ms", "Priority": 0}
-        self.TasksTable = ResourceTable(self, [], self.GetTasksTableColnames())
-        self.TasksTable.SetColAlignements([wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT])
-        self.TasksTable.SetColSizes([200, 100, 100, 150, 100])
+                                  "Single": "", "Interval": "T#200ms", "Priority": 0, "Timer": "", "Exti": "",
+                                  "Rise": "", "Fall": ""}
+        self.TasksTable = kResourceTable(self, [], self.GetTasksTableColnames())
+        self.TasksTable.SetColAlignements(
+            [wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT,
+             wx.ALIGN_RIGHT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT])
+        self.TasksTable.SetColSizes([200, 100, 100, 150, 100, 100, 50, 50, 50])
         self.TasksGrid.SetTable(self.TasksTable)
         self.TasksGrid.SetButtons({"Add": self.AddTaskButton,
                                    "Delete": self.DeleteTaskButton,
@@ -668,3 +700,28 @@ class ResourceEditor(EditorPanel):
         self.InstancesTable.ClearHighlights(highlight_type)
         self.TasksTable.ResetView(self.TasksGrid)
         self.InstancesTable.ResetView(self.InstancesGrid)
+
+    def _init_ctrls(self, parent):
+        """
+        replace EditorPanel._init_ctrls
+        :param parent:
+        :return:
+        """
+        self.SetMinimumPaneSize(1)
+
+        self._init_MenuItems()
+
+        if self.VARIABLE_PANEL_TYPE is not None:
+            self.VariableEditor = kVariablePanel(self, self, self.Controler, self.VARIABLE_PANEL_TYPE, self.Debug)
+            self.VariableEditor.SetTagName(self.TagName)
+        else:
+            self.VariableEditor = None
+
+        self._init_Editor(self)
+
+        if self.Editor is not None and self.VariableEditor is not None:
+            self.SplitHorizontally(self.VariableEditor, self.Editor, 200)
+        elif self.VariableEditor is not None:
+            self.Initialize(self.VariableEditor)
+        elif self.Editor is not None:
+            self.Initialize(self.Editor)

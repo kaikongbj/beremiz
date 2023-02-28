@@ -22,6 +22,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import operator
+import os
 import re
 import traceback
 from functools import reduce
@@ -29,6 +30,7 @@ from functools import reduce
 import wx
 from loguru import logger
 
+from .dialogs.DurationEditorDialog import IEC_TIME_MODEL
 from .plcopen import PLCOpenParser
 # Dictionary associating PLCOpen variable categories to the corresponding
 # IEC 61131-3 variable categories
@@ -36,6 +38,41 @@ from .plcopen.types_enums import ComputePouActionName, ComputePouTransitionName,
     ComputeConfigurationName, ComputeConfigurationResourceName, ComputeDataTypeName
 
 _ = wx.GetTranslation
+
+
+def getInterval(value: str) -> float:
+    result = IEC_TIME_MODEL.match(value.upper())
+    if result is not None:
+        values = result.groups()
+        day = float(values[0] or 0.0)
+        hour = float(values[1] or 0.0)
+        minutes = float(values[2] or 0.0)
+        seconds = float(values[3] or 0.0)
+        milliseconds = float(values[4] or 0.0)
+        microseconds = float(values[5] or 0.0)
+        us = day * 24.0 * 60 * 60 * 1000 * 1000 * 1000
+        us += hour * 60 * 60 * 1000 * 1000 * 1000
+        us += minutes * 60 * 1000 * 1000 * 1000
+        us += seconds * 1000 * 1000 * 1000
+        us += milliseconds * 1000 * 1000
+        us += microseconds * 1000
+        return us
+    return 0.0
+
+
+def SortInstances(a, b):
+    ax, ay = int(a.getx()), int(a.gety())
+    bx, by = int(b.getx()), int(b.gety())
+    if abs(ay - by) < 100:
+        if bx < ax: return -1
+        if ax < bx: return 1
+        return 0
+    else:
+        if by < ay: return 1
+        if ay < by: return -1
+        return 0
+
+
 varTypeNames = {"localVars": "VAR", "tempVars": "VAR_TEMP", "inputVars": "VAR_INPUT",
                 "outputVars": "VAR_OUTPUT", "inOutVars": "VAR_IN_OUT", "externalVars": "VAR_EXTERNAL",
                 "globalVars": "VAR_GLOBAL", "accessVars": "VAR_ACCESS"}
@@ -109,7 +146,7 @@ class PLCGenException(Exception):
 class ProgramGenerator(object):
 
     # Create a new PCL program generator
-    def __init__(self, controler, project, errors, warnings, Logger=None):
+    def __init__(self, controler, project, errors, warnings, build_dir=None):
         # Keep reference of the controler and project
         self.Controler = controler
         self.Project = project
@@ -119,7 +156,10 @@ class ProgramGenerator(object):
         self.PouComputed = {}
         self.Errors = errors
         self.Warnings = warnings
-        self.logger = Logger
+        self.BuildDir = build_dir
+        self.prg_c = {}
+        self.res_files = []
+        self.retainVars = []
 
     # Compute value according to type given
     def ComputeValue(self, value, var_type):
@@ -264,8 +304,40 @@ class ProgramGenerator(object):
                                                   self.Warnings)
                 program = pou_program.GenerateProgram(pou)
                 self.Program += program
+                self.retainVars += pou_program.retains
+                if pou_type == 'program':
+                    self.GenProgramIO(pou)
             else:
                 raise PLCGenException(_("Undefined pou type \"%s\"") % pou_type)
+
+    def GenProgramIO(self, pou):
+        inp = []
+        output = []
+        for varlist in pou.getinterface():
+            for var in varlist.getvariable():
+                address = var.getaddress()
+                if address:
+                    IQ = address[1:2]
+                    address = address[3:]
+                    address = address.split('.')
+                    address += ["0"] * (5 - len(address))
+                    if IQ in ['I', 'M']:
+                        inp += ['__SET_LOCATED(data__->,%s,,fast_input(%s,%s,%s,%s,%s));' % (var.getname().upper(),
+                                                                                             address[0], address[1],
+                                                                                             address[2], address[3],
+                                                                                             address[4])]
+                    elif IQ in ['Q', 'M']:
+                        output += ['fast_output(%s,%s,%s,%s,%s,__GET_LOCATED(data__->%s,));' % (
+                            address[0], address[1], address[2], address[3], address[4], var.getname().upper())]
+        prg_h = ['void %s_Input(%s *data__);' % (pou.getname().upper(), pou.getname().upper())]
+        prg_h += ['void %s_Output(%s *data__);' % (pou.getname().upper(), pou.getname().upper())]
+        prg_c = ['void %s_Input(%s *data__){' % (pou.getname().upper(), pou.getname().upper())]
+        prg_c += inp
+        prg_c += ['}']
+        prg_c += ['void %s_Output(%s *data__){' % (pou.getname().upper(), pou.getname().upper())]
+        prg_c += output
+        prg_c += ['}']
+        self.prg_c[pou.getname()] = {'h': prg_h, 'c': prg_c}
 
     # Generate a POU defined and used in text
     def GeneratePouProgramInText(self, text):
@@ -281,7 +353,7 @@ class ProgramGenerator(object):
                   (configuration.getname(), (tagname, "name")),
                   ("\n", ())]
         var_number = 0
-
+        self.res_files = []
         varlists = [(varlist, varlist.getvariable()[:]) for varlist in configuration.getglobalVars()]
 
         extra_variables = []  # a.Controler.GetConfigurationExtraVariables() C扩展的变量没有定位符,不能直接作为全局变量
@@ -306,6 +378,7 @@ class ProgramGenerator(object):
             elif varlist.getretain():
                 config += [(" RETAIN",
                             (tagname, variable_type, (var_number, var_number + len(varlist.getvariable())), "retain"))]
+                self.retainVars.append([configuration.getname(), ])
             elif varlist.getnonretain():
                 config += [(" NON_RETAIN", (
                     tagname, variable_type, (var_number, var_number + len(varlist.getvariable())), "non_retain"))]
@@ -337,6 +410,8 @@ class ProgramGenerator(object):
                                (self.ComputeValue(initial.getvalue(), var_type),
                                 (tagname, variable_type, var_number, "initial value"))]
                 config += [(";\n", ())]
+                if varlist.getretain():
+                    self.retainVars.append([configuration.getname(), var.getname(), var_type])
                 var_number += 1
             config += [("  END_VAR\n", ())]
 
@@ -354,6 +429,7 @@ class ProgramGenerator(object):
 
     # Generate a resource from its model
     def GenerateResource(self, resource, config_name):
+        self.GenerateResource_C(resource, config_name)
         tagname = ComputeConfigurationResourceName(config_name, resource.getname())
         resrce = [("\n  RESOURCE ", ()),
                   (resource.getname(), (tagname, "name")),
@@ -401,6 +477,8 @@ class ProgramGenerator(object):
                                (self.ComputeValue(initial.getvalue(), var_type),
                                 (tagname, variable_type, var_number, "initial value"))]
                 resrce += [(";\n", ())]
+                if varlist.getretain():
+                    self.retainVars.append([resource.getname(), var.getname(), var_type])
                 var_number += 1
             resrce += [("    END_VAR\n", ())]
         # Generate any task in the resource
@@ -416,8 +494,8 @@ class ProgramGenerator(object):
             if single is not None:
                 if len(single) == 0:
                     raise PLCGenException(
-                        _("Source signal has to be defined for single task '{a1}' in resource '{a2}.{a3}'.").format(
-                            a1=task.getname(), a2=config_name, a3=resource.getname()))
+                        _("Source signal has to be defined for single task '{a1}' in resource '{a2}.{a3}'.").
+                        format(a1=task.getname(), a2=config_name, a3=resource.getname()))
 
                 if single[0] == '[' and single[-1] == ']':
                     SNGLKW = "MULTI"
@@ -428,6 +506,8 @@ class ProgramGenerator(object):
                            (",", ())]
             # Interval argument if exists
             interval = task.getinterval()
+            if interval == 0.0:
+                raise PLCGenException(_("Interval cannot be 0.0"))
             if interval is not None:
                 resrce += [("INTERVAL := ", ()),
                            (interval, (tagname, "task", task_number, "interval")),
@@ -503,6 +583,112 @@ class ProgramGenerator(object):
     # Return generated program
     def GetGeneratedProgram(self):
         return self.Program
+
+    def GenerateResource_C(self, resource, config_name):
+        def c_addr(adr):
+            a = adr.replace('%', "__")
+            a = a.replace('.', '_')
+            return a
+
+        res_c = ['#ifndef USE_NO_IRQ\n', '#include "%s_c.h"' % resource.getname(), '#include "accessor.h"',
+                 '#include "POUS.h"', '#include"plc_app.h"', '#define ENABLE 1', '#define DISABLE 0']
+        res_h = ['#ifndef USE_NO_IRQ\n', '#include "iec_std_lib.h"', ]
+        res_init = ['void %s_init__() {' % resource.getname().upper(), 'BOOL retain;', 'retain = 0;', ]
+        res_run = ['void %s_run__(unsigned long tick) {' % resource.getname().upper()]
+        for varlist in resource.getglobalVars():
+            for var in varlist.getvariable():
+                vartype_content = var.gettype().getcontent()
+                if vartype_content.getLocalTag() == "derived":
+                    var_type = vartype_content.getname()
+                    self.GenerateDataType(var_type)
+                else:
+                    var_type = var.gettypeAsText()
+                initial = var.getinitialValue()
+                if var.getaddress():
+                    address = c_addr(var.getaddress())
+                    res_c += ["__DECLARE_GLOBAL_LOCATION(%s,%s)" % (var_type.upper(), address)]
+                    res_c += ["__DECLARE_GLOBAL_LOCATED(%s,%s,%s)" % (
+                        var_type, resource.getname().upper(), var.getname().upper())]
+                    res_init += ['__INIT_GLOBAL_LOCATED(%s,%s,%s,retain)' % (
+                        resource.getname().upper(), var.getname().upper(), address)]
+                else:
+                    res_c += [
+                        "__DECLARE_GLOBAL(%s, %s, %s)" % (var_type, resource.getname().upper(), var.getname().upper())]
+                if initial is not None:
+                    res_init += [
+                        '__INIT_GLOBAL(%s,%s,__INITIAL_VALUE(%s),retain)' % (
+                            var_type, var.getname().upper(), initial.getvalue())]
+        for instance in resource.getpouInstance():
+            res_c += ["instance %s;" % (instance.getname())]
+        tasks = resource.gettask()
+        for task in tasks:
+            single = task.getsingle()
+            interval = task.getinterval()
+            timer = task.gettimer()
+            exti = task.getexti()
+            rise = task.getrise()
+            fall = task.getfall()
+            if single:
+                res_c += ['BOOL %s;' % task.getname().upper()]
+                res_c += ['R_TRIG %s_R_TRIG;' % task.getname().upper()]
+                res_init += ["%s=0;" % (task.getname().upper())]
+            elif interval:
+                res_c += ['BOOL %s;' % task.getname().upper()]
+                res_init += ["%s=0;" % (task.getname().upper())]
+            elif timer:
+                pass
+            elif rise or fall:
+                pass
+            else:
+                raise PLCGenException("未能识别任务类型:%s" % task.getname())
+            for instance in task.getpouInstance():
+                res_c += ["%s %s__%s;" % (
+                    instance.gettypeName().upper(), resource.getname().upper(), instance.getname().upper())]
+                res_c += ['#define %s %s__%s' % (
+                    instance.getname().upper(), resource.getname().upper(), instance.getname().upper())]
+                res_init += ['%s_init__(&%s,retain);' % (instance.gettypeName().upper(), instance.getname().upper())]
+                if timer or rise or fall:
+                    res_c += ["void CB_%s(void *arg){" % (instance.gettypeName().upper())]
+                    res_c += ["%s_Input(&%s);" % (instance.gettypeName().upper(), instance.getname().upper())]
+                    res_c += ['%s_body__(&%s);' % (instance.gettypeName().upper(), instance.getname().upper())]
+                    res_c += ["%s_Output(&%s);" % (instance.gettypeName().upper(), instance.getname().upper())]
+                    res_c += ['}']
+                    if timer:
+                        timer_index = 1  # todo
+                        iv = getInterval(interval)
+                        res_init += ['rte_create_timer_task("%s",%d,%d,(void *)CB_%s);' % (instance.getname(),
+                                                                                           timer_index, iv,
+                                                                                           instance.gettypeName().upper())]
+                    elif exti:
+                        exti_index = 1  # todo
+                        res_init += ['rte_create_exti_task("%s",%d,%s,%s,(void *)CB_%s);' % (instance.getname(),
+                                                                                             exti_index, rise.upper(),
+                                                                                             fall.upper(),
+                                                                                             instance.gettypeName().upper())]
+                elif single:
+                    res_run += ['R_TRIG_body__(&%s_R_TRIG);' % (task.getname().upper())]
+                    res_run += ['%s = __GET_VAR(%s_R_TRIG.Q);' % (task.getname().upper(), task.getname().upper())]
+                    res_run += ['if(%s){' % task.getname().upper(),
+                                '%s_body__(&%s);' % (instance.gettypeName().upper(), instance.getname().upper()), '}']
+                else:
+                    res_c += ["void CB_%s(void *arg){" % (instance.gettypeName().upper())]
+                    res_c += ['%s_body__(&%s);' % (instance.gettypeName().upper(), instance.getname().upper())]
+                    res_c += ['}']
+                    iv = getInterval(interval)
+                    res_init += ['rte_create_task("%s",%d,(void *)runPLC);' % (instance.getname(), iv)]
+                    res_run += ['%s_body__(&%s);' % (instance.gettypeName().upper(), instance.getname().upper())]
+        res_init += ['}']
+        res_run += ['}']
+        res_c += res_init
+        res_c += res_run
+        res_h += ["\n#endif\n"]
+        res_c += ["\n#endif\n"]
+        c = os.path.join(self.BuildDir, resource.getname() + '_c.c')
+        h = os.path.join(self.BuildDir, resource.getname() + '_c.h')
+        with open(c, 'w+', encoding='utf-8') as c, open(h, 'w+', encoding='utf-8') as h:
+            c.write('\n'.join(res_c))
+            h.write('\n'.join(res_h))
+        self.res_files.append(resource.getname())
 
 
 # -------------------------------------------------------------------------------
@@ -709,6 +895,8 @@ class PouProgramGenerator(object):
                             located.append((var_type, var.getname(), address, initial_value))
                         else:
                             variables.append((var_type, var.getname(), None, initial_value))
+                    if varlist.getretain():
+                        self.retains.append([pou.getname(), var.getname(), var_type])
                 if varlist.getconstant():
                     option = "CONSTANT"
                 elif varlist.getretain():
@@ -721,7 +909,6 @@ class PouProgramGenerator(object):
                     self.Interface.append((varTypeNames[varlist_type], option, False, variables))
                 if len(located) > 0:
                     self.Interface.append((varTypeNames[varlist_type], option, True, located))
-
 
     LITERAL_TYPES = {
         "T": "TIME",
@@ -821,7 +1008,7 @@ class PouProgramGenerator(object):
                                 raise PLCGenException(
                                     _(
                                         "More than one connector found corresponding to \"{a1}\" continuation in \"{a2}\" POU").
-                                        format(a1=name, a2=self.Name))
+                                    format(a1=name, a2=self.Name))
                             connector = element
                     if connector is not None:
                         undefined = [instance.connectionPointOut, connector.connectionPointIn]
@@ -842,7 +1029,7 @@ class PouProgramGenerator(object):
                     else:
                         raise PLCGenException(
                             _("No connector found corresponding to \"{a1}\" continuation in \"{a2}\" POU").
-                                format(a1=name, a2=self.Name))
+                            format(a1=name, a2=self.Name))
 
                 elif isinstance(instance, BlockClass):
                     block_infos = self.GetBlockType(instance.gettypeName(), "undefined")
@@ -978,6 +1165,8 @@ class PouProgramGenerator(object):
         body_type = body_content.getLocalTag()
         if body_type in ["IL", "ST"]:
             text = body_content.getanyText()
+            if not text:
+                raise PLCGenException(_("IL or ST body can't empty"))
             self.ParentGenerator.GeneratePouProgramInText(text.upper())
             self.Program = [(ReIndentText(text, len(self.CurrentIndent)),
                              (self.TagName, "body", len(self.CurrentIndent)))]
@@ -1006,7 +1195,7 @@ class PouProgramGenerator(object):
             orderedInstances = []
             for instance in body.getcontentInstances():
                 if isinstance(instance, (OutVariableClass, InOutVariableClass, BlockClass)):
-                    executionOrderId = instance.getexecutionOrderId()
+                    executionOrderId = instance.getexecutionOrderId() or 0
                     if executionOrderId > 0:
                         orderedInstances.append((executionOrderId, instance))
                     elif isinstance(instance, (OutVariableClass, InOutVariableClass)):
@@ -1017,13 +1206,25 @@ class PouProgramGenerator(object):
                     otherInstances["connectors"].append(instance)
                 elif isinstance(instance, CoilClass):
                     otherInstances["outVariables&coils"].append(instance)
-            orderedInstances.sort()
-            otherInstances["outVariables&coils"].sort(SortInstances)
-            otherInstances["blocks"].sort(SortInstances)
+                elif False and isinstance(instance, ContactClass):
+                    connections = instance.connectionPointOut.getconnections()  # @todo:'connectionPointOut' object has no attribute 'getconnections'
+                    if not connections:
+                        name = instance.getname()
+                        raise PLCGenException(_("Un Wire \"{a1}\" in \"{a2}\" POU").format(a1=name, a2=self.Name))
+
+            def sc(d):
+                return d[0]
+
+            orderedInstances = sorted(orderedInstances, key=sc)
+            otherInstances["outVariables&coils"] = sorted(otherInstances["outVariables&coils"],
+                                                          key=lambda xx: (xx.gety(), xx.getx()))
+            otherInstances["blocks"].sort(key=lambda xx: (xx.gety(), xx.getx()))
             instances = [instance for (executionOrderId, instance) in orderedInstances]
             instances.extend(
                 otherInstances["outVariables&coils"] + otherInstances["blocks"] + otherInstances["connectors"])
-            for instance in instances:
+            used_num = []
+            for num, instance in enumerate(instances):
+                if num in used_num: continue
                 if isinstance(instance, (OutVariableClass, InOutVariableClass)):
                     connections = instance.connectionPointIn.getconnections()
                     if connections is not None:
@@ -1055,7 +1256,7 @@ class PouProgramGenerator(object):
                     if block_infos is None:
                         raise PLCGenException(
                             _("Undefined block type \"{a1}\" in \"{a2}\" POU").
-                                format(a1=block_type, a2=self.Name))
+                            format(a1=block_type, a2=self.Name))
                     try:
                         self.GenerateBlock(instance, block_infos, body, None)
                     except ValueError as e:
@@ -1072,11 +1273,41 @@ class PouProgramGenerator(object):
                     if connections is not None:
                         coil_info = (self.TagName, "coil", instance.getlocalId())
                         expression = self.ComputeExpression(body, connections)
+                        storage = instance.getstorage()
+                        buf = []
                         if expression is not None:
+                            if storage in ["set", "reset"]:
+                                for x in range(num + 1, len(instances)):
+                                    instance_next = instances[x]
+                                    if isinstance(instance_next, CoilClass):
+                                        connections = instance_next.connectionPointIn.getconnections()
+                                        if connections is not None:
+                                            coil_info_next = (self.TagName, "coil", instance_next.getlocalId())
+                                            expression_next = self.ComputeExpression(body, connections)
+                                            if expression_next == expression:
+                                                buf.append(
+                                                    [[(instance_next.getvariable(), coil_info_next + ("reference",))],
+                                                     instance_next, self.ExtractModifier(instance_next, expression_next,
+                                                                                         coil_info_next),
+                                                     coil_info_next])
+                                                used_num.append(x)
+                                                continue
+                                    break
+                            if storage in ["set", "reset"]:
+                                self.Program += [(self.CurrentIndent + "IF ", coil_info + (storage,))] + expression
+                                self.Program += [(" THEN\n  ", ())]
                             expression = self.ExtractModifier(instance, expression, coil_info)
                             self.Program += [(self.CurrentIndent, ())]
                             self.Program += [(instance.getvariable(), coil_info + ("reference",))]
                             self.Program += [(" := ", ())] + expression + [(";\n", ())]
+                            for b in buf:
+                                self.Program += [(self.CurrentIndent, ())]
+                                self.Program += [(self.CurrentIndent, ())]
+                                self.Program += b[0]
+                                self.Program += [(" := ", ())] + b[2] + [(';\n', ())]
+                            if storage in ["set", "reset"]:
+                                self.Program += [(self.CurrentIndent + "END_IF;\n", ())]
+
     def FactorizePaths(self, paths):
         same_paths = {}
         uncomputed_index = list(range(len(paths)))
@@ -1126,7 +1357,7 @@ class PouProgramGenerator(object):
             Blockname = _GetBlockName(Name, Type)
             raise ValueError(
                 _("InOut variable {a1} in block {a2} in POU {a3} must be connected.").
-                    format(a1=Parameter, a2=Blockname, a3=place))
+                format(a1=Parameter, a2=Blockname, a3=place))
 
         name = block.getinstanceName()
         Type = block.gettypeName()
@@ -1323,7 +1554,7 @@ class PouProgramGenerator(object):
             blockname = _GetBlockName(name, Type)
             raise ValueError(
                 _("No output {a1} variable found in block {a2} in POU {a3}. Connection must be broken").
-                    format(a1=output_parameter, a2=blockname, a3=self.Name))
+                format(a1=output_parameter, a2=blockname, a3=self.Name))
 
     def GeneratePaths(self, connections, body, order=False, to_inout=False):
         paths = []
@@ -1345,7 +1576,7 @@ class PouProgramGenerator(object):
                 if block_infos is None:
                     raise PLCGenException(
                         _("Undefined block type \"{a1}\" in \"{a2}\" POU").
-                            format(a1=block_type, a2=self.Name))
+                        format(a1=block_type, a2=self.Name))
                 try:
                     paths.append(str(self.GenerateBlock(Next, block_infos, body, connection, order, to_inout)))
                 except ValueError as e:
@@ -1364,7 +1595,7 @@ class PouProgramGenerator(object):
                                 raise PLCGenException(
                                     _(
                                         "More than one connector found corresponding to \"{a1}\" continuation in \"{a2}\" POU").
-                                        format(a1=name, a2=self.Name))
+                                    format(a1=name, a2=self.Name))
                             connector = instance
                     if connector is not None:
                         connections = connector.connectionPointIn.getconnections()
@@ -1376,7 +1607,7 @@ class PouProgramGenerator(object):
                     else:
                         raise PLCGenException(
                             _("No connector found corresponding to \"{a1}\" continuation in \"{a2}\" POU").
-                                format(a1=name, a2=self.Name))
+                            format(a1=name, a2=self.Name))
             elif isinstance(Next, ContactClass):
                 contact_info = (self.TagName, "contact", Next.getlocalId())
                 variable = str(
@@ -1534,7 +1765,7 @@ class PouProgramGenerator(object):
             pname = pou.getname()
             raise PLCGenException(
                 _("SFC jump in pou \"{a1}\" refers to non-existent SFC step \"{a2}\"").
-                    format(a1=pname, a2=jump_target))
+                format(a1=pname, a2=jump_target))
 
         if jump.connectionPointIn is not None:
             instances = []
@@ -1759,7 +1990,7 @@ class PouProgramGenerator(object):
             else:
                 raise PLCGenException(
                     _("Transition with content \"{a1}\" not connected to a previous step in \"{a2}\" POU").
-                        format(a1=transition_infos["content"], a2=self.Name))
+                    format(a1=transition_infos["content"], a2=self.Name))
             self.Program += [(" TO ", ())]
             if len(transition_infos["to"]) > 1:
                 self.Program += [("(", ())]
@@ -1770,7 +2001,7 @@ class PouProgramGenerator(object):
             else:
                 raise PLCGenException(
                     _("Transition with content \"{a1}\" not connected to a next step in \"{a2}\" POU").
-                        format(a1=transition_infos["content"], a2=self.Name))
+                    format(a1=transition_infos["content"], a2=self.Name))
             self.Program += transition_infos["content"]
             self.Program += [("%sEND_TRANSITION\n\n" % self.CurrentIndent, ())]
             for [(step_name, _step_infos)] in transition_infos["to"]:

@@ -87,10 +87,6 @@ class EditorPanel(wx.SplitterWindow):
         event.Skip()
 
     def SetTagName(self, tagname):
-        """
-        Args:
-            tagname:
-        """
         self.TagName = tagname
         if self.VARIABLE_PANEL_TYPE is not None:
             self.VariableEditor.SetTagName(tagname)
@@ -108,27 +104,15 @@ class EditorPanel(wx.SplitterWindow):
         return self.Icon
 
     def SetIcon(self, icon):
-        """
-        Args:
-            icon:
-        """
         self.Icon = icon
 
     def IsViewing(self, tagname):
-        """
-        Args:
-            tagname:
-        """
         return self.GetTagName() == tagname
 
     def IsDebugging(self):
         return self.Debug
 
     def SetMode(self, mode):
-        """
-        Args:
-            mode:
-        """
         pass
 
     def ResetBuffer(self):
@@ -165,85 +149,41 @@ class EditorPanel(wx.SplitterWindow):
             self.RefreshView()
 
     def Find(self, direction, search_params):
-        """
-        Args:
-            direction:
-            search_params:
-        """
         pass
 
     def HasNoModel(self):
         return False
 
-    def RefreshView(self, variablepanel=True, reload=False):
-        """
-        Args:
-            variablepanel:
-            reload:
-        """
+    def RefreshView(self, variablepanel=True):
         if variablepanel:
-            self.RefreshVariablePanel(reload)
+            self.RefreshVariablePanel()
 
-    def RefreshVariablePanel(self, reload=False):
-        """
-        Args:
-            reload:
-        """
+    def RefreshVariablePanel(self):
         if self.VariableEditor is not None:
-            self.VariableEditor.RefreshView(reload)
+            self.VariableEditor.RefreshView()
 
     def GetConfNodeMenuItems(self):
         return self.MenuItems
 
     def RefreshConfNodeMenu(self, confnode_menu):
-        """
-        Args:
-            confnode_menu:
-        """
         pass
 
     def _Refresh(self, *args):
-        """
-        Args:
-            *args:
-        """
         self.ParentWindow._Refresh(*args)
 
     def RefreshScaling(self, refresh=True):
-        """
-        Args:
-            refresh:
-        """
         pass
 
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if self.VariableEditor is not None and infos[0] in ["var_local", "var_input", "var_output",
-                                                            "var_inout"] and self.VariableEditor.showVarList:
+                                                            "var_inout"]:
             self.VariableEditor.AddVariableHighlight(infos[1:], highlight_type)
 
     def RemoveHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         if self.VariableEditor is not None and infos[0] in ["var_local", "var_input", "var_output",
-                                                            "var_inout"] and self.VariableEditor.showVarList:
+                                                            "var_inout"]:
             self.VariableEditor.RemoveVariableHighlight(infos[1:], highlight_type)
 
     def ClearHighlights(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         if self.VariableEditor is not None:
             self.VariableEditor.ClearHighlights(highlight_type)

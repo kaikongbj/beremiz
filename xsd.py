@@ -1,3 +1,5 @@
 import os
 
-XSD_NAME = os.path.join(os.path.dirname(__file__), 'plcopen', "tc6_xml_v201.xsd")
+from globalobj import application_path
+
+XSD_NAME = os.path.join(application_path, 'xsd', "kt_xml_v101.xsd")

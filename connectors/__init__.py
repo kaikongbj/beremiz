@@ -1,50 +1,35 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-
-# This file is part of Beremiz, a Integrated Development Environment for
-# programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
-#
-# Copyright (C) 2007: Edouard TISSERANT and Laurent BESSARD
-# Copyright (C) 2017: Andrey Skvortsov
-#
-# See COPYING file for copyrights details.
-#
-# This program is free software; you can redistribute it and/or
-# modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation; either version 2
-# of the License, or (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
-# Package initialisation
 import os
 import sys
 
-from . import PYRO_dialog
-from . import WAMP_dialog
+from . import ESPLINK_dialog
+from . import FIRMATA_dialog
+from . import HTTP_dialog
+from . import SERIAL_dialog
+from . import SOCKET_dialog
+from . import TCPLINK_dialog
+from . import UDPLINK_dialog
 from .ConnectorBase import ConnectorBase
-from .PYRO import PYRO_connector_factory
+from .ESPLINK import ESPLINK_connector_factory
+from .FIRMATA import FIRMATA_connector_factory
+from .HTTP import HTTP_connector_factory
+from .SERIAL import SERIAL_connector_factory
+from .SOCKET import SOCKET_connector_factory
+from .TCPLINK import TCPLINK_connector_factory
+from .UDPLINK import UDPLINK_connector_factory
 
-_base_path = os.path.dirname(__file__)
-sys.path.append(_base_path)
-connectors_packages = ["PYRO"]
-
-connectors = {"PYRO": (PYRO_connector_factory, PYRO_dialog), }
+sys.path.append(os.path.dirname(__file__))
+connectors_packages = ["FIRMATA"]
 
 
 def _GetLocalConnectorClassFactory(name):
-    return lambda: getattr(connectors[name][0])
+    """
+    Args:
+        name:
+    """
+    return lambda: getattr(connectors_packages[name][0])
 
 
-
-
+connectors = {"FIRMATA": (FIRMATA_connector_factory, FIRMATA_dialog)}
 _dialogs_imported = False
 per_URI_connectors = None
 schemes = None
@@ -58,20 +43,17 @@ def _Import_Dialogs():
         per_URI_connectors = {}
         schemes = []
         for con_name in connectors_packages:
-            module = connectors[con_name][1]
+            module = __import__(con_name + '_dialog', globals(), locals())
 
             for scheme in module.Schemes:
                 per_URI_connectors[scheme] = getattr(module, con_name + '_dialog')
                 schemes += [scheme]
 
 
-def ConnectorFactory(uri, confnodesroot, **kwargs):
-    """Return a connector corresponding to the URI or None if cannot connect to
-    URI
-
-    Args:
-        uri:
-        confnodesroot:
+def ConnectorFactory(uri, confnodesroot):
+    """
+    Return a connector corresponding to the URI
+    or None if cannot connect to URI
     """
     _scheme = uri.split("://")[0].upper()
 
@@ -80,14 +62,11 @@ def ConnectorFactory(uri, confnodesroot, **kwargs):
     # _scheme = _scheme.upper()
 
     if _scheme == "LOCAL":
-        # naming = Pyro_naming()
-
         # Local is special case
         # pyro connection to local runtime
         # started on demand, listening on random port
         scheme = "PYRO"
-        runtime_port = confnodesroot.AppFrame.StartLocalRuntime(
-            taskbaricon=True)
+        runtime_port = confnodesroot.StartLocalRuntime()
         uri = "PYROLOC://127.0.0.1:" + str(runtime_port)
 
     # commented code to enable for MDNS:// support
@@ -101,19 +80,19 @@ def ConnectorFactory(uri, confnodesroot, **kwargs):
     #         ip = str(socket.inet_ntoa(i.address))
     #         port = str(i.port)
     #         newlocation = ip + ':' + port
-    #         confnodesroot.logger.info(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
+    #         confnodesroot.logger.write(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
     #         location = newlocation
     #         # not a bug, but a workaround against obvious downgrade attack
     #         scheme = "PYROS"
     #         r.close()
     #     except Exception:
-    #         confnodesroot.logger.error(_("MDNS resolution failure for '%s'\n") % location)
-    #         confnodesroot.logger.error(traceback.format_exc())
+    #         confnodesroot.logger.write_error(_("MDNS resolution failure for '%s'\n") % location)
+    #         confnodesroot.logger.write_error(traceback.format_exc())
     #         return None
 
-    elif _scheme in connectors.keys():
+    elif _scheme in connectors:
         scheme = _scheme
-    elif _scheme[-1] == 'S' and _scheme[:-1] in connectors.keys():
+    elif _scheme[-1] == 'S' and _scheme[:-1] in connectors:
         scheme = _scheme[:-1]
     else:
         return None
@@ -121,13 +100,14 @@ def ConnectorFactory(uri, confnodesroot, **kwargs):
     # import module according to uri type and get connector specific baseclass
     # first call to import the module,
     # then call with parameters to create the class
-    connector_specific_class = connectors[scheme][0]
+    connector_specific_class = connectors[scheme]()(uri, confnodesroot)
 
     if connector_specific_class is None:
         return None
 
     # new class inheriting from generic and specific connector base classes
-    return connector_specific_class(uri, confnodesroot, **kwargs)
+    return type(_scheme + "_connector",
+                (ConnectorBase, connector_specific_class), {})()
 
 
 def EditorClassFromScheme(scheme):

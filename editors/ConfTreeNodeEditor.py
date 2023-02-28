@@ -31,7 +31,6 @@ from .EditorPanel import EditorPanel
 from ..IDEFrame import TITLE, FILEMENU, PROJECTTREE, PAGETITLES
 from ..controls.TextCtrlAutoComplete import TextCtrlAutoComplete
 from ..dialogs.BrowseValuesLibraryDialog import BrowseValuesLibraryDialog
-
 from ..util.BitmapLibrary import GetBitmap
 
 _ = wx.GetTranslation
@@ -313,7 +312,7 @@ class ConfTreeNodeEditor(EditorPanel):
             variablepanel:
             reload:
         """
-        EditorPanel.RefreshView(self, variablepanel, reload)
+        EditorPanel.RefreshView(self, variablepanel)
         if self.SHOW_BASE_PARAMS:
             self.ConfNodeName.ChangeValue(self.Controler.MandatoryParams[1].getName())
             self.RefreshIECChannelControlsState()

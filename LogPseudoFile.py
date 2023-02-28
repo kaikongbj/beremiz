@@ -5,7 +5,7 @@ from time import time as gettime
 import wx
 
 MainThread = currentThread().ident
-REFRESH_PERIOD = 0.2
+REFRESH_PERIOD = 0.1
 
 
 class LogPseudoFile(object):
@@ -63,7 +63,7 @@ class LogPseudoFile(object):
             app = wx.GetApp()
             if app is not None:
                 self._write()
-                if self.YieldLock.acquire(0):
+                if self.YieldLock.acquire(False):
                     app.Yield()
                     self.YieldLock.release()
         else:
@@ -76,50 +76,51 @@ class LogPseudoFile(object):
         if self.output:
             with self.RefreshLock:
                 self.output.Freeze()
-            self.output.AnnotationClearAll()
-            self.StackLock.acquire()
-            for s, style in self.stack:
-                if style is None:
-                    style = self.black_white
-                if style != self.black_white:
-                    if wx.version() >= "4.1.1":
-                        self.output.StartStyling(0)
-                        self.output.SetStyling(self.output.GetLength(), 0xff)
-                    else:
+                self.output.AnnotationClearAll()
+                self.StackLock.acquire()
+                for s, style in self.stack:
+                    if style is None:
+                        style = self.black_white
+                    if style != self.black_white:
                         self.output.StartStyling(self.output.GetLength())
 
                     # Temporary deactivate read only mode on StyledTextCtrl for
                     # adding text. It seems that text modifications, even
                     # programmatically, are disabled in StyledTextCtrl when read
-                # only is active
-                start_pos = self.output.GetLength()
-                self.output.SetReadOnly(False)
-                self.output.AppendText(s)
-                self.output.SetReadOnly(True)
-                text_len = self.output.GetLength() - start_pos
+                    # only is active
+                    start_pos = self.output.GetLength()
+                    self.output.SetReadOnly(False)
+                    self.output.AppendText(s)
+                    self.output.SetReadOnly(True)
+                    text_len = self.output.GetLength() - start_pos
 
-                if style != self.black_white:
-                    self.output.SetStyling(text_len, style)
-            self.stack = []
-            self.StackLock.release()
-            self.output.ScrollToEnd()
-            self.output.Thaw()
-            self.LastRefreshTime = gettime()
-            try:
-                self.RefreshLock.release()
-            except Exception:
-                pass
-            newtime = time.time()
-            if newtime - self.rising_timer > 1:
-                self.risecall(self.output)
-            self.rising_timer = newtime
-            self.refreshPending = False
+                    if style != self.black_white:
+                        self.output.SetStyling(text_len, style)
+                self.stack = []
+                self.StackLock.release()
+                self.output.ScrollToEnd()
+                self.output.Thaw()
+                self.LastRefreshTime = gettime()
+                newtime = time.time()
+                if newtime - self.rising_timer > 1:
+                    self.risecall(self.output)
+                self.rising_timer = newtime
+                self.refreshPending = False
 
     def write_warning(self, s):
         self.write(s, self.red_white)
 
     def write_error(self, s):
         self.write(s, self.red_yellow)
+
+    def error(self, s):
+        self.write(s, self.red_yellow)
+
+    def warning(self, s):
+        self.write(s, self.red_white)
+
+    def info(self, s):
+        self.write(s, self.black_white)
 
     def flush(self):
         # Temporary deactivate read only mode on StyledTextCtrl for clearing
