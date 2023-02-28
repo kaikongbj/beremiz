@@ -27,8 +27,9 @@ import binascii
 # from __future__ import absolute_import
 from datetime import timedelta
 
-import numpy
+import numpy as np
 
+from .RingBuffer import RingBuffer
 from ...graphics.DebugDataConsumer import DebugDataConsumer, TYPE_TRANSLATOR
 
 # -------------------------------------------------------------------------------
@@ -44,19 +45,16 @@ STRING_CRC_MASK = 2 ** STRING_CRC_SIZE - 1
 
 
 class DebugVariableItem(DebugDataConsumer):
-    """Class that implements an element that consumes debug values for PLC
-    variable and stores received values for displaying them in graphic panel or
-    table
+    """
+    Class that implements an element that consumes debug values for PLC variable and
+    stores received values for displaying them in graphic panel or table
     """
 
     def __init__(self, parent, variable, store_data=False):
-        """Constructor @param parent: Reference to debug variable panel @param
-        variable: Path of variable to debug
-
-        Args:
-            parent:
-            variable:
-            store_data:
+        """
+        Constructor
+        @param parent: Reference to debug variable panel
+        @param variable: Path of variable to debug
         """
         DebugDataConsumer.__init__(self)
 
@@ -68,15 +66,16 @@ class DebugVariableItem(DebugDataConsumer):
         self.RefreshVariableType()
 
     def __del__(self):
-        """Destructor"""
+        """
+        Destructor
+        """
         # Reset reference to debug variable panel
         self.Parent = None
 
     def SetVariable(self, variable):
-        """Set path of variable @param variable: Path of variable to debug
-
-        Args:
-            variable:
+        """
+        Set path of variable
+        @param variable: Path of variable to debug
         """
         if self.Parent is not None and self.Variable != variable:
             # Store variable path
@@ -88,11 +87,10 @@ class DebugVariableItem(DebugDataConsumer):
             self.Parent.RefreshView()
 
     def GetVariable(self, mask=None):
-        """Return path of variable @param mask: Mask to apply to variable path
-        [var_name, '*',...] @return: String containing masked variable path
-
-        Args:
-            mask:
+        """
+        Return path of variable
+        @param mask: Mask to apply to variable path [var_name, '*',...]
+        @return: String containing masked variable path
         """
         # Apply mask to variable name
         if mask is not None:
@@ -125,28 +123,30 @@ class DebugVariableItem(DebugDataConsumer):
         return self.Variable
 
     def RefreshVariableType(self):
-        """Get and store variable data type"""
+        """
+        Get and store variable data type
+        """
         self.VariableType = self.Parent.GetDataType(self.Variable)
         # Reset data stored
         self.ResetData()
 
     def GetVariableType(self):
-        """Return variable data type @return: Variable data type"""
+        """
+        Return variable data type
+        @return: Variable data type
+        """
         return self.VariableType
 
     def GetData(self, start_tick=None, end_tick=None):
-        """Return data stored contained in given range @param start_tick: Start
-        tick of given range (default None, first data) @param end_tick: end tick
-        of given range (default None, last data) @return: Data as
-        numpy.array([(tick, value, forced),...])
-
-        Args:
-            start_tick:
-            end_tick:
+        """
+        Return data stored contained in given range
+        @param start_tick: Start tick of given range (default None, first data)
+        @param end_tick: end tick of given range (default None, last data)
+        @return: Data as numpy.array([(tick, value, forced),...])
         """
         # Return immediately if data empty or none
-        if self.Data is None or len(self.Data) == 0:
-            return self.Data
+        if self.Data is None or self.Data.count == 0:
+            return None
 
         # Find nearest data outside given range indexes
         start_idx = (self.GetNearestData(start_tick, -1)
@@ -154,45 +154,43 @@ class DebugVariableItem(DebugDataConsumer):
                      else 0)
         end_idx = (self.GetNearestData(end_tick, 1)
                    if end_tick is not None
-                   else len(self.Data))
+                   else self.Data.count)
 
         # Return data between indexes
-        return self.Data[start_idx:end_idx]
+        return self.Data.view[start_idx:end_idx]
 
     def GetRawValue(self, index):
-        """Return raw value at given index for string variables @param index:
-        Variable value index @return: Variable data type
-
-        Args:
-            index:
+        """
+        Return raw value at given index for string variables
+        @param index: Variable value index
+        @return: Variable data type
         """
         if self.VariableType in ["STRING", "WSTRING"] and index < len(self.RawData):
             return self.RawData[index][0]
         return ""
 
     def GetValueRange(self):
-        """Return variable value range @return: (minimum_value,
-        maximum_value)
+        """
+        Return variable value range
+        @return: (minimum_value, maximum_value)
         """
         return self.MinValue, self.MaxValue
 
     def GetDataAndValueRange(self, start_tick, end_tick, full_range=True):
-        """Return variable data and value range for a given tick range @param
-        start_tick: Start tick of given range (default None, first data) @param
-        end_tick: end tick of given range (default None, last data) @param
-        full_range: Value range is calculated on whole data (False: only
-        calculated on data in given range) @return: (numpy.array([(tick, value,
-        forced),...]),
-
-            min_value, max_value)
-
-        Args:
-            start_tick:
-            end_tick:
-            full_range:
+        """
+        Return variable data and value range for a given tick range
+        @param start_tick: Start tick of given range (default None, first data)
+        @param end_tick: end tick of given range (default None, last data)
+        @param full_range: Value range is calculated on whole data (False: only
+        calculated on data in given range)
+        @return: (numpy.array([(tick, value, forced),...]),
+                  min_value, max_value)
         """
         # Get data in given tick range
         data = self.GetData(start_tick, end_tick)
+
+        if data is None:
+            return None, None, None
 
         # Value range is calculated on whole data
         if full_range:
@@ -203,17 +201,19 @@ class DebugVariableItem(DebugDataConsumer):
         if len(values) > 0:
             # Return value range for data in given tick range
             return (data,
-                    data[numpy.argmin(values), 1],
-                    data[numpy.argmax(values), 1])
+                    data[np.argmin(values), 1],
+                    data[np.argmax(values), 1])
 
         # Return default values
         return data, None, None
 
     def ResetData(self):
-        """Reset data stored when store data option enabled"""
+        """
+        Reset data stored when store data option enabled
+        """
         if self.StoreData and self.IsNumVariable():
             # Init table storing data
-            self.Data = numpy.array([]).reshape(0, 3)
+            self.Data = RingBuffer(3)
 
             # Init table storing raw data if variable is strin
             self.RawData = ([]
@@ -232,22 +232,21 @@ class DebugVariableItem(DebugDataConsumer):
         self.Value = ""
 
     def IsNumVariable(self):
-        """Return if variable data type is numeric. String variables are
-        considered as numeric (string CRC). Time variables are considered as
-        number of seconds @return: True if data type is numeric
+        """
+        Return if variable data type is numeric. String variables are
+        considered as numeric (string CRC). Time variables are considered
+        as number of seconds
+        @return: True if data type is numeric
         """
         return (self.Parent.IsNumType(self.VariableType) or
                 self.VariableType in ["STRING", "WSTRING", "TIME", "TOD", "DT", "DATE"])
 
     def NewValues(self, ticks, values):
-        """Function called by debug thread when a new debug value is available
-        @param tick: PLC tick when value was captured @param value: Value
-        captured @param forced: Forced flag, True if value is forced (default:
-        False)
-
-        Args:
-            ticks:
-            values:
+        """
+        Function called by debug thread when a new debug value is available
+        @param tick: PLC tick when value was captured
+        @param value: Value captured
+        @param forced: Forced flag, True if value is forced (default: False)
         """
         DebugDataConsumer.NewValues(self, ticks[-1], values[-1], raw=None)
 
@@ -301,16 +300,15 @@ class DebugVariableItem(DebugDataConsumer):
                     [float(tick), num_value, extra_value])
 
             # Add New data to stored data table
-            self.Data = numpy.append(self.Data, data_values, axis=0)
+            self.Data.append(data_values)
 
             # Signal to debug variable panel to refresh
             self.Parent.HasNewData = True
 
     def SetForced(self, forced):
-        """Update Forced flag @param forced: New forced flag
-
-        Args:
-            forced:
+        """
+        Update Forced flag
+        @param forced: New forced flag
         """
         # Store forced flag
         if self.Forced != forced:
@@ -320,10 +318,9 @@ class DebugVariableItem(DebugDataConsumer):
             self.Parent.HasNewData = True
 
     def SetValue(self, value):
-        """Update value. @param value: New value
-
-        Args:
-            value:
+        """
+        Update value.
+        @param value: New value
         """
         # Remove quote and double quote surrounding string value to get raw value
         if self.VariableType == "STRING" and value.startswith("'") and value.endswith("'") or \
@@ -338,18 +335,15 @@ class DebugVariableItem(DebugDataConsumer):
             self.Parent.HasNewData = True
 
     def GetValue(self, tick=None, raw=False):
-        """Return current value or value and forced flag for tick given @return:
-        Current value or value and forced flag
-
-        Args:
-            tick:
-            raw:
+        """
+        Return current value or value and forced flag for tick given
+        @return: Current value or value and forced flag
         """
         # If tick given and stored data option enabled
         if tick is not None and self.Data is not None:
 
             # Return current value and forced flag if data empty
-            if len(self.Data) == 0:
+            if self.Data.count == 0:
                 return self.Value, self.IsForced()
 
             # Get index of nearest data from tick given
@@ -357,9 +351,9 @@ class DebugVariableItem(DebugDataConsumer):
 
             # Get value and forced flag at given index
             value, forced = \
-                self.RawData[int(self.Data[idx, 2])] \
-                if self.VariableType in ["STRING", "WSTRING"] \
-                else self.Data[idx, 1:3]
+                self.RawData[int(self.Data.view[idx, 2])] \
+                    if self.VariableType in ["STRING", "WSTRING"] \
+                    else self.Data.view[idx, 1:3]
 
             if self.VariableType in ["TIME", "TOD", "DT", "DATE"]:
                 value = timedelta(seconds=value)
@@ -378,26 +372,24 @@ class DebugVariableItem(DebugDataConsumer):
         return self.Value
 
     def GetNearestData(self, tick, adjust):
-        """Return index of nearest data from tick given @param tick: Tick where
-        find nearest data @param adjust: Constraint for data position from tick
-
-            -1: older than tick 1: newer than tick 0: doesn't matter
-
+        """
+        Return index of nearest data from tick given
+        @param tick: Tick where find nearest data
+        @param adjust: Constraint for data position from tick
+                       -1: older than tick
+                       1:  newer than tick
+                       0:  doesn't matter
         @return: Index of nearest data
-
-        Args:
-            tick:
-            adjust:
         """
         # Return immediately if data is empty
         if self.Data is None:
             return None
 
         # Extract data ticks
-        ticks = self.Data[:, 0]
+        ticks = self.Data.view[:, 0]
 
         # Get nearest data from tick
-        idx = numpy.argmin(abs(ticks - tick))
+        idx = min(np.searchsorted(ticks, tick), self.Data.count - 1)
 
         # Adjust data index according to constraint
         if adjust < 0 and ticks[idx] > tick and idx > 0 or \

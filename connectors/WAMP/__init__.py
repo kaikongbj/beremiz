@@ -23,15 +23,16 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import asyncio
 import traceback
+from functools import partial
+from threading import Thread, Event
+
 import wx
 from autobahn.twisted import wamp
 from autobahn.twisted.websocket import WampWebSocketClientFactory, connectWS
 from autobahn.wamp import types
 from autobahn.wamp.exception import TransportLost
 from autobahn.wamp.serializer import MsgPackSerializer
-from functools import partial
 from loguru import logger
-from threading import Thread, Event
 from twisted.internet import reactor, threads
 
 from Beremiz.runtime import PlcStatus
@@ -124,6 +125,7 @@ def _WAMP_connector_factory(cls, uri, confnodesroot, **kwargs):
         _WampConnection = RegisterWampClient()
         AddToDoBeforeQuit(reactor.stop)
         reactor.run(installSignalHandlers=False)
+        logger.debug("WAMP exit.")
 
     def WampSessionProcMapper(funcname):
         wampfuncname = '.'.join((ID, funcname))

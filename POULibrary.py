@@ -23,17 +23,18 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
+from __future__ import absolute_import
+
 from weakref import ref
+
+
+# Exception type for problems that user has to take action in order to fix
+class UserAddressedException(Exception):
+    pass
 
 
 class POULibrary(object):
     def __init__(self, CTR, LibName, TypeStack):
-        """
-        Args:
-            CTR:
-            LibName:
-            TypeStack:
-        """
         from .PLCControler import PLCControler
         self.CTR = ref(CTR)
         self.LibName = LibName
@@ -45,7 +46,7 @@ class POULibrary(object):
 
     def GetSTCode(self):
         if not self.program:
-            self.program = self.LibraryControler.GenerateProgram()[0]+"\n"
+            self.program = self.LibraryControler.GenerateProgram(noconfig=True)[0] + "\n"
         return self.program
 
     def GetName(self):
@@ -62,21 +63,26 @@ class POULibrary(object):
 
     def Generate_C(self, buildpath, varlist, IECCFLAGS):
         # Pure python or IEC libs doesn't produce C code
-        """
-        Args:
-            buildpath:
-            varlist:
-            IECCFLAGS:
-        """
         return ((""), [], False), ""
 
+    def GlobalInstances(self):
+        """
+        @return: [varlist_object, ...]
+        """
+        varlists = []
+        for configuration in self.LibraryControler.Project.getconfigurations():
+            varlist = configuration.getglobalVars()
+            if len(varlist) > 0:
+                varlists += varlist
+        return varlists
+
+    def FatalError(self, message):
+        """ Raise an exception that will trigger error message intended to 
+            the user, but without backtrace since it is not a software error """
+
+        raise UserAddressedException(message)
 
 def SimplePOULibraryFactory(path):
-    """
-    Args:
-        path:
-    """
-
     class SimplePOULibrary(POULibrary):
         def GetLibraryPath(self):
             return path

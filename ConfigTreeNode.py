@@ -142,6 +142,15 @@ class ConfigTreeNode(object):
     def CTNTestModified(self):
         return self.ChangesToSave
 
+    def CTNMarkModified(self):
+        oldChangesToSave = self.ChangesToSave
+        self.ChangesToSave = True
+        if not oldChangesToSave:
+            appframe = self.GetCTRoot().AppFrame
+            if appframe is not None:
+                appframe.RefreshTitle()
+                appframe.RefreshPageTitles()
+
     def ProjectTestModified(self):
         """
         recursively check modified status
@@ -203,7 +212,7 @@ class ConfigTreeNode(object):
         os.mkdir(self.CTNPath())
 
     def CTNRequestSave(self, from_project_path=None):
-        if self.GetCTRoot().CheckProjectPathPerm(False):
+        if self.GetCTRoot().CheckProjectPathPerm():
             # If confnode do not have corresponding directory
             ctnpath = self.CTNPath()
             if not os.path.isdir(ctnpath):
@@ -246,14 +255,6 @@ class ConfigTreeNode(object):
                 if result:
                     return result
         return None
-
-    def CTNPackage(self):
-        res = []
-        if self.CTNParams:
-            res += [self.ConfNodeXmlFilePath(), ]
-        for CTNChild in self.IterChildren():
-            res += CTNChild.CTNPackage()
-        return res
 
     def CTNImport(self, src_CTNPath):
         shutil.copytree(src_CTNPath, self.CTNPath)
@@ -440,15 +441,16 @@ class ConfigTreeNode(object):
             res = "%s_%d" % (BaseDesiredName, suffix)
             suffix += 1
 
-        oldname = self.CTNPath()
         # Check previous confnode existance
         dontexist = self.BaseParams.getName() == "__unnamed__"
-        # Get old path
+        if not dontexist:
+            # Get old path
+            oldpath = self.CTNPath()
         # Set the new name
         self.BaseParams.setName(res)
         # Rename confnode dir if exist
         if not dontexist:
-            shutil.move(oldname, self.CTNPath())
+            shutil.move(oldpath, self.CTNPath())
         # warn user he has two left hands
         if DesiredName != res:
             msg = _("A child named \"{a1}\" already exists -> \"{a2}\"\n").format(a1=DesiredName, a2=res)
@@ -489,6 +491,9 @@ class ConfigTreeNode(object):
         # Finally set IEC Channel
         self.BaseParams.setIEC_Channel(res)
         return res
+
+    def GetContextualMenuItems(self):
+        return None
 
     def GetView(self, onlyopened=False):
         if self._View is None and not onlyopened and self.EditorType is not None:
@@ -710,3 +715,11 @@ class ConfigTreeNode(object):
         """ Raise an exception that will trigger error message intended to
             the user, but without backtrace since it is not a software error """
         raise UserAddressedException(message)
+
+    def CTNPackage(self):
+        res = []
+        if self.CTNParams:
+            res += [self.ConfNodeXmlFilePath(), ]
+        for CTNChild in self.IterChildren():
+            res += CTNChild.CTNPackage()
+        return res

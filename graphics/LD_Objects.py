@@ -21,9 +21,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-
+import traceback
 
 from .GraphicCommons import *
+
+
 # -------------------------------------------------------------------------------
 #                         Ladder Diagram PowerRail
 # -------------------------------------------------------------------------------
@@ -599,13 +601,16 @@ class LD_Contact(Graphic_Element, DebugDataConsumer):
             movey:
         """
         rect = Graphic_Element.GetRedrawRect(self, movex, movey)
-        rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
-        rect = rect.Union(self.Output.GetRedrawRect(movex, movey))
-        if movex != 0 or movey != 0:
-            if self.Input.IsConnected():
-                rect = rect.Union(self.Input.GetConnectedRedrawRect(movex, movey))
-            if self.Output.IsConnected():
-                rect = rect.Union(self.Output.GetConnectedRedrawRect(movex, movey))
+        try:
+            rect = rect.Union(self.Input.GetRedrawRect(movex, movey))
+            rect = rect.Union(self.Output.GetRedrawRect(movex, movey))
+            if movex != 0 or movey != 0:
+                if self.Input.IsConnected():
+                    rect = rect.Union(self.Input.GetConnectedRedrawRect(movex, movey))
+                if self.Output.IsConnected():
+                    rect = rect.Union(self.Output.GetConnectedRedrawRect(movex, movey))
+        except Exception:
+            logger.error(traceback.format_exc())
         return rect
 
     def ProcessDragging(self, movex, movey, event, scaling):

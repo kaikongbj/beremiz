@@ -1089,6 +1089,7 @@ class RootClass(object):
 
                         if iecvar["DIR"] in ["Q", "M"]:
                             publish.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
+                            init.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
                 _globl += ['inwrite|=server_nodes[%d].inwrite;' % (server_node_count - 1)]
                 _remove += ['server_nodes[%d].inwrite=0;' % (server_node_count - 1)]
                 server_id += 1
@@ -1193,6 +1194,7 @@ class RootClass(object):
 
                         if iecvar["DIR"] in ["Q", "M"]:
                             publish.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
+                            init.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
                 _globl += ['inwrite|=server_nodes[%d].inwrite;' % (server_node_count - 1)]
                 _remove += ['server_nodes[%d].inwrite=0;' % (server_node_count - 1)]
                 server_id += 1
@@ -1261,6 +1263,7 @@ class RootClass(object):
                                 init.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
 
                             if iecvar["DIR"] in ["Q", "M"]:
+                                publish.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
                                 publish.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
                     client_requestid += 1
                 tcpclient_node_count += 1
@@ -1340,6 +1343,7 @@ class RootClass(object):
 
                             if iecvar["DIR"] in ["Q", "M"]:
                                 publish.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
+                                init.append("%s = *%s;" % (params[iecvar['LOC'][4]]['name'], iecvar["NAME"]))
                     client_requestid += 1
                 rtuclient_node_count += 1
                 client_nodeid += 1

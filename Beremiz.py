@@ -144,7 +144,7 @@ class BeremizIDELauncher(object):
 
     def BackgroundInitialization(self):
         self.InitI18n()
-        # self.CheckUpdates()
+        self.CheckUpdates()
         self.LoadExtensions()
         self.ImportModules()
 

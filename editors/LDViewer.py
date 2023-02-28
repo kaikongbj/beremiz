@@ -28,11 +28,6 @@ from .Viewer import *
 
 
 def ExtractNextBlocks(block, block_list):
-    """
-    Args:
-        block:
-        block_list:
-    """
     current_list = [block]
     while len(current_list) > 0:
         next_list = []
@@ -56,11 +51,6 @@ def ExtractNextBlocks(block, block_list):
 
 
 def CalcBranchSize(elements, stops):
-    """
-    Args:
-        elements:
-        stops:
-    """
     branch_size = 0
     stop_list = stops
     for stop in stops:
@@ -103,11 +93,6 @@ def CalcBranchSize(elements, stops):
 
 
 def RemoveElement(remove, element_tree):
-    """
-    Args:
-        remove:
-        element_tree:
-    """
     if remove in element_tree and element_tree[remove]:
         for child in element_tree[remove]["children"]:
             if child != "stop":
@@ -117,12 +102,6 @@ def RemoveElement(remove, element_tree):
 
 
 def GenerateTree(element, element_tree, stop_list):
-    """
-    Args:
-        element:
-        element_tree:
-        stop_list:
-    """
     if element in element_tree:
         connectors = element.GetConnectors()
         input_connectors = []
@@ -153,11 +132,6 @@ def GenerateTree(element, element_tree, stop_list):
 
 
 def CalcWeight(element, element_tree):
-    """
-    Args:
-        element:
-        element_tree:
-    """
     weight = 0
     parts = None
     if element in element_tree:
@@ -190,20 +164,11 @@ def CalcWeight(element, element_tree):
 
 
 class LD_Viewer(Viewer):
-    """Class derived from Viewer class that implements a Viewer of Ladder
-    Diagram
+    """
+    Class derived from Viewer class that implements a Viewer of Ladder Diagram
     """
 
     def __init__(self, parent, tagname, window, controler, debug=False, instancepath=""):
-        """
-        Args:
-            parent:
-            tagname:
-            window:
-            controler:
-            debug:
-            instancepath:
-        """
         Viewer.__init__(self, parent, tagname, window, controler, debug, instancepath)
         self.Rungs = []
         self.RungComments = []
@@ -218,14 +183,8 @@ class LD_Viewer(Viewer):
         self.RungComments = []
         Viewer.ResetView(self)
 
-    def RefreshView(self, variablepanel=True, selection=None, reload=False):
-        """
-        Args:
-            variablepanel:
-            selection:
-            reload:
-        """
-        Viewer.RefreshView(self, variablepanel, selection, reload)
+    def RefreshView(self, variablepanel=True, selection=None):
+        Viewer.RefreshView(self, variablepanel, selection)
         if self.GetDrawingMode() != FREEDRAWING_MODE:
             for i, rung in enumerate(self.Rungs):
                 bbox = rung.GetBoundingBox()
@@ -238,12 +197,6 @@ class LD_Viewer(Viewer):
                     self.RungComments.insert(i, None)
 
     def loadInstance(self, instance, ids, selection):
-        """
-        Args:
-            instance:
-            ids:
-            selection:
-        """
         Viewer.loadInstance(self, instance, ids, selection)
         if self.GetDrawingMode() != FREEDRAWING_MODE:
             if instance["type"] == "leftPowerRail":
@@ -308,22 +261,12 @@ class LD_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def FindRung(self, element):
-        """
-        Args:
-            element:
-        """
         for i, rung in enumerate(self.Rungs):
             if rung.IsElementIn(element):
                 return i
         return None
 
     def FindElement(self, event, exclude_group=False, connectors=True):
-        """
-        Args:
-            event:
-            exclude_group:
-            connectors:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             return Viewer.FindElement(self, event, exclude_group, connectors)
         dc = self.GetLogicalDC()
@@ -347,10 +290,6 @@ class LD_Viewer(Viewer):
         return None
 
     def SearchElements(self, bbox):
-        """
-        Args:
-            bbox:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             return Viewer.SearchElements(self, bbox)
 
@@ -365,10 +304,6 @@ class LD_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def OnViewerLeftDown(self, event):
-        """
-        Args:
-            event:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerLeftDown(self, event)
         elif self.Mode == MODE_SELECTION:
@@ -405,10 +340,6 @@ class LD_Viewer(Viewer):
         event.Skip()
 
     def OnViewerLeftUp(self, event):
-        """
-        Args:
-            event:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerLeftUp(self, event)
         elif self.rubberBand.IsShown():
@@ -441,10 +372,6 @@ class LD_Viewer(Viewer):
         event.Skip()
 
     def OnViewerRightUp(self, event):
-        """
-        Args:
-            event:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnViewerRightUp(self, event)
         else:
@@ -467,10 +394,6 @@ class LD_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def OnChar(self, event):
-        """
-        Args:
-            event:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.OnChar(self, event)
         else:
@@ -522,15 +445,6 @@ class LD_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def AddVariableBlock(self, x, y, scaling, var_class, var_name, var_type):
-        """
-        Args:
-            x:
-            y:
-            scaling:
-            var_class:
-            var_name:
-            var_type:
-        """
         if var_type == "BOOL":
             id = self.GetNewId()
             if var_class == INPUT:
@@ -989,10 +903,6 @@ class LD_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def DeleteContact(self, contact):
-        """
-        Args:
-            contact:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteContact(self, contact)
         else:
@@ -1056,11 +966,6 @@ class LD_Viewer(Viewer):
             self.SelectedElement = None
 
     def RecursiveDeletion(self, element, rung):
-        """
-        Args:
-            element:
-            rung:
-        """
         connectors = element.GetConnectors()
         input_wires = [wire for wire, _handle in connectors["inputs"][0].GetWires()]
         left_elements = [wire.EndConnected for wire in input_wires]
@@ -1080,10 +985,6 @@ class LD_Viewer(Viewer):
                 self.RefreshPosition(block)
 
     def DeleteCoil(self, coil):
-        """
-        Args:
-            coil:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteContact(self, coil)
         else:
@@ -1137,10 +1038,6 @@ class LD_Viewer(Viewer):
             self.SelectedElement = None
 
     def DeleteWire(self, wire):
-        """
-        Args:
-            wire:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.DeleteWire(self, wire)
         else:
@@ -1195,11 +1092,6 @@ class LD_Viewer(Viewer):
 
     def RefreshPosition(self, element, recursive=True):
         # If element is LeftPowerRail, no need to update position
-        """
-        Args:
-            element:
-            recursive:
-        """
         if isinstance(element, LD_PowerRail) and element.GetType() == LEFTRAIL:
             element.RefreshModel()
             return
@@ -1290,11 +1182,6 @@ class LD_Viewer(Viewer):
                     self.RefreshPosition(wire.StartConnected.GetParentBlock())
 
     def RefreshRungs(self, movey, fromidx):
-        """
-        Args:
-            movey:
-            fromidx:
-        """
         if movey != 0:
             for i in range(fromidx, len(self.Rungs)):
                 self.RungComments[i].Move(0, movey)
@@ -1309,9 +1196,5 @@ class LD_Viewer(Viewer):
     # -------------------------------------------------------------------------------
 
     def EditPowerRailContent(self, powerrail):
-        """
-        Args:
-            powerrail:
-        """
         if self.GetDrawingMode() == FREEDRAWING_MODE:
             Viewer.EditPowerRailContent(self, powerrail)

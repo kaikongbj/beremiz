@@ -21,7 +21,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-import asyncio
 from collections import OrderedDict
 from functools import reduce
 
@@ -344,7 +343,7 @@ class DebugVariableViewer(object):
         """
         Function called when Force button is pressed
         """
-        asyncio.get_event_loop().run_until_complete(self.ForceValue(list(self.ItemsDict.values())[0]))
+        self.ForceValue(list(self.ItemsDict.values())[0])
 
     def OnReleaseButton(self):
         """
@@ -406,7 +405,7 @@ class DebugVariableViewer(object):
         self.ParentWindow.ForceRefresh()
         event.Skip()
 
-    async def ForceValue(self, item):
+    def ForceValue(self, item):
         """
         Force value of item given
         @param item: Item to force value
@@ -420,8 +419,8 @@ class DebugVariableViewer(object):
         # Open a dialog to enter varaible forced value
         dialog = ForceVariableDialog(self, iec_type, str(item.GetValue()))
         if dialog.ShowModal() == wx.ID_OK:
-            await self.ParentWindow.ForceDataValue(iec_path.upper(),
-                                                   dialog.GetValue())
+            self.ParentWindow.ForceDataValue(iec_path.upper(),
+                                             dialog.GetValue())
 
     def ReleaseValue(self, item):
         """

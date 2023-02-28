@@ -23,21 +23,25 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
+from __future__ import absolute_import
+from __future__ import division
+
 import re
 from functools import reduce
 
 import wx
 import wx.stc
 
-from .EditorPanel import EditorPanel
-from ..controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos
+from Beremiz.controls.CustomStyledTextCtrl import CustomStyledTextCtrl, faces, GetCursorPos
+from Beremiz.editors.EditorPanel import EditorPanel
+from Beremiz.graphics.GraphicCommons import ERROR_HIGHLIGHT, SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD
+from Beremiz.plcopen.definitions import LOCATIONDATATYPES
+from Beremiz.plcopen.structures import ST_BLOCK_START_KEYWORDS, IEC_BLOCK_START_KEYWORDS
+
 # -------------------------------------------------------------------------------
 #                         Textual programs Viewer class
 # -------------------------------------------------------------------------------
-from ..graphics.GraphicCommons import SEARCH_RESULT_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
-from ..plcopen.structures import ST_BLOCK_START_KEYWORDS, IEC_BLOCK_START_KEYWORDS, LOCATIONDATATYPES
 
-# from six.moves import range
 
 NEWLINE = "\n"
 NUMBERS = [str(i) for i in range(10)]
@@ -51,10 +55,6 @@ for i in range(26):
  STC_PLC_ERROR, STC_PLC_SEARCH_RESULT,
  STC_PLC_EMPTY] = range(11)
 [SPACE, WORD, NUMBER, STRING, WSTRING, COMMENT, PRAGMA, DPRAGMA] = range(8)
-
-[
-    ID_TEXTVIEWER, ID_TEXTVIEWERTEXTCTRL,
-] = [wx.NewIdRef() for _init_ctrls in range(2)]
 
 re_texts = {}
 re_texts["letter"] = "[A-Za-z]"
@@ -71,15 +71,13 @@ HIGHLIGHT_TYPES = {
 
 
 def LineStartswith(line, symbols):
-    return reduce(lambda x, y: x or y, list(map(line.startswith, symbols)), False)
+    return reduce(lambda x, y: x or y, map(line.startswith, symbols), False)
 
 
 class TextViewer(EditorPanel):
-    ID = ID_TEXTVIEWER
 
     def _init_Editor(self, prnt):
-        self.Editor = CustomStyledTextCtrl(id=ID_TEXTVIEWERTEXTCTRL,
-                                           parent=prnt, name="TextViewer", size=wx.Size(0, 0), style=0)
+        self.Editor = CustomStyledTextCtrl(parent=prnt, name="TextViewer", size=wx.Size(0, 0), style=0)
         self.Editor.ParentWindow = self
 
         self.Editor.CmdKeyAssign(ord('+'), wx.stc.STC_SCMOD_CTRL, wx.stc.STC_CMD_ZOOMIN)
@@ -134,17 +132,16 @@ class TextViewer(EditorPanel):
         self.Editor.SetUseTabs(0)
 
         self.Editor.SetModEventMask(wx.stc.STC_MOD_BEFOREINSERT |
-                                    wx.stc.STC_MOD_BEFOREDELETE |
-                                    wx.stc.STC_PERFORMED_USER)
+                                    wx.stc.STC_MOD_BEFOREDELETE)
 
-        self.Bind(wx.stc.EVT_STC_STYLENEEDED, self.OnStyleNeeded, id=ID_TEXTVIEWERTEXTCTRL)
+        self.Bind(wx.stc.EVT_STC_STYLENEEDED, self.OnStyleNeeded, self.Editor)
         self.Editor.Bind(wx.stc.EVT_STC_MARGINCLICK, self.OnMarginClick)
         self.Editor.Bind(wx.stc.EVT_STC_UPDATEUI, self.OnUpdateUI)
         self.Editor.Bind(wx.EVT_KEY_DOWN, self.OnKeyDown)
         if self.Controler is not None:
             self.Editor.Bind(wx.EVT_KILL_FOCUS, self.OnKillFocus)
-            self.Bind(wx.stc.EVT_STC_DO_DROP, self.OnDoDrop, id=ID_TEXTVIEWERTEXTCTRL)
-            self.Bind(wx.stc.EVT_STC_MODIFIED, self.OnModification, id=ID_TEXTVIEWERTEXTCTRL)
+            self.Bind(wx.stc.EVT_STC_DO_DROP, self.OnDoDrop, self.Editor)
+            self.Bind(wx.stc.EVT_STC_MODIFIED, self.OnModification, self.Editor)
 
     def __init__(self, parent, tagname, window, controler, debug=False, instancepath=""):
         if tagname != "" and controler is not None:
@@ -171,18 +168,6 @@ class TextViewer(EditorPanel):
         self.RefreshHighlightsTimer = wx.Timer(self, -1)
         self.Bind(wx.EVT_TIMER, self.OnRefreshHighlightsTimer, self.RefreshHighlightsTimer)
 
-    def setDebug(self, instancepath):
-        if instancepath:
-            self.Editor.SetReadOnly(True)
-            self.InstancePath = instancepath
-            self.Debug = True
-            EditorPanel.Debug = True
-        else:
-            self.Debug = False
-            EditorPanel.Debug = False
-            self.Editor.SetReadOnly(False)
-        self.RefreshView()
-
     def __del__(self):
         self.RefreshHighlightsTimer.Stop()
 
@@ -197,10 +182,10 @@ class TextViewer(EditorPanel):
         return self.InstancePath
 
     def IsViewing(self, tagname):
-        # if self.Debug or self.TagName == "":
-        #     return self.InstancePath == tagname
-        # else:
-        return self.TagName == tagname
+        if self.Debug or self.TagName == "":
+            return self.InstancePath == tagname
+        else:
+            return self.TagName == tagname
 
     def GetText(self):
         return self.Editor.GetText()
@@ -214,15 +199,19 @@ class TextViewer(EditorPanel):
     def Colourise(self, start, end):
         self.Editor.Colourise(start, end)
 
-    def StartStyling(self, pos, mask):
-        if wx.version() < "4.1.1":
-            self.Editor.StartStyling(pos, mask)
-        else:
-            self.Editor.StartStyling(0)
-            self.Editor.SetStyling(pos, mask)
+    def StartStyling(self, pos):
+        self.Editor.StartStyling(pos)
+
+    INDIC0 = 0
+    INDIC1 = 1
+    INDIC2 = 2
 
     def SetStyling(self, length, style):
         self.Editor.SetStyling(length, style)
+
+    def SetIndicatorCurrentFillRange(self, start, length, indic):
+        self.Editor.SetIndicatorCurrent(indic)
+        self.Editor.IndicatorFillRange(start, length)
 
     def GetCurrentPos(self):
         return self.Editor.GetCurrentPos()
@@ -233,25 +222,24 @@ class TextViewer(EditorPanel):
         self.SearchResults = None
         self.CurrentFindHighlight = None
 
+    Buffering = "Off"
     def OnModification(self, event):
         if not self.DisableEvents:
             mod_type = event.GetModificationType()
             if mod_type & wx.stc.STC_MOD_BEFOREINSERT:
                 if self.CurrentAction is None:
-                    self.StartBuffering()
+                    self.Buffering = "ShouldStart"
                 elif self.CurrentAction[0] != "Add" or self.CurrentAction[1] != event.GetPosition() - 1:
-                    self.Controler.EndBuffering()
-                    self.StartBuffering()
+                    self.Buffering = "ShouldRestart"
                 self.CurrentAction = ("Add", event.GetPosition())
-                wx.CallAfter(self.RefreshModel)
+                self.RefreshModelAfter()
             elif mod_type & wx.stc.STC_MOD_BEFOREDELETE:
                 if self.CurrentAction is None:
-                    self.StartBuffering()
+                    self.Buffering = "ShouldStart"
                 elif self.CurrentAction[0] != "Delete" or self.CurrentAction[1] != event.GetPosition() + 1:
-                    self.Controler.EndBuffering()
-                    self.StartBuffering()
+                    self.Buffering = "ShouldRestart"
                 self.CurrentAction = ("Delete", event.GetPosition())
-                wx.CallAfter(self.RefreshModel)
+                self.RefreshModelAfter()
         event.Skip()
 
     def OnDoDrop(self, event):
@@ -394,7 +382,8 @@ class TextViewer(EditorPanel):
                 else:
                     if not var_name.upper() in [name.upper() for name in
                                                 self.Controler.GetEditedElementVariables(self.TagName, self.Debug)]:
-                        self.Controler.AddEditedElementPouExternalVar(self.TagName, values[2], var_name)
+                        kwargs = dict(description=values[4]) if len(values) > 4 else {}
+                        self.Controler.AddEditedElementPouExternalVar(self.TagName, values[2], var_name, **kwargs)
                         self.RefreshVariablePanel()
                         self.RefreshVariableTree()
                     event.SetDragText(var_name)
@@ -403,7 +392,7 @@ class TextViewer(EditorPanel):
             elif values[3] == self.TagName:
                 self.ResetBuffer()
                 event.SetDragText(values[0])
-                wx.CallAfter(self.RefreshModel)
+                self.RefreshModelAfter()
             else:
                 message = _("Variable don't belong to this POU!")
             if message is not None:
@@ -437,7 +426,6 @@ class TextViewer(EditorPanel):
     def RefreshJumpList(self):
         if self.TextSyntax == "IL":
             self.Jumps = [jump.upper() for jump in LABEL_MODEL.findall(self.GetText())]
-            self.Colourise(0, -1)
 
     # Buffer the last model state
     def RefreshBuffer(self):
@@ -454,10 +442,14 @@ class TextViewer(EditorPanel):
             self.ParentWindow.RefreshFileMenu()
             self.ParentWindow.RefreshEditMenu()
 
+    def EndBuffering(self):
+        self.Controler.EndBuffering()
+
     def ResetBuffer(self):
         if self.CurrentAction is not None:
-            self.Controler.EndBuffering()
+            self.EndBuffering()
             self.CurrentAction = None
+            self.Buffering == "Off"
 
     def GetBufferState(self):
         if not self.Debug and self.TextSyntax != "ALL":
@@ -479,7 +471,7 @@ class TextViewer(EditorPanel):
             return self.Controler.GetEditedElement(self.TagName) is None
         return False
 
-    def RefreshView(self, variablepanel=True, reload=False):
+    def RefreshView(self, variablepanel=True):
         EditorPanel.RefreshView(self, variablepanel)
 
         if self.Controler is not None:
@@ -490,7 +482,7 @@ class TextViewer(EditorPanel):
             column = self.Editor.GetXOffset()
             old_text = self.GetText()
             new_text = self.Controler.GetEditedElementText(self.TagName, self.Debug)
-            if new_text and old_text != new_text:
+            if old_text != new_text:
                 self.SetText(new_text)
                 new_cursor_pos = GetCursorPos(old_text, new_text)
                 self.Editor.LineScroll(column, line)
@@ -512,8 +504,8 @@ class TextViewer(EditorPanel):
             for category in self.Controler.GetBlockTypes(self.TagName, self.Debug):
                 for blocktype in category["list"]:
                     blockname = blocktype["name"].upper()
-                    if blocktype["type"] == "function" and blockname not in self.Keywords and blockname not in list(
-                            self.Variables.keys()):
+                    if blocktype[
+                        "type"] == "function" and blockname not in self.Keywords and blockname not in self.Variables.keys():
                         interface = dict(
                             [(name, {}) for name, _type, _modifier in blocktype["inputs"] + blocktype["outputs"] if
                              name != ''])
@@ -586,7 +578,6 @@ class TextViewer(EditorPanel):
             self.Editor.SetFoldLevel(line_number, level)
 
     def OnStyleNeeded(self, event):
-        '''@todo:计算时间长,界面反应慢'''
         self.TextChanged = True
         line_number = self.Editor.LineFromPosition(self.Editor.GetEndStyled())
         if line_number == 0:
@@ -595,7 +586,7 @@ class TextViewer(EditorPanel):
             start_pos = last_styled_pos = self.Editor.GetLineEndPosition(line_number - 1) + 1
         self.RefreshLineFolding(line_number)
         end_pos = event.GetPosition()
-        self.StartStyling(start_pos, 0xff)
+        self.StartStyling(start_pos)
 
         current_context = self.Variables
         current_call = None
@@ -631,9 +622,9 @@ class TextViewer(EditorPanel):
                         self.SetStyling(current_pos - last_styled_pos, STC_PLC_EMPTY)
                         if word not in ["]", ")"] and (
                                 self.GetCurrentPos() < last_styled_pos or self.GetCurrentPos() > current_pos):
-                            self.StartStyling(last_styled_pos, wx.stc.STC_INDICS_MASK)
-                            self.SetStyling(current_pos - last_styled_pos, wx.stc.STC_INDIC0_MASK)
-                            self.StartStyling(current_pos, 0xff)
+                            self.SetIndicatorCurrentFillRange(last_styled_pos, current_pos - last_styled_pos,
+                                                              self.INDIC0)
+                            self.StartStyling(current_pos)
                 else:
                     self.SetStyling(current_pos - last_styled_pos, STC_PLC_EMPTY)
                 last_styled_pos = current_pos
@@ -735,9 +726,9 @@ class TextViewer(EditorPanel):
                         self.SetStyling(current_pos - last_styled_pos, STC_PLC_EMPTY)
                         if word not in ["]", ")"] and (
                                 self.GetCurrentPos() < last_styled_pos or self.GetCurrentPos() > current_pos):
-                            self.StartStyling(last_styled_pos, wx.stc.STC_INDICS_MASK)
-                            self.SetStyling(current_pos - last_styled_pos, wx.stc.STC_INDIC0_MASK)
-                            self.StartStyling(current_pos, 0xff)
+                            self.SetIndicatorCurrentFillRange(last_styled_pos, current_pos - last_styled_pos,
+                                                              self.INDIC0)
+                            self.StartStyling(current_pos)
                     if char == '.':
                         if word != "]":
                             if current_context is not None:
@@ -871,10 +862,28 @@ class TextViewer(EditorPanel):
                 self.RemoveHighlight(*self.CurrentFindHighlight)
             self.CurrentFindHighlight = None
 
+    pending_model_refresh = False
     def RefreshModel(self):
+        self.pending_model_refresh = False
         self.RefreshJumpList()
+        self.Colourise(0, -1)
+
+        if self.Buffering == "ShouldStart":
+            self.StartBuffering()
+            self.Buffering == "On"
+        elif self.Buffering == "ShouldRestart":
+            self.EndBuffering()
+            self.StartBuffering()
+            self.Buffering == "On"
+
         self.Controler.SetEditedElementText(self.TagName, self.GetText())
         self.ResetSearchResults()
+
+    def RefreshModelAfter(self):
+        if self.pending_model_refresh:
+            return
+        self.pending_model_refresh = True
+        wx.CallAfter(self.RefreshModel)
 
     def OnKeyDown(self, event):
         key = event.GetKeyCode()
@@ -910,9 +919,9 @@ class TextViewer(EditorPanel):
                         elif words[0].upper() in ["JMP", "JMPC", "JMPNC"]:
                             kw = self.Jumps
                         else:
-                            kw = list(self.Variables.keys())
+                            kw = self.Variables.keys()
                 else:
-                    kw = self.Keywords + list(self.Variables.keys()) + list(self.Functions.keys())
+                    kw = self.Keywords + self.Variables.keys() + self.Functions.keys()
                 if len(kw) > 0:
                     if len(words[-1]) > 0:
                         kw = [keyword for keyword in kw if keyword.startswith(words[-1])]
@@ -993,8 +1002,8 @@ class TextViewer(EditorPanel):
             else:
                 highlight_end_pos = self.Editor.GetLineEndPosition(end[0] - 1) + end[1] - indent + 2
             if highlight_start_pos < end_pos and highlight_end_pos > start_pos:
-                self.StartStyling(highlight_start_pos, 0xff)
+                self.StartStyling(highlight_start_pos)
                 self.SetStyling(highlight_end_pos - highlight_start_pos, highlight_type)
-                self.StartStyling(highlight_start_pos, 0x00)
+                self.StartStyling(highlight_start_pos)
                 until_end = max(0, len(self.Editor.GetText()) - highlight_end_pos)
                 self.SetStyling(until_end, wx.stc.STC_STYLE_DEFAULT)

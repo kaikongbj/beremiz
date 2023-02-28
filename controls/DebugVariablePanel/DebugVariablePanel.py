@@ -31,15 +31,14 @@ import numpy as np
 import wx.lib.buttons
 
 from .DebugVariableGraphicViewer import DebugVariableGraphicViewer, GRAPH_PARALLEL, GRAPH_ORTHOGONAL
+from .DebugVariableItem import DebugVariableItem
+from .DebugVariableTextViewer import DebugVariableTextViewer
 from .DebugVariableViewer import HIGHLIGHT_NONE, HIGHLIGHT_AFTER
 from .RingBuffer import RingBuffer
- # noqa
-
 from ...editors.DebugViewer import DebugViewer
 from ...util.BitmapLibrary import GetBitmap
 
-from .DebugVariableItem import DebugVariableItem
-from .DebugVariableTextViewer import DebugVariableTextViewer
+# noqa
 
 _ = wx.GetTranslation
 MILLISECOND = 1000000  # Number of nanosecond in a millisecond
@@ -131,6 +130,7 @@ class DebugVariableDropTarget(wx.TextDropTarget):
         # Display message if data is invalid
         if message is not None:
             wx.CallAfter(self.ShowMessage, message)
+            return False
 
         # Data contain a reference to a variable to debug
         elif values[1] == "debug":
@@ -143,7 +143,9 @@ class DebugVariableDropTarget(wx.TextDropTarget):
             # Drag'n Drop was initiated by another control of Beremiz
             else:
                 self.ParentWindow.InsertValue(values[0], force=True)
-        return True
+
+            return True
+        return False
 
     def OnLeave(self):
         """
@@ -367,8 +369,8 @@ class DebugVariablePanel(wx.Panel, DebugViewer):
             self.HasNewData = False
             self.RefreshView()
 
-        else:
-            DebugViewer.NewDataAvailable(self, ticks)
+        # else:
+        DebugViewer.NewDataAvailable(self, ticks)
 
     def ForceRefresh(self):
         """

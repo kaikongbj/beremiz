@@ -31,20 +31,15 @@ from . import PYRO_dialog
 from . import WAMP_dialog
 from .ConnectorBase import ConnectorBase
 from .PYRO import PYRO_connector_factory
-from .WAMP import WAMP_connector_factory
 
 _base_path = os.path.dirname(__file__)
 sys.path.append(_base_path)
-connectors_packages = ["PYRO", "WAMP"]
+connectors_packages = ["PYRO"]
 
-connectors = {"PYRO": (PYRO_connector_factory, PYRO_dialog), "WAMP": (WAMP_connector_factory, WAMP_dialog)}
+connectors = {"PYRO": (PYRO_connector_factory, PYRO_dialog), }
 
 
 def _GetLocalConnectorClassFactory(name):
-    """
-    Args:
-        name:
-    """
     return lambda: getattr(connectors[name][0])
 
 
@@ -136,10 +131,6 @@ def ConnectorFactory(uri, confnodesroot, **kwargs):
 
 
 def EditorClassFromScheme(scheme):
-    """
-    Args:
-        scheme:
-    """
     _Import_Dialogs()
     return per_URI_connectors.get(scheme, None)
 

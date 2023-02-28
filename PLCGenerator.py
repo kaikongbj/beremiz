@@ -471,7 +471,7 @@ class ProgramGenerator(object):
         return resrce
 
     # Generate the entire program for current project
-    def GenerateProgram(self, log):
+    def GenerateProgram(self, log, noconfig=False):
         log("Collecting data types")
         # Find all data types defined
         for datatype in self.Project.getdataTypes():
@@ -493,6 +493,8 @@ class ProgramGenerator(object):
         for pou_name in list(self.PouComputed.keys()):
             log("Generate POU %s" % pou_name)
             self.GeneratePouProgram(pou_name)
+        if noconfig:
+            return
         # Generate every configurations defined
         log("Generate Config(s)")
         for config in self.Project.getconfigurations():
@@ -1823,7 +1825,7 @@ class PouProgramGenerator(object):
         return program
 
 
-def GenerateCurrentProgram(controler, project, errors, warnings):
+def GenerateCurrentProgram(controler, project, errors, warnings, **kwargs):
     generator = ProgramGenerator(controler, project, errors, warnings)
     if hasattr(controler, "logger"):
         def log(txt):
@@ -1831,5 +1833,6 @@ def GenerateCurrentProgram(controler, project, errors, warnings):
     else:
         def log(txt):
             pass
-    generator.GenerateProgram(log)
+
+    generator.GenerateProgram(log, **kwargs)
     return generator.GetGeneratedProgram()
