@@ -29,10 +29,11 @@ libraries = [
     ('Motion', MotionLibrary, False),
     ('IOT', IOTLibrary, False),
     ('Python', PythonLibrary, False),
-    # ('SVGUI', SVGUILibrary, False)
-]
+    ('SVGHMI', 'svghmi.SVGHMILibrary', False)]
 
 catalog = [
+    ('opcua', _('OPC-UA client'), _('Map OPC-UA server as located variables'), 'opc_ua.OPCUAClient'),
+
     ('board', _('Board'), _('IO Board'), board_root.RootClass),
     ('modbus', _('Modbus support'), _('Map located variables over Modbus'), modbus.RootClass),
     ('etherlab', _('EtherCat Master'), _('Map located variables over EtherCat'), etherlab.RootClass),
@@ -44,8 +45,7 @@ catalog = [
     ('c_ext', _('C extension'), _('Add C code accessing located variables synchronously'), c_ext.CFile),
     ('py_ext', _('Python file'), _('Add Python code executed asynchronously'), py_ext.PythonFile),
     # ('wxglade_hmi', _('WxGlade GUI'), _('Add a simple WxGlade based GUI.'), wxglade_hmi.WxGladeHMI),
-    # ('svgui', _('SVGUI'), _('Experimental web based HMI'), svgui.SVGUI)
-]
+    ('svghmi', _('SVGHMI'), _('SVG based HMI'), 'svghmi.SVGHMI')]
 
 file_editors = [('.csv', 'Cam Editor', GetCamEditorClass),
                 ('.hki', 'Kinematic Editor', GetKinematicEditorClass)]

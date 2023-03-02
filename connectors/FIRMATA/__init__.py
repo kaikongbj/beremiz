@@ -1,6 +1,5 @@
 import asyncio
 import traceback
-from asyncio import current_task
 
 import wx
 from loguru import logger
@@ -40,12 +39,12 @@ def _FIRMATA_connector_factory(uri, confnodesroot, **kwargs):
             global err_count
             if _SocketSession is not None:
                 try:
-                    logger.debug("%s in %s" % (wampfuncname, current_task().get_name()))
+                    # logger.debug("%s in %s" % (wampfuncname, current_task().get_name()))
                     await lock.acquire()
                     res = await getattr(_SocketSession, wampfuncname)(*args, **kwargs)
                     err_count = 0
                     lock.release()
-                    logger.debug(f"{wampfuncname} returned")
+                    # logger.debug(f"{wampfuncname} returned")
                     return res
                 except serialutil.SerialException as e:
                     confnodesroot.logger.write_error(str(e))

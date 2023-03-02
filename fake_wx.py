@@ -1,10 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-
+import builtins
 import sys
 from types import ModuleType
-
-import new
 
 
 # TODO use gettext instead
@@ -18,14 +16,14 @@ class FakeObject:
 
     def __getattr__(self, name):
         if name.startswith('__'):
-            raise AttributeError, name
+            raise (AttributeError, name)
         return FakeObject(__classname__=self.__classname__ + "." + name)
 
     def __call__(self, *args, **kwargs):
         return FakeObject(__classname__=self.__classname__ + "()")
 
     def __getitem__(self, key):
-        raise IndexError, key
+        raise (IndexError, key)
 
     def __str__(self):
         return self.__classname__
@@ -43,13 +41,13 @@ class FakeModule(ModuleType):
     def __init__(self, name, classes):
         self.__modname__ = name
         self.__objects__ = dict(map(lambda desc:
-                                    (desc, new.classobj(desc, (FakeClass,), {}))
+                                    (desc, object.classobj(desc, (FakeClass,), {}))
                                     if type(desc) == str else desc, classes))
         ModuleType(name)
 
     def __getattr__(self, name):
         if name.startswith('__'):
-            raise AttributeError, name
+            raise (AttributeError, name)
 
         if self.__objects__.has_key(name):
             return self.__objects__[name]
@@ -104,7 +102,5 @@ for name, classes in [
             parentmod.__objects__[identifier] = mod
 
         parentmod = mod
-
-from six.moves import builtins
 
 builtins.__dict__['_'] = get_translation

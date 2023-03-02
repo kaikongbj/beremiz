@@ -30,6 +30,7 @@ import wx
 import wx.grid
 import wx.lib.buttons
 
+from resources import GetBitmap
 from .EditorPanel import EditorPanel
 from ..controls.CustomEditableListBox import CustomEditableListBox
 from ..controls.CustomGrid import CustomGrid
@@ -38,7 +39,6 @@ from ..controls.CustomTable import CustomTable
 from ..dialogs.ArrayTypeDialog import ArrayTypeDialog
 from ..graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD
 from ..plcopen.structures import IEC_KEYWORDS, TestIdentifier, DefaultType
-from ..util.BitmapLibrary import GetBitmap
 from ..util.TranslationCatalogs import NoTranslate
 
 _ = wx.GetTranslation

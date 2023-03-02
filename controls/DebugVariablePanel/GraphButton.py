@@ -26,7 +26,7 @@
 # from __future__ import absolute_import
 import wx
 
-from ...util.BitmapLibrary import GetBitmap
+from resources import GetBitmap
 
 
 # -------------------------------------------------------------------------------

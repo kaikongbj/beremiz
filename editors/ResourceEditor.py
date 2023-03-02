@@ -26,16 +26,17 @@ import wx
 import wx.grid
 import wx.lib.buttons
 
+from resources import GetBitmap
 from .EditorPanel import EditorPanel
 from ..controls.CellNumberEditor import NumberCellEditor
 from ..controls.CustomGrid import CustomGrid
 from ..controls.CustomTable import CustomTable
 from ..controls.DurationCellEditor import DurationCellEditor
 from ..controls.SelectionCellEditor import SelectionCellEditor
+from ..controls.VariablePanel import VariablePanel
 from ..dialogs.DurationEditorDialog import IEC_TIME_MODEL
 from ..graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
-from ..util.BitmapLibrary import GetBitmap
 from ..util.TranslationCatalogs import NoTranslate
 
 _=wx.GetTranslation
@@ -407,7 +408,7 @@ class ResourceEditor(EditorPanel):
         self.TasksDefaultValue = {"Name": "task0", "Triggering": "Cyclic",
                                   "Single": "", "Interval": "T#200ms", "Priority": 0, "Timer": "", "Exti": "",
                                   "Rise": "", "Fall": ""}
-        self.TasksTable = kResourceTable(self, [], self.GetTasksTableColnames())
+        self.TasksTable = ResourceTable(self, [], self.GetTasksTableColnames())
         self.TasksTable.SetColAlignements(
             [wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_LEFT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT,
              wx.ALIGN_RIGHT, wx.ALIGN_RIGHT, wx.ALIGN_RIGHT])
@@ -572,7 +573,7 @@ class ResourceEditor(EditorPanel):
             variablepanel:
             reload:
         """
-        EditorPanel.RefreshView(self, variablepanel, reload)
+        EditorPanel.RefreshView(self, variablepanel)
 
         tasks, instances = self.Controler.GetEditedResourceInfos(self.TagName)
         self.TasksTable.SetData(tasks)
@@ -712,7 +713,7 @@ class ResourceEditor(EditorPanel):
         self._init_MenuItems()
 
         if self.VARIABLE_PANEL_TYPE is not None:
-            self.VariableEditor = kVariablePanel(self, self, self.Controler, self.VARIABLE_PANEL_TYPE, self.Debug)
+            self.VariableEditor = VariablePanel(self, self, self.Controler, self.VARIABLE_PANEL_TYPE, self.Debug)
             self.VariableEditor.SetTagName(self.TagName)
         else:
             self.VariableEditor = None

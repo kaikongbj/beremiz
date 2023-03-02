@@ -39,14 +39,16 @@ from loguru import logger
 from wx import MDIParentFrame
 from wxasync import AsyncBind
 
+from resources import GetBitmap
 from .PLCControler import PLCControler, reversed_word
 from .controls.CustomTree import CustomTree
 from .controls.DebugVariablePanel.DebugVariablePanel import DebugVariablePanel
 from .controls.LibraryPanel import LibraryPanel
 from .controls.PouInstanceVariablesPanel import PouInstanceVariablesPanel
 from .controls.SearchResultPanel import SearchResultPanel
-from .dialogs import ProjectDialog, PouDialog, PouTransitionDialog, PouActionDialog
+from .dialogs import ProjectDialog, PouTransitionDialog, PouActionDialog
 from .dialogs.FindInPouDialog import FindInPouDialog
+from .dialogs.PouDialog import PouDialog
 from .dialogs.SearchInProjectDialog import SearchInProjectDialog
 from .editors.DataTypeEditor import DataTypeEditor
 from .editors.EditorPanel import EditorPanel
@@ -66,7 +68,6 @@ from .plcopen.types_enums import UNEDITABLE_NAMES, ITEM_PROJECT, ITEM_TRANSITION
     ITEM_TRANSITIONS, ITEM_ACTIONS, ITEM_CONFIGURATIONS, ITEM_RESOURCES, ITEM_PROPERTIES, GetElementType, ITEM_POU, \
     ITEMS_UNEDITABLE, ComputeDataTypeName, ComputePouName, ComputePouTransitionName, ComputePouActionName, \
     ComputeConfigurationName, ComputeConfigurationResourceName, ITEMS_VARIABLE
-from .util.BitmapLibrary import GetBitmap
 from .util.ProcessLogger import ProcessLogger
 
 _ = wx.GetTranslation
@@ -83,7 +84,7 @@ else:
     ID_PLCOPENEDITORSECONDSPLITTER, ID_PLCOPENEDITORTHIRDSPLITTER,
     ID_PLCOPENEDITORLIBRARYPANEL, ID_PLCOPENEDITORLIBRARYSEARCHCTRL,
     ID_PLCOPENEDITORLIBRARYTREE, ID_PLCOPENEDITORLIBRARYCOMMENT,
-    ID_PLCOPENEDITORTABSOPENED, ID_PLCOPENEDITORTABSOPENED,
+    ID_PLCOPENEDITORTABSOPENED, ID_PLCOPENEDITORTABSOPENED1,
     ID_PLCOPENEDITOREDITORMENUTOOLBAR, ID_PLCOPENEDITOREDITORTOOLBAR,
     ID_PLCOPENEDITORPROJECTPANEL,
 ] = [wx.NewIdRef() for _init_ctrls in range(17)]
@@ -114,12 +115,12 @@ else:
     ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, ID_PLCOPENEDITOREDITORTOOLBARBLOCK,
     ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, ID_PLCOPENEDITOREDITORTOOLBARWIRE,
     ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL, ID_PLCOPENEDITOREDITORTOOLBARRUNG,
-    ID_PLCOPENEDITOREDITORTOOLBARCOIL, ID_PLCOPENEDITOREDITORTOOLBARCONTACT,
+    ID_PLCOPENEDITOREDITORTOOLBARCOIL, ID_PLCOPENEDITOREDITORTOOLBARICOIL, ID_PLCOPENEDITOREDITORTOOLBARCONTACT,
     ID_PLCOPENEDITOREDITORTOOLBARBRANCH, ID_PLCOPENEDITOREDITORTOOLBARINITIALSTEP,
     ID_PLCOPENEDITOREDITORTOOLBARSTEP, ID_PLCOPENEDITOREDITORTOOLBARTRANSITION,
     ID_PLCOPENEDITOREDITORTOOLBARACTIONBLOCK, ID_PLCOPENEDITOREDITORTOOLBARDIVERGENCE,
     ID_PLCOPENEDITOREDITORTOOLBARJUMP, ID_PLCOPENEDITOREDITORTOOLBARMOTION,
-] = [wx.NewIdRef() for _init_coll_DefaultEditorToolBar_Items in range(18)]
+] = [wx.NewIdRef() for _init_coll_DefaultEditorToolBar_Items in range(19)]
 
 
 # -------------------------------------------------------------------------------
@@ -311,6 +312,9 @@ class IDEFrame(MDIParentFrame):
                    (True, FREEDRAWING_MODE,
                     ID_PLCOPENEDITOREDITORTOOLBARCOIL, "OnCoilTool",
                     "add_coil", _("Create a new coil")),
+                   (True, FREEDRAWING_MODE,
+                    ID_PLCOPENEDITOREDITORTOOLBARICOIL, "OniCoilTool",
+                    "add_icoil", _("Create a new icoil")),
                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
                     ID_PLCOPENEDITOREDITORTOOLBARCONTACT, "OnContactTool",
                     "add_contact", _("Create a new contact")),
@@ -2976,6 +2980,7 @@ class IDEFrame(MDIParentFrame):
                 dialog.Destroy()
                 return pou_created
             except Exception as ex:
+                logger.error(traceback.format_exc())
                 self.ShowMessage(str(ex))
 
         return OnAddPouMenu

@@ -29,10 +29,10 @@ import wx
 import wx.lib.agw.customtreectrl as CT
 import wx.lib.buttons
 
+from resources import GetBitmap
 from ..plcopen.types_enums import ITEM_CONFIGURATION, ITEM_RESOURCE, ITEM_TRANSITION, ITEM_ACTION, ITEM_POU, \
     ITEMS_VARIABLE, ComputePouTransitionName, ComputePouName, ComputePouActionName, ComputeConfigurationResourceName, \
     ComputeConfigurationName
-from ..util.BitmapLibrary import GetBitmap
 
 _ = wx.GetTranslation
 # Customize CustomTreeItem for adding icon on item right
@@ -264,7 +264,7 @@ class PouInstanceVariablesPanel(wx.Panel):
         self.FilterCtrl.SetValue('')
         event.Skip()
 
-    def RefreshView(self, key=None, reload=False):
+    def RefreshView(self):
         ## @todo:全刷新,需要优化
         self.Freeze()
         self.VariablesList.DeleteAllItems()
@@ -279,16 +279,6 @@ class PouInstanceVariablesPanel(wx.Panel):
         else:
             self.PouInfos = None
         if self.PouInfos is not None:
-            variables = self.PouInfos.variables
-
-            def ss(obj):
-                i = 0
-                for pr in dir(obj):
-                    if isinstance(getattr(obj, pr), str) and key in getattr(obj, pr): i += 1
-                return i
-
-            if key:
-                variables = sorted(variables, key=lambda x: ss(x), reverse=True)
             root = self.VariablesList.AddRoot("", data=self.PouInfos)
             for var_infos in self.PouInfos.variables:
                 if self.Filter:
@@ -455,6 +445,7 @@ class PouInstanceVariablesPanel(wx.Panel):
                 self.PouInfos.var_class,
                 self.InstanceChoice.GetStringSelection(),
                 self.PouTagName)
+        wx.CallAfter(self.RefreshView)
         event.Skip()
 
     def OnVariablesListItemActivated(self, event):

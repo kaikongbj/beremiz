@@ -29,7 +29,7 @@ import os
 
 import wx
 
-from ..util.BitmapLibrary import GetBitmap
+from resources import GetBitmap
 
 # from six.moves import range
 _ = wx.GetTranslation

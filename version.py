@@ -26,7 +26,7 @@
 import os
 import subprocess
 
-from Beremiz.util.BitmapLibrary import GetBitmap
+from resources import GetBitmap
 
 
 def GetCommunityHelpMsg():

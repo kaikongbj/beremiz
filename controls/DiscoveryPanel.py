@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-
+import asyncio
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -28,6 +28,8 @@ import wx
 import wx.lib.mixins.listctrl as listmix
 from serial.tools import list_ports
 from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses, ServiceInfo
+
+from backend.gqlClient import localClient
 
 _ = wx.GetTranslation
 service_type = '_Beremiz._tcp.local.'
@@ -200,7 +202,7 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
             self.IfacesMonitorState = NewState
         event.Skip()
 
-    def RefreshList(self):
+    def RefreshList_old(self):
         self.ServicesList.DeleteAllItems()
         if self.Browser is not None:
             self.Browser.cancel()

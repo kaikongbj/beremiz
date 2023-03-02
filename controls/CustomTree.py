@@ -26,7 +26,7 @@
 import wx
 import wx.lib.agw.customtreectrl as CT
 
-from ..util.BitmapLibrary import GetBitmap
+from resources import GetBitmap
 
 # Customize CustomTreeItem for adding icon on item left
 CT.GenericTreeItem._ExtraImage = None

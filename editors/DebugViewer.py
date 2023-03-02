@@ -29,8 +29,11 @@ import asyncio
 from threading import Lock, Timer
 from time import time as gettime
 
+import wx
+
 REFRESH_PERIOD = 0.1  # Minimum time between 2 refresh
 DEBUG_REFRESH_LOCK = Lock()  # Common refresh lock for all debug viewers
+loop = asyncio.get_event_loop()
 
 
 # -------------------------------------------------------------------------------
@@ -109,11 +112,11 @@ class DebugViewer(object):
 
             # Subscribe tick to new data producer
             if producer is not None:
-                asyncio.run(producer.SubscribeDebugIECVariable("__tick__", self, True))
+                loop.run_until_complete(producer.SubscribeDebugIECVariable("__tick__", self, True))
 
             # Unsubscribe tick from old data producer
             if getattr(self, "DataProducer", None) is not None:
-                asyncio.run(self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self))
+                loop.run_until_complete(self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self))
 
         # Save new data producer
         self.DataProducer = producer
@@ -150,7 +153,7 @@ class DebugViewer(object):
             return None
 
         # Subscribe data consumer to DataProducer
-        result = asyncio.run(self.DataProducer.SubscribeDebugIECVariable(
+        result = loop.run_until_complete(self.DataProducer.SubscribeDebugIECVariable(
             iec_path, consumer, buffer_list))
         if result is not None and consumer != self:
             # Store data consumer if successfully subscribed and inform
@@ -179,7 +182,7 @@ class DebugViewer(object):
         """
         # Subscribe tick if needed
         if self.SubscribeTick and self.Debug and self.DataProducer is not None:
-            asyncio.run(
+            loop.run_until_complete(
                 self.DataProducer.SubscribeDebugIECVariable("__tick__", self, True))
 
     def UnsubscribeAllDataConsumers(self, tick=True):
@@ -190,12 +193,12 @@ class DebugViewer(object):
 
             # Unscribe tick if needed
             if self.SubscribeTick and tick and self.Debug:
-                asyncio.run(
+                loop.run_until_complete(
                     self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self))
 
             # Unsubscribe all data consumers in list
             for consumer, iec_path in self.DataConsumers.items():
-                asyncio.run(self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer))
+                loop.run_until_complete(self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer))
 
         self.DataConsumers = {}
 
@@ -238,7 +241,7 @@ class DebugViewer(object):
         @param value: Value forced
         """
         if self.DataProducer is not None:
-            asyncio.run(self.DataProducer.ForceDebugIECVariable(iec_path, value))
+            loop.run_until_complete(self.DataProducer.ForceDebugIECVariable(iec_path, value))
 
     def ReleaseDataValue(self, iec_path):
         """
@@ -246,7 +249,7 @@ class DebugViewer(object):
         @param iec_path: Path in PLC of variable to release
         """
         if self.DataProducer is not None:
-            asyncio.run(self.DataProducer.ReleaseDebugIECVariable(iec_path))
+            loop.run_until_complete(self.DataProducer.ReleaseDebugIECVariable(iec_path))
 
     def NewDataAvailable(self, ticks):
         """
@@ -313,8 +316,7 @@ class DebugViewer(object):
         self.Inhibit(True)
 
         # Initiate DebugViewer refresh
-        # wx.CallAfter(self.RefreshNewData)
-        self.RefreshView()
+        wx.CallAfter(self.RefreshNewData)
 
     def StartLastRefreshTimer(self):
         """

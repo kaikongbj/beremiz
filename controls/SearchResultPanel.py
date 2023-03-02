@@ -26,11 +26,11 @@ from functools import reduce
 import wx.lib.agw.customtreectrl as CT
 import wx.lib.buttons
 
+from resources import GetBitmap
 from ..graphics import GraphicCommons
 from ..plcopen.types_enums import GetElementType, ITEM_CONFNODE
 from ..plcopen.types_enums import ITEM_PROJECT, ITEM_DATATYPE, ITEM_POU, ITEM_TRANSITION, ITEM_ACTION, \
     ITEM_RESOURCE, ITEM_CONFIGURATION
-from ..util.BitmapLibrary import GetBitmap
 
 _ = GraphicCommons.wx.GetTranslation
 

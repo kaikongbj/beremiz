@@ -48,12 +48,13 @@ from serial import SerialException
 from wxasync import StartCoroutine
 
 from firmata_python.Firmata import CB_PLC_START, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD
+from resources import GetBitmap
 from . import features, targets
 from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
 from .PLCControler import PLCControler
 from .PLCGenerator import ProgramGenerator
 from .POULibrary import UserAddressedException
-from .connectors import connectors
+from .connectors import ConnectorFactory
 from .dialogs.FwExport import UCopyEditor
 from .dialogs.IDManager import IDManager
 from .dialogs.Packager import PackageDialog
@@ -73,13 +74,13 @@ from .plcopen.structures import IEC_KEYWORDS
 from .plcopen.types_enums import ComputeConfigurationResourceName, ITEM_CONFNODE
 from .runtime import PlcStatus
 from .runtime.typemapping import DebugTypesSize, UnpackDebugBuffer
-from .util.BitmapLibrary import GetBitmap
 from .util.MiniTextControler import MiniTextControler
 from .util.ProcessLogger import ProcessLogger
 from .util.misc import CheckPathPerm, GetClassImporter
 
 _ = wx.GetTranslation
 PLC_CONTROLER = None
+loop = asyncio.get_event_loop()
 
 
 def get_host_ip():
@@ -512,7 +513,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # get confnodes bloclist (is that usefull at project creation?)
         await self.RefreshConfNodesBlockLists()
         # this will create files base XML files
-        await self.SaveProject()
+        self.SaveProject()
         return None
 
     def LoadProject(self, ProjectPath, BuildPath=None):
@@ -614,7 +615,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 return answer == wx.ID_YES
         return True
 
-    async def SaveProject(self, from_project_path=None):
+    def SaveProject(self, from_project_path=None):
         if self.CheckProjectPathPerm():
             if from_project_path is not None:
                 old_projectfiles_path = self._getProjectFilesPath(
@@ -1202,8 +1203,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 "init_calls": "\n",
                 "cleanup_calls": "\n"
             }
-        plc_main_code += targets.GetTargetCode(
-            self.GetTarget().getcontent().getLocalTag())
+        # plc_main_code += targets.GetTargetCode(
+        #     self.GetTarget().getcontent().getLocalTag())
         plc_main_code += targets.GetCode("plc_main_tail")
         return plc_main_code
 
@@ -1667,7 +1668,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return updated
 
     def ShowPLCProgress(self, status="", progress=0):
-        '''״̬������������'''
+        '''状态栏进度条操作'''
         self.AppFrame.ProgressStatusBar.Show()
         self.AppFrame.ConnectionStatusBar.SetStatusText(_(status), 3)
         self.AppFrame.ProgressStatusBar.SetValue(progress)
@@ -1712,7 +1713,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                                     values_buffer.append((value, forced))
                         self.DebugTicks.append(debug_tick)
                     else:
-                        logger.error("����������ƥ�� %d & %d" % (len(debug_vars or []), len(self.TracedIECPath or [])))
+                        logger.error("变量数量不匹配 %d & %d" % (len(debug_vars or []), len(self.TracedIECPath or [])))
 
         buffers, self.DebugValuesBuffers = (self.DebugValuesBuffers,
                                             [list() for dummy in range(len(self.TracedIECPath))])
@@ -1734,7 +1735,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     def RegisterDebugVarToConnector(self):
         try:
-            '''��Ӽ�ر���'''
+            '''添加监控变量'''
             Idxs = []
             self.TracedIECPath = []
             self.TracedIECTypes = []
@@ -1772,10 +1773,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     IdxsT = list(zip(*Idxs))
                     self.TracedIECPath = IdxsT[2]
                     self.TracedIECTypes = IdxsT[1]
-                    self.DebugToken = asyncio.create_task(self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2]))))
+                    self.DebugToken = loop.run_until_complete(
+                        self._connector.SetTraceVariablesList(list(zip(*IdxsT[0:2]))))
                 else:
                     self.TracedIECPath = []
-                    asyncio.create_task(self._connector.SetTraceVariablesList([]))
+                    loop.run_until_complete(self._connector.SetTraceVariablesList([]))
                     self.DebugToken = None
                     # self.debug_status, _debug_ticks, _buffers = await self.SnapshotAndResetDebugValuesBuffers()
                 asyncio.create_task(self._coDispatchDebugValuesProc())
@@ -1787,7 +1789,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             logger.error(traceback.format_exc())
 
     async def coRegisterForceVarToConnector(self):
-        '''���ǿ�Ʊ���'''
+        '''添加强制变量'''
         Idxs = []
         if self._connector is not None:  # and self.debug_status != "Broken":
             # await self.IECdebug_lock.acquire()
@@ -1847,7 +1849,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         if len(self.IECdebug_datas) >= 450:
             if not self.prompt:
-                dialog = wx.MessageDialog(self.AppFrame, _("��ر���������ֵ"), style=wx.OK | wx.ICON_ERROR | wx.CENTRE)
+                dialog = wx.MessageDialog(self.AppFrame, _("监控变量超过限值"), style=wx.OK | wx.ICON_ERROR | wx.CENTRE)
                 if dialog.ShowModal() == wx.ID_OK:
                     self.prompt = True
             return None
@@ -2071,10 +2073,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
     async def _coConnect(self):
         logger.debug("_coConnect enter")
         '''
-        ���ӿ�����
-        1. ͨ��mDNS̽Ѱ�����п����ӵĿ�����
-        1. @todo:ɨ�贮�������ӵĿ�����
-        1. @todo:����������������
+        连接控制器
+        1. 通过mDNS探寻网络中可连接的控制器
+        1. @todo:扫描串口上连接的控制器
+        1. @todo:连接物联网控制器
         '''
         # don't accept re-connetion if already connected
         rte_latest = None
@@ -2143,7 +2145,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if scheme in ['HTTP']:
                 self.ip, port = location.split(':')
             await self.OpenConnector(
-                connectors.ConnectorFactory(self.uri, self, dtr=self.dtr, rts=self.rts, arduino_wait=arduino_wait))
+                ConnectorFactory(self.uri, self, dtr=self.dtr, rts=self.rts, arduino_wait=arduino_wait))
         except SerialException as ex:
             self.logger.error(_("Serial connection failed! %s\n" % (str(ex))))
             logger.error(traceback.format_exc())
@@ -2178,7 +2180,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     rte = "%d.%d.%d" % (ver[1], ver[2], ver[3])
                     self.logger.info(_('Firmware sn:%X , Version:%s') % (ver[0], rte))
                     if rte_latest and ver_cmp(rte_latest, rte):
-                        self.logger.info("�̼����°汾��%s,����¹̼�" % rte_latest)
+                        self.logger.info("固件最新版本是%s,请更新固件" % rte_latest)
                 else:
                     self.logger.error(_("Firmware version unknown"))
                 await self.UpdateMethodsFromPLCStatus()
@@ -2199,7 +2201,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 logger.debug(traceback.format_exc())
 
     async def CompareLocalAndRemotePLC(self):
-        '''ͨ��MD5�Ƚ�Ӧ���Ƿ�ƥ��'''
+        '''通过MD5比较应用是否匹配'''
         if self._connector is None:
             self.logger.error(_("Not connecte PLC.\n"))
             return False
@@ -2279,7 +2281,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if not exists(object_path):
                 raise Exception(_("PLC program %s not exist!Please Build first.\n" % object_path))
             if not self.GetIECProgramsAndVariables():
-                self.logger.error('����뵱ǰӦ�ó���')
+                self.logger.error('请编译当前应用程序')
             boardNode = self.GetChildByName('board_0')
             # if boardNode:
             #     Board = boardNode.BoardRoot.getBoard()[0]
@@ -2297,6 +2299,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.logger.info(_("PLC program transfered start...\n"))
             p1 = None
             try:
+                await  self._connector.cmd(CB_PLC_REPAIR)
                 if target == 'Win32_pio':
                     p1 = await self._connector.SetPlcFile(object_path)
                 elif boardNode.board_class.upload_protocol == 'tftp':
@@ -2339,7 +2342,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.AppFrame.LogViewer.ResetLogCounters()
                 await  self._connector.cmd(CB_PLC_LOAD)
                 await asyncio.sleep(2)
-                asyncio.create_task(self._connect_debug())
+                loop.run_until_complete(self._connect_debug())
                 self.previous_plcstate = None
                 self.logger.info(_("PLC installed successfully.\n"))
             else:

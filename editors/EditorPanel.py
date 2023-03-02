@@ -77,14 +77,6 @@ class EditorPanel(wx.SplitterWindow):
             self.Editor.ReleaseMouse()
         # event.Skip()
 
-    def onClose(self, event):
-        """
-        Args:
-            event:
-        """
-        if self.VariableEditor is not None:
-            self.VariableEditor.Save()
-        event.Skip()
 
     def SetTagName(self, tagname):
         self.TagName = tagname
@@ -122,13 +114,10 @@ class EditorPanel(wx.SplitterWindow):
         return False
 
     def CheckSaveBeforeClosing(self):
-        if self.VariableEditor:
-            self.VariableEditor.Save()
         return True
 
     def Save(self):
-        if self.VariableEditor:
-            self.VariableEditor.Save()
+        pass
 
     def SaveAs(self):
         pass

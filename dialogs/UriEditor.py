@@ -3,6 +3,7 @@
 import wx
 
 from ..connectors import ConnectorSchemes, EditorClassFromScheme
+from ..controls.DiscoveryPanel import DiscoveryPanel
 
 _ = wx.GetTranslation
 

@@ -29,6 +29,7 @@ from threading import Lock
 from time import time as gettime
 
 from future.builtins import round
+from wxasync import StartCoroutine
 
 from .DebugViewer import DebugViewer, REFRESH_PERIOD
 from .EditorPanel import EditorPanel
@@ -244,7 +245,7 @@ class ViewerDropTarget(wx.TextDropTarget):
         wx.TextDropTarget.__init__(self)
         self.ParentWindow = parent
 
-    def OnDropText(self, x, y, data):
+    def OnDropText(self, x, y, data, **kwargs):
         self.ParentWindow.Select()
         tagname = self.ParentWindow.GetTagName()
         pou_name, pou_type = self.ParentWindow.Controler.GetEditedElementType(tagname, self.ParentWindow.Debug)
@@ -817,8 +818,8 @@ class Viewer(EditorPanel, DebugViewer):
         return self.InstancePath
 
     def IsViewing(self, tagname):
-        if self.Debug:
-            return self.InstancePath == tagname
+        # if self.Debug:
+        #     return self.InstancePath == tagname
         return EditorPanel.IsViewing(self, tagname)
 
     # Returns a new id
@@ -1200,6 +1201,7 @@ class Viewer(EditorPanel, DebugViewer):
         self.ElementRefreshList_lock.acquire()
         self.ElementRefreshList.append(element)
         self.ElementRefreshList_lock.release()
+        wx.CallAfter(self.NewDataAvailable, 0)
 
     def NewDataAvailable(self, ticks):
         if self.IsShown():
@@ -1223,13 +1225,14 @@ class Viewer(EditorPanel, DebugViewer):
         self.RefreshView()
         DebugViewer.SubscribeAllDataConsumers(self)
 
+    def _RefreshView(self, variablepanel=True, selection=None):
+        StartCoroutine(self._coRefreshView(variablepanel, selection), self)
+
     # Refresh Viewer elements
-    def RefreshView(self, variablepanel=True, selection=None):
+    async def _coRefreshView(self, variablepanel=True, selection=None):
         EditorPanel.RefreshView(self, variablepanel)
 
-        if self.ToolTipElement is not None:
-            self.ToolTipElement.DestroyToolTip()
-            self.ToolTipElement = None
+    def loadView(self, selection):
         self.Inhibit(True)
         self.current_id = 0
         self.Flush()
@@ -1240,30 +1243,35 @@ class Viewer(EditorPanel, DebugViewer):
         instances = self.Controler.GetEditedElementInstancesInfos(self.TagName, debug=self.Debug)
         # Load Blocks until they are all loaded
         while len(instances) > 0:
-            self.loadInstance(instances.popitem(0)[1], instances, selection)
+            item = instances.popitem(0)[1]
             # if (item.x+item.width)*self.ViewScale[0]>self.ScreenPosition[0] and item.x*self.ViewScale[0]<self.ScreenPosition[0]+self.VirtualSize[0] and (item.y+item.height)**self.ViewScale[1]>self.ScreenPosition[1] and item.y*self.ViewScale[1]<self.ScreenPosition[1]+self.VirtualSize[1]:
-        if selection is not None and isinstance(self.SelectedElement, Graphic_Group):
-            self.SelectedElement.RefreshWireExclusion()
-            self.SelectedElement.RefreshBoundingBox()
-        self.RefreshScrollBars()
+            self.loadInstance(item, instances, selection)
+            # await asyncio.sleep(0.001)
+        self.GetElements()
+        self.loaded = True
 
-        if self.TagName.split("::")[0] == "A" and self.Debug:
-            self.AddDataConsumer("%s.Q" % self.InstancePath.upper(), self.InstanceName)
+    def RefreshWire(self, wire):
+        if not wire.IsConnectedCompatible():
+            wire.SetValid(False)
+
+        if self.Debug:
+            iec_path = self.GetElementIECPath(wire)
+            if iec_path is None:
+                block = wire.EndConnected.GetParentBlock()
+                if isinstance(block, LD_PowerRail):
+                    wire.SetValue(True)
+            elif self.AddDataConsumer(iec_path.upper(), wire) is None:
+                wire.SetValue("undefined")
+            else:
+                wire.SetModifier(self.GetWireModifier(wire))
+        else:
+            wire.SetValue(None)
+
+    def RefreshWires(self):
         for wire in self.Wires:
-            if not wire.IsConnectedCompatible():
-                wire.SetValid(False)
+            self.RefreshWire(wire)
 
-            if self.Debug:
-                iec_path = self.GetElementIECPath(wire)
-                if iec_path is None:
-                    block = wire.EndConnected.GetParentBlock()
-                    if isinstance(block, LD_PowerRail):
-                        wire.SetValue(True)
-                elif self.AddDataConsumer(iec_path.upper(), wire) is None:
-                    wire.SetValue("undefined")
-                else:
-                    wire.SetModifier(self.GetWireModifier(wire))
-
+    def RefreshBlocks(self):
         if self.Debug:
             for block in list(self.Blocks.values()):
                 block.SpreadCurrent()
@@ -1277,8 +1285,31 @@ class Viewer(EditorPanel, DebugViewer):
                     iec_path = self.GetElementIECPath(block)
                     if iec_path is not None:
                         self.AddDataConsumer(iec_path.upper(), block)
+        else:
+            for block in list(self.Blocks.values()):
+                block.SpreadCurrent()
+                if isinstance(block, FBD_Block):
+                    for output_connector in block.GetConnectors()["outputs"]:
+                        output_connector.SetValue(None)
+
+    def RefreshView(self, variablepanel=True, selection=None, reload=False):
+        EditorPanel.RefreshView(self, variablepanel)
+
+        if self.ToolTipElement is not None:
+            self.ToolTipElement.DestroyToolTip()
+            self.ToolTipElement = None
 
         # Start by reseting Viewer
+        if not self.loaded or reload:
+            self.loadView(selection)
+        if selection is not None and isinstance(self.SelectedElement, Graphic_Group):
+            self.SelectedElement.RefreshWireExclusion()
+            self.SelectedElement.RefreshBoundingBox()
+
+        self.RefreshScrollBars()
+
+        if self.TagName.split("::")[0] == "A" and self.Debug:
+            self.AddDataConsumer("%s.Q" % self.InstancePath.upper(), self.InstanceName)
 
         self.Inhibit(False)
         self.RefreshVisibleElements()
@@ -1361,6 +1392,7 @@ class Viewer(EditorPanel, DebugViewer):
         elif block_maxy > screen_maxy and block_miny > screen_miny:
             ypos += (block_maxy - screen_maxy) // SCROLLBAR_UNIT + 1
         self.Scroll(xpos, ypos)
+        self.RefreshVisibleElements()
 
     def SelectInGroup(self, element):
         element.SetSelected(True)
@@ -3651,6 +3683,7 @@ class Viewer(EditorPanel, DebugViewer):
                 block = self.FindElementById(infos[1])
                 if block is not None:
                     block.AddHighlight(infos[2:], start, end, highlight_type)
+        self.Refresh()
 
     # -------------------------------------------------------------------------------
     #                            Drawing functions
@@ -3796,10 +3829,16 @@ class Viewer(EditorPanel, DebugViewer):
             EditorPanel.Debug = True
             DebugViewer.Debug = True
             self.SetDataProducer(self.Controler)
+            self.SubscribeAllDataConsumers()
         else:
             self.Debug = False
             EditorPanel.Debug = False
             DebugViewer.Debug = False
             self.UnsubscribeAllDataConsumers()
             self.SetDataProducer(None)
+        self.RefreshWires()
+        self.RefreshBlocks()
         self.RefreshView()
+
+    def OnClose(self, event):  # wxGlade: PyOgg2_MyFrame.<event_handler>
+        event.Skip()

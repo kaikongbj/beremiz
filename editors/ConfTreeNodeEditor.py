@@ -27,11 +27,11 @@
 import wx
 from wx import Size
 
+from resources import GetBitmap
 from .EditorPanel import EditorPanel
 from ..IDEFrame import TITLE, FILEMENU, PROJECTTREE, PAGETITLES
 from ..controls.TextCtrlAutoComplete import TextCtrlAutoComplete
 from ..dialogs.BrowseValuesLibraryDialog import BrowseValuesLibraryDialog
-from ..util.BitmapLibrary import GetBitmap
 
 _ = wx.GetTranslation
 if wx.Platform == '__WXMSW__':

@@ -63,7 +63,6 @@ from Beremiz.IDEFrame import \
     ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL, ID_PLCOPENEDITOREDITORTOOLBARINITIALSTEP, ID_PLCOPENEDITOREDITORTOOLBARSTEP, \
     ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, ID_PLCOPENEDITOREDITORTOOLBARACTIONBLOCK, \
     ID_PLCOPENEDITOREDITORTOOLBARTRANSITION, ID_PLCOPENEDITOREDITORTOOLBARDIVERGENCE, \
-    ID_PLCOPENEDITOREDITORTOOLBARMOTION, ID_PLCOPENEDITOREDITORTOOLBARRUNG, ID_PLCOPENEDITOREDITORTOOLBARBRANCH, \
     ID_PLCOPENEDITOREDITORTOOLBARJUMP
 from Beremiz.LocalRuntimeMixin import LocalRuntimeMixin
 from Beremiz.connectors import ConnectorFactory
@@ -72,7 +71,7 @@ from Beremiz.editors.LDViewer import LD_Viewer
 from Beremiz.editors.SFCViewer import SFC_Viewer
 from Beremiz.graphics.GraphicCommons import MODE_JUMP, FREEDRAWING_MODE, MODE_COIL, MODE_CONTACT, MODE_COMMENT, \
     MODE_VARIABLE, MODE_BLOCK, MODE_POWERRAIL, MODE_INITIALSTEP, MODE_STEP, MODE_CONNECTION, MODE_ACTION, \
-    MODE_TRANSITION, MODE_DIVERGENCE, DRIVENDRAWING_MODE
+    MODE_TRANSITION, MODE_DIVERGENCE
 from Beremiz.plcopen.structures import ST_KEYWORDS, IL_KEYWORDS
 from Beremiz.util.ProcessLogger import ProcessLogger
 from Beremiz.util.paths import Bpath
@@ -80,6 +79,7 @@ from backend.local_port import localPort
 from backend.mdns import mdns
 from bvpac.oem import oem
 from globalobj import home_path, globalOBJ
+from resources import GetBitmap
 from webviewcef import Webview
 from .ProjectController import ProjectController, GetAddMenuItems, MATIEC_ERROR_MODEL
 from .controls.CustomStyledTextCtrl import CustomStyledTextCtrl
@@ -100,9 +100,8 @@ from .plcopen.types_enums import \
     LOCATION_VAR_MEMORY, \
     ITEM_PROJECT, \
     ITEM_RESOURCE, \
-    ITEM_CONFNODE, ITEMS_VARIABLE, ITEM_ACTION, ITEM_TRANSITION, ITEM_PROGRAM, ITEM_FUNCTIONBLOCK, ITEM_CONFIGURATION, \
+    ITEM_CONFNODE, ITEM_ACTION, ITEM_TRANSITION, ITEM_CONFIGURATION, \
     ITEM_POU, ITEM_DATATYPE
-from .util.BitmapLibrary import GetBitmap
 from .util.MiniTextControler import MiniTextControler
 
 _ = wx.GetTranslation
@@ -701,7 +700,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
                                 window.Children[
                                     0].CheckSaveBeforeClosing():
                             return False
-                asyncio.get_event_loop().run_until_complete(self.CTR.SaveProject())
+                self.CTR.SaveProject()
             elif answer == wx.ID_CANCEL:
                 return False
 
@@ -1203,7 +1202,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
                                                                   DataTypeEditor)):
                     window.Children[0].Save()
         if self.CTR is not None:
-            asyncio.get_event_loop().run_until_complete(self.CTR.SaveProject())
+            self.CTR.SaveProject()
             self.RefreshAfterSave()
 
     def OnPackageProjectMenu(self, event):
@@ -1678,62 +1677,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
     def setVers(self, current, tags):
         self.ConnectionStatusBar.SetStatusText(current, 1)
 
-    def OpenDebugViewer(self, instance_category, instance_path, instance_type):
-        openedidx = self.IsOpened(instance_type)
-        new_window = None
-        if openedidx is not None and isinstance(openedidx.Children[0], Viewer):
-            window = openedidx
-            if window.Children[0].Debug:
-                window.Children[0].setDebug(None)
-            else:
-                window.Children[0].setDebug(instance_path)
-            old_selected = self.ActiveChild
-            if old_selected != openedidx:
-                if old_selected:
-                    old_selected.Children[0].ResetBuffer()
-                openedidx.Show()
-        elif instance_category in ITEMS_VARIABLE:
-            if self.Controler.IsNumType(instance_type, True):
-                self.AddDebugVariable(instance_path, True)
-        else:
-            bodytype = self.Controler.GetEditedElementBodyType(instance_type, True)
-            win = wx.MDIChildFrame(self, -1, instance_type)
-            if bodytype == "FBD":
-                new_window = Viewer(win, instance_type, self, self.Controler, True, instance_path)
-                new_window.RefreshScaling(False)
-            elif bodytype == "LD":
-                new_window = LD_Viewer(win, instance_type, self, self.Controler, True, instance_path)
-                new_window.RefreshScaling(False)
-            elif bodytype == "SFC":
-                new_window = SFC_Viewer(win, instance_type, self, self.Controler, True, instance_path)
-                new_window.RefreshScaling(False)
-            else:
-                new_window = TextViewer(win, instance_type, self, self.Controler, True, instance_path)
-                new_window.SetTextSyntax(bodytype)
-                if bodytype == "IL":
-                    new_window.SetKeywords(IL_KEYWORDS)
-                else:
-                    new_window.SetKeywords(ST_KEYWORDS)
-            win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
-            win.Bind(wx.EVT_CLOSE, new_window.onClose)
-            win.Maximize()
-            win.Show(True)
-            if new_window is not None:
-                if instance_category in [ITEM_FUNCTIONBLOCK, ITEM_PROGRAM]:
-                    pou_type = self.Controler.GetEditedElementType(instance_type, True)[1].upper()
-                    icon = GetBitmap(pou_type, bodytype)
-                elif instance_category == ITEM_TRANSITION:
-                    icon = GetBitmap("TRANSITION", bodytype)
-                elif instance_category == ITEM_ACTION:
-                    icon = GetBitmap("ACTION", bodytype)
-        if new_window is not None:
-            new_window.SetIcon(icon)
-            self.AddPage(new_window, "")
-            new_window.RefreshView()
-            new_window.setDebug(instance_path)
-            new_window.SetFocus()
-            self.RefreshPageTitles()
-        return new_window
+
 
     def RefreshEditorToolBar(self):
         menu = None
@@ -1762,14 +1706,14 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
                 self.CurrentEditorToolBar = []
                 EditorToolBar = self.Panes["EditorToolBar"]
                 if EditorToolBar:
-                    for radio, modes, id, method, picture, help in self.EditorToolBarItems[menu]:
+                    for radio, modes, _id, method, picture, _help in self.EditorToolBarItems[menu]:
                         if modes & self.DrawingMode:
                             if radio or self.DrawingMode == FREEDRAWING_MODE:
-                                EditorToolBar.AddRadioTool(id, 'label', GetBitmap(picture), wx.NullBitmap, help)
+                                EditorToolBar.AddRadioTool(_id, 'label', GetBitmap(picture), wx.NullBitmap, _help)
                             else:
-                                EditorToolBar.AddTool(id, GetBitmap(picture), help)
-                            self.Bind(wx.EVT_MENU, getattr(self, method), id=id)
-                            self.CurrentEditorToolBar.append(id)
+                                EditorToolBar.AddTool(_id, GetBitmap(picture), _help)
+                            self.Bind(wx.EVT_MENU, getattr(self, method), id=_id)
+                            self.CurrentEditorToolBar.append(_id)
                     EditorToolBar.Realize()
                     self.AUIManager.GetPane("EditorToolBar").Show()
                     self.AUIManager.Update()
@@ -1831,7 +1775,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
             if not USETAB:
                 new_window.RefreshView()
                 win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
-                win.Bind(wx.EVT_CLOSE, new_window.onClose)
+                # win.Bind(wx.EVT_CLOSE, new_window.onClose)
                 win.Maximize()
                 win.Show(True)
 
@@ -1871,112 +1815,6 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
             self.OpenProject(dialog.GetPath())
         dialog.Destroy()
 
-    def InitEditorToolbarItems(self, ID_PLCOPENEDITOREDITORTOOLBARICOIL=None):
-        """Initialize dictionary with lists of elements that need to be shown if
-        POU in particular programming language is edited.
-        """
-        # Define behaviour of each Toolbar item according to current POU body type
-        # Informations meaning are in this order:
-        #  - Item is toggled
-        #  - PLCOpenEditor mode where item is displayed (could be more then one)
-        #  - Item id
-        #  - Item callback function name
-        #  - Item icon filename
-        #  - Item tooltip text
-        self.EditorToolBarItems = {
-            "FBD": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
-                     "move", _("Move the view")),
-                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARCOMMENT, "OnCommentTool",
-                     "add_comment", _("Create a new comment")),
-                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, "OnVariableTool",
-                     "add_variable", _("Create a new variable")),
-                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARBLOCK, "OnBlockTool",
-                     "add_block", _("Create a new block")),
-                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, "OnConnectionTool",
-                     "add_connection", _("Create a new connection"))],
-            "LD": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
-                    "move", _("Move the view")),
-                   (True, FREEDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARCOMMENT, "OnCommentTool",
-                    "add_comment", _("Create a new comment")),
-                   (True, FREEDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL, "OnPowerRailTool",
-                    "add_powerrail", _("Create a new power rail")),
-                   (False, DRIVENDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARRUNG, "OnRungTool",
-                    "add_rung", _("Create a new rung")),
-                   (True, FREEDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARCOIL, "OnCoilTool",
-                    "add_coil", _("Create a new coil")),
-                   (True, FREEDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARICOIL, "OniCoilTool",
-                    "add_icoil", _("Create a new icoil")),
-                   (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARCONTACT, "OnContactTool",
-                    "add_contact", _("Create a new contact")),
-                   (False, DRIVENDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARBRANCH, "OnBranchTool",
-                    "add_branch", _("Create a new branch")),
-                   (True, FREEDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, "OnVariableTool",
-                    "add_variable", _("Create a new variable")),
-                   (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARBLOCK, "OnBlockTool",
-                    "add_block", _("Create a new block")),
-                   (True, FREEDRAWING_MODE,
-                    ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, "OnConnectionTool",
-                    "add_connection", _("Create a new connection"))],
-            "SFC": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
-                     "move", _("Move the view")),
-                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARCOMMENT, "OnCommentTool",
-                     "add_comment", _("Create a new comment")),
-                    (True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARINITIALSTEP, "OnInitialStepTool",
-                     "add_initial_step", _("Create a new initial step")),
-                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARSTEP, "OnStepTool",
-                     "add_step", _("Create a new step")),
-                    (True, FREEDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARTRANSITION, "OnTransitionTool",
-                     "add_transition", _("Create a new transition")),
-                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARACTIONBLOCK, "OnActionBlockTool",
-                     "add_action", _("Create a new action block")),
-                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARDIVERGENCE, "OnDivergenceTool",
-                     "add_divergence", _("Create a new divergence")),
-                    (False, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARJUMP, "OnJumpTool",
-                     "add_jump", _("Create a new jump")),
-                    (True, FREEDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARVARIABLE, "OnVariableTool",
-                     "add_variable", _("Create a new variable")),
-                    (True, FREEDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARBLOCK, "OnBlockTool",
-                     "add_block", _("Create a new block")),
-                    (True, FREEDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARCONNECTION, "OnConnectionTool",
-                     "add_connection", _("Create a new connection")),
-                    (True, FREEDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARPOWERRAIL, "OnPowerRailTool",
-                     "add_powerrail", _("Create a new power rail")),
-                    (True, FREEDRAWING_MODE,
-                     ID_PLCOPENEDITOREDITORTOOLBARCONTACT, "OnContactTool",
-                     "add_contact", _("Create a new contact"))],
-            "ST": [],
-            "IL": [],
-            "debug": [(True, FREEDRAWING_MODE | DRIVENDRAWING_MODE,
-                       ID_PLCOPENEDITOREDITORTOOLBARMOTION, "OnMotionTool",
-                       "move", _("Move the view"))],
-        }
 
     def OnNewProjectMenu(self, event):
         """
@@ -2002,7 +1840,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
             logger.debug("OnNewProjectMenu")
             self.ResetView()
             logger.debug("OnNewProjectMenu")
-            ctr = ProjectController()
+            ctr = ProjectController(self, self.Log)
             logger.debug("OnNewProjectMenu")
             ctr.SetAppFrame(self, self.Log)
             logger.debug("OnNewProjectMenu")

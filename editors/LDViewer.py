@@ -23,10 +23,10 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 
-
 from .Viewer import *
 
 _ = wx.GetTranslation
+
 
 def ExtractNextBlocks(block, block_list):
     current_list = [block]
@@ -99,6 +99,8 @@ def RemoveElement(remove, element_tree):
             if child != "stop":
                 RemoveElement(child, element_tree)
         element_tree.pop(remove)
+
+
 #        element_tree[remove] = None
 
 
@@ -670,7 +672,8 @@ class LD_Viewer(Viewer):
                 self.RefreshVisibleElements()
                 self.Refresh(False)
         else:
-            message = wx.MessageDialog(self, _("You must select the wire where a contact should be added!"), _("Error"), wx.OK | wx.ICON_ERROR)
+            message = wx.MessageDialog(self, _("You must select the wire where a contact should be added!"), _("Error"),
+                                       wx.OK | wx.ICON_ERROR)
             message.ShowModal()
             message.Destroy()
 
@@ -886,16 +889,20 @@ class LD_Viewer(Viewer):
                 self.RefreshVisibleElements()
                 self.Refresh(False)
             else:
-                message = wx.MessageDialog(self, _("The group of block must be coherent!"), _("Error"), wx.OK | wx.ICON_ERROR)
+                message = wx.MessageDialog(self, _("The group of block must be coherent!"), _("Error"),
+                                           wx.OK | wx.ICON_ERROR)
                 message.ShowModal()
                 message.Destroy()
         else:
-            message = wx.MessageDialog(self, _("You must select the block or group of blocks around which a branch should be added!"), _("Error"), wx.OK | wx.ICON_ERROR)
+            message = wx.MessageDialog(self,
+                                       _("You must select the block or group of blocks around which a branch should be added!"),
+                                       _("Error"), wx.OK | wx.ICON_ERROR)
             message.ShowModal()
             message.Destroy()
 
     def AddLadderBlock(self):
-        message = wx.MessageDialog(self, _("This option isn't available yet!"), _("Warning"), wx.OK | wx.ICON_EXCLAMATION)
+        message = wx.MessageDialog(self, _("This option isn't available yet!"), _("Warning"),
+                                   wx.OK | wx.ICON_EXCLAMATION)
         message.ShowModal()
         message.Destroy()
 
@@ -1065,7 +1072,8 @@ class LD_Viewer(Viewer):
                         left_elements.append(w.EndConnected)
                     if w.StartConnected not in right_elements:
                         right_elements.append(w.StartConnected)
-                    if connections == (False, False) or connections == (False, True) and isinstance(left_block, LD_PowerRail):
+                    if connections == (False, False) or connections == (False, True) and isinstance(left_block,
+                                                                                                    LD_PowerRail):
                         w.Clean()
                         self.RemoveWire(w)
                         rung.SelectElement(w)
@@ -1252,3 +1260,6 @@ class LD_Viewer(Viewer):
                     next_bbox = self.Rungs[rungindex].GetBoundingBox()
                     self.RefreshRungs(old_bbox.y - next_bbox.y, rungindex)
             self.SelectedElement = None
+
+    def OnClose(self, event):  # wxGlade: PyOgg2_MyFrame.<event_handler>
+        event.Skip()

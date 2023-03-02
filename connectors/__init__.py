@@ -43,17 +43,20 @@ def _Import_Dialogs():
         per_URI_connectors = {}
         schemes = []
         for con_name in connectors_packages:
-            module = __import__(con_name + '_dialog', globals(), locals())
+            module = connectors[con_name][1]
 
             for scheme in module.Schemes:
                 per_URI_connectors[scheme] = getattr(module, con_name + '_dialog')
                 schemes += [scheme]
 
 
-def ConnectorFactory(uri, confnodesroot):
-    """
-    Return a connector corresponding to the URI
-    or None if cannot connect to URI
+def ConnectorFactory(uri, confnodesroot, **kwargs):
+    """Return a connector corresponding to the URI or None if cannot connect to
+    URI
+
+    Args:
+        uri:
+        confnodesroot:
     """
     _scheme = uri.split("://")[0].upper()
 
@@ -62,11 +65,14 @@ def ConnectorFactory(uri, confnodesroot):
     # _scheme = _scheme.upper()
 
     if _scheme == "LOCAL":
+        # naming = Pyro_naming()
+
         # Local is special case
         # pyro connection to local runtime
         # started on demand, listening on random port
         scheme = "PYRO"
-        runtime_port = confnodesroot.StartLocalRuntime()
+        runtime_port = confnodesroot.AppFrame.StartLocalRuntime(
+            taskbaricon=True)
         uri = "PYROLOC://127.0.0.1:" + str(runtime_port)
 
     # commented code to enable for MDNS:// support
@@ -80,19 +86,19 @@ def ConnectorFactory(uri, confnodesroot):
     #         ip = str(socket.inet_ntoa(i.address))
     #         port = str(i.port)
     #         newlocation = ip + ':' + port
-    #         confnodesroot.logger.write(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
+    #         confnodesroot.logger.info(_("'{a1}' is located at {a2}\n").format(a1=location, a2=newlocation))
     #         location = newlocation
     #         # not a bug, but a workaround against obvious downgrade attack
     #         scheme = "PYROS"
     #         r.close()
     #     except Exception:
-    #         confnodesroot.logger.write_error(_("MDNS resolution failure for '%s'\n") % location)
-    #         confnodesroot.logger.write_error(traceback.format_exc())
+    #         confnodesroot.logger.error(_("MDNS resolution failure for '%s'\n") % location)
+    #         confnodesroot.logger.error(traceback.format_exc())
     #         return None
 
-    elif _scheme in connectors:
+    elif _scheme in connectors.keys():
         scheme = _scheme
-    elif _scheme[-1] == 'S' and _scheme[:-1] in connectors:
+    elif _scheme[-1] == 'S' and _scheme[:-1] in connectors.keys():
         scheme = _scheme[:-1]
     else:
         return None
@@ -100,14 +106,13 @@ def ConnectorFactory(uri, confnodesroot):
     # import module according to uri type and get connector specific baseclass
     # first call to import the module,
     # then call with parameters to create the class
-    connector_specific_class = connectors[scheme]()(uri, confnodesroot)
+    connector_specific_class = connectors[scheme][0]
 
     if connector_specific_class is None:
         return None
 
     # new class inheriting from generic and specific connector base classes
-    return type(_scheme + "_connector",
-                (ConnectorBase, connector_specific_class), {})()
+    return connector_specific_class(uri, confnodesroot, **kwargs)
 
 
 def EditorClassFromScheme(scheme):

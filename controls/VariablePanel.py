@@ -28,6 +28,7 @@ import wx
 import wx.grid
 import wx.lib.buttons
 
+from resources import GetBitmap
 from .CustomGrid import CustomGrid
 from .CustomTable import CustomTable
 from .LocationCellEditor import LocationCellEditor
@@ -38,7 +39,6 @@ from ..dialogs.ArrayTypeDialog import ArrayTypeDialog
 from ..graphics.GraphicCommons import ERROR_HIGHLIGHT, REFRESH_HIGHLIGHT_PERIOD
 from ..plcopen.VariableInfoCollector import _VariableInfos
 from ..plcopen.structures import LOCATIONDATATYPES, TestIdentifier, IEC_KEYWORDS, DefaultType
-from ..util.BitmapLibrary import GetBitmap
 from ..util.TranslationCatalogs import NoTranslate
 
 # -------------------------------------------------------------------------------
@@ -749,10 +749,6 @@ class VariablePanel(wx.Panel):
             else:
                 self.VariablesGrid.SetColSize(col, self.ColSettings["size"][col])
 
-    def Save(self, refersh=True):
-        if self.changed:
-            self.SaveValues(refersh)
-            self.changed = False
 
     def OnCommentButton(self, event):
         if hasattr(self.Parent, 'showComment'):
@@ -825,22 +821,6 @@ class VariablePanel(wx.Panel):
         self.Parent.SetMinimumPaneSize(20)
 
         wx.CallAfter(self.VariablesGrid.RefreshButtons)
-        event.Skip()
-
-    def OnGridDestroy(self, event):
-        self.Save()
-        # self.Table._updateColAttrs(self.VariablesGrid,destory=True)
-        # for row in range(self.Table.GetNumberRows()):
-        #     for col in range(self.Table.GetNumberCols()):
-        #         currentEditor = self.VariablesGrid.GetCellEditor(row, col)
-        #         # currentEditor.Reset()
-        #         # if currentEditor.Control:
-        #         #     currentEditor.Control=None
-        #         # currentEditor.DecRef()
-        #         self.VariablesGrid.SetCellRenderer(row, col, None)
-        # self.VariablesGrid.CloseEditControl()
-        # self.VariablesGrid.SetFocus()
-        # self.VariablesGrid.Refresh()
         event.Skip()
 
     def mSearch(self, txt):
@@ -1152,19 +1132,6 @@ class VariablePanel(wx.Panel):
         if buffer:
             self.Controler.BufferProject()
 
-    def SaveValue(self, row, buffer=True):
-        value = self.Values[row - 1]
-        words = self.TagName.split("::")
-        if self.ElementType == "config":
-            self.Controler.SetConfigurationGlobalVar(words[1], value)
-        elif self.ElementType == "resource":
-            self.Controler.SetConfigurationResourceGlobalVar(words[1], words[2], value)
-        else:
-            if self.ReturnType.IsEnabled():
-                self.Controler.SetPouInterfaceReturnType(words[1], self.ReturnType.GetStringSelection())
-            self.Controler.SetPouInterfaceVar(words[1], row, value)
-        if buffer:
-            self.Controler.BufferProject()
             self.ParentWindow._Refresh(TITLE, FILEMENU, EDITMENU, PAGETITLES, POUINSTANCEVARIABLESPANEL, LIBRARYTREE)
 
     # -------------------------------------------------------------------------------
@@ -1175,22 +1142,6 @@ class VariablePanel(wx.Panel):
         self.Table.ResetView(self.VariablesGrid)
         event.Skip()
 
-    def AddVariable(self, Name, Class, Type, Option="", InitialValue="", Documentation="", Location=""):
-        row_content = self.DefaultValue.copy()
-        row_content.Name = Name
-        row_content.Class = Class
-        row_content.Type = Type
-        row_content.Option = Option
-        row_content.InitialValue = InitialValue
-        row_content.Documentation = Documentation
-        row_content.Location = Location
-        self.Values.append(row_content)
-        new_row = self.Table.GetNumberRows()
-        self.changed = True
-        if self.ElementType == "resource":
-            self.ParentWindow.RefreshView(variablepanel=False)
-        self.RefreshValues()
-        return new_row
 
     def AddVariableHighlight(self, infos, highlight_type):
         if isinstance(infos[0], tuple):

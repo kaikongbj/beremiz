@@ -596,6 +596,11 @@ class ProgramGenerator(object):
         res_init = ['void %s_init__() {' % resource.getname().upper(), 'BOOL retain;', 'retain = 0;', ]
         res_run = ['void %s_run__(unsigned long tick) {' % resource.getname().upper()]
         for varlist in resource.getglobalVars():
+            retain = varlist.getretain()
+            if retain:
+                retain = 1
+            else:
+                retain = 'retain'
             for var in varlist.getvariable():
                 vartype_content = var.gettype().getcontent()
                 if vartype_content.getLocalTag() == "derived":
@@ -609,14 +614,14 @@ class ProgramGenerator(object):
                     res_c += ["__DECLARE_GLOBAL_LOCATION(%s,%s)" % (var_type.upper(), address)]
                     res_c += ["__DECLARE_GLOBAL_LOCATED(%s,%s,%s)" % (
                         var_type, resource.getname().upper(), var.getname().upper())]
-                    res_init += ['__INIT_GLOBAL_LOCATED(%s,%s,%s,retain)' % (
+                    res_init += [f'__INIT_GLOBAL_LOCATED(%s,%s,%s,{retain})' % (
                         resource.getname().upper(), var.getname().upper(), address)]
                 else:
                     res_c += [
                         "__DECLARE_GLOBAL(%s, %s, %s)" % (var_type, resource.getname().upper(), var.getname().upper())]
                 if initial is not None:
                     res_init += [
-                        '__INIT_GLOBAL(%s,%s,__INITIAL_VALUE(%s),retain)' % (
+                        f'__INIT_GLOBAL(%s,%s,__INITIAL_VALUE(%s),{retain})' % (
                             var_type, var.getname().upper(), initial.getvalue())]
         for instance in resource.getpouInstance():
             res_c += ["instance %s;" % (instance.getname())]

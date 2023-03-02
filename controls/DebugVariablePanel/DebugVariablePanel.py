@@ -30,13 +30,13 @@ from functools import reduce
 import numpy as np
 import wx.lib.buttons
 
+from resources import GetBitmap
 from .DebugVariableGraphicViewer import DebugVariableGraphicViewer, GRAPH_PARALLEL, GRAPH_ORTHOGONAL
 from .DebugVariableItem import DebugVariableItem
 from .DebugVariableTextViewer import DebugVariableTextViewer
 from .DebugVariableViewer import HIGHLIGHT_NONE, HIGHLIGHT_AFTER
 from .RingBuffer import RingBuffer
 from ...editors.DebugViewer import DebugViewer
-from ...util.BitmapLibrary import GetBitmap
 
 # noqa
 
@@ -582,7 +582,8 @@ class DebugVariablePanel(wx.Panel, DebugViewer):
         DebugViewer.SubscribeAllDataConsumers(self)
 
         if self.DataProducer is not None:
-            self.SetTickTime(self.DataProducer.GetTicktime())
+            if self.DataProducer is not None:
+                self.SetTickTime(self.DataProducer.GetTicktime())
 
         self.ResetCursorTick()
 
