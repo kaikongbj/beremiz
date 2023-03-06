@@ -321,6 +321,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.VariableInfoCollector = VariableInfoCollector(self)
         self.IECcodeDigest = None
         self.LastBuiltIECcodeDigest = None
+        self.reg_var_nrs = 50
 
     def __del__(self):
         self.KillDebugThread()
@@ -1847,7 +1848,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             logger.error(f"{IECPath} not found")
             return None
 
-        if len(self.IECdebug_datas) >= 450:
+        if len(self.IECdebug_datas) >= self.reg_var_nrs:
             if not self.prompt:
                 dialog = wx.MessageDialog(self.AppFrame, _("监控变量超过限值"), style=wx.OK | wx.ICON_ERROR | wx.CENTRE)
                 if dialog.ShowModal() == wx.ID_OK:
@@ -1878,7 +1879,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         return IECdebug_data[1]
 
-    async def UnsubscribeDebugIECVariable(self, IECPath, callableobj):
+    def UnsubscribeDebugIECVariable(self, IECPath, callableobj):
         # await self.IECdebug_lock.acquire()
         # logger.debug('IECdebug_lock get')
         IECdebug_data = self.IECdebug_datas.get(IECPath, None)
@@ -1894,7 +1895,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # self.IECdebug_lock.release()
         # logger.debug('IECdebug_lock.release')
 
-        self.AppendDebugUpdate()
+        # self.AppendDebugUpdate()
 
     async def UnsubscribeAllDebugIECVariable(self):
         # await self.IECdebug_lock.acquire()
@@ -1957,10 +1958,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
             for weakcallable, buffer_list in WeakCallableDict.items():
                 Function = getattr(weakcallable, function_name, None)
                 if Function is not None:
-                    if buffer_list:
-                        Function(*cargs)
-                    else:
-                        Function(*tuple([lst[-1] for lst in cargs]))
+                    try:
+                        if buffer_list:
+                            Function(*cargs)
+                        else:
+                            Function(*tuple([lst[-1] for lst in cargs]))
+                    except:
+                        pass
 
     def GetTicktime(self):
         return self._Ticktime
@@ -2181,6 +2185,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.logger.info(_('Firmware sn:%X , Version:%s') % (ver[0], rte))
                     if rte_latest and ver_cmp(rte_latest, rte):
                         self.logger.info("固件最新版本是%s,请更新固件" % rte_latest)
+                    self.reg_var_nrs = (ver[6] - 6) / 2
                 else:
                     self.logger.error(_("Firmware version unknown"))
                 await self.UpdateMethodsFromPLCStatus()

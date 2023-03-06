@@ -1204,22 +1204,25 @@ class Viewer(EditorPanel, DebugViewer):
         wx.CallAfter(self.NewDataAvailable, 0)
 
     def NewDataAvailable(self, ticks):
-        if self.IsShown():
-            refresh_rect = None
-            self.ElementRefreshList_lock.acquire()
-            for element in self.ElementRefreshList:
-                if not element.GetRedrawRect():
-                    logger.error("Element %s has no redraw rect", element.GetType())
-                    continue
-                if refresh_rect is None:
-                    refresh_rect = element.GetRedrawRect()
-                else:
-                    refresh_rect.Union(element.GetRedrawRect())
-            self.ElementRefreshList = []
-            self.ElementRefreshList_lock.release()
+        try:
+            if self.IsShown():
+                refresh_rect = None
+                self.ElementRefreshList_lock.acquire()
+                for element in self.ElementRefreshList:
+                    if not element.GetRedrawRect():
+                        logger.error("Element %s has no redraw rect", element.GetType())
+                        continue
+                    if refresh_rect is None:
+                        refresh_rect = element.GetRedrawRect()
+                    else:
+                        refresh_rect.Union(element.GetRedrawRect())
+                self.ElementRefreshList = []
+                self.ElementRefreshList_lock.release()
 
-            if refresh_rect is not None:
-                self.RefreshRect(self.GetScrolledRect(refresh_rect), False)
+                if refresh_rect is not None:
+                    self.RefreshRect(self.GetScrolledRect(refresh_rect), False)
+        except Exception as e:
+            pass
 
     def SubscribeAllDataConsumers(self):
         self.RefreshView()
@@ -2319,7 +2322,8 @@ class Viewer(EditorPanel, DebugViewer):
                 else:
                     iec_path = self.GetElementIECPath(self.SelectedElement)
                     if iec_path is not None:
-                        if self.SelectedElement.var.Class == "External":  # 外部变量
+                        instance_type = self.SelectedElement.GetType()
+                        if self.SelectedElement.var and self.SelectedElement.var.Class == "External":  # 外部变量
                             var_path = "%s.%s" % ('.'.join(iec_path.split('.')[0:2]), self.SelectedElement.var.Name)
                         else:
                             var_path = iec_path

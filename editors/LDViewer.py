@@ -1,5 +1,13 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+import wx
+
+from Beremiz.dialogs.LDElementDialog import LDElementDialog
+from Beremiz.editors.Viewer import Viewer
+from Beremiz.graphics.GraphicCommons import RIGHTRAIL, FREEDRAWING_MODE, Graphic_Group, Wire, EAST, WEST, \
+    MODE_SELECTION, INPUT, CONTACT_NORMAL, COIL_NORMAL, LD_OFFSET, Comment, LD_COMMENT_DEFAULTSIZE, LEFTRAIL, \
+    LD_LINE_SIZE, LD_WIRECOIL_SIZE, LD_WIRE_SIZE, LD_ELEMENT_SIZE
+from Beremiz.graphics.LD_Objects import LD_PowerRail, LD_Contact, LD_Coil, LD_iCoil
 
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
@@ -22,8 +30,6 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-
-from .Viewer import *
 
 _ = wx.GetTranslation
 

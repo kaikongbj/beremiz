@@ -116,7 +116,8 @@ class DebugViewer(object):
 
             # Unsubscribe tick from old data producer
             if getattr(self, "DataProducer", None) is not None:
-                loop.run_until_complete(self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self))
+                self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self)
+                self.DataProducer.AppendDebugUpdate()
 
         # Save new data producer
         self.DataProducer = producer
@@ -174,6 +175,7 @@ class DebugViewer(object):
         # Unsubscribe consumer from DataProducer
         if iec_path is not None:
             self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer)
+            self.DataProducer.AppendDebugUpdate()
 
     def SubscribeAllDataConsumers(self):
         """
@@ -193,12 +195,13 @@ class DebugViewer(object):
 
             # Unscribe tick if needed
             if self.SubscribeTick and tick and self.Debug:
-                loop.run_until_complete(
-                    self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self))
+                self.DataProducer.UnsubscribeDebugIECVariable("__tick__", self)
+                self.DataProducer.AppendDebugUpdate()
 
             # Unsubscribe all data consumers in list
             for consumer, iec_path in self.DataConsumers.items():
-                loop.run_until_complete(self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer))
+                self.DataProducer.UnsubscribeDebugIECVariable(iec_path, consumer)
+            self.DataProducer.AppendDebugUpdate()
 
         self.DataConsumers = {}
 

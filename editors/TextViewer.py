@@ -1020,3 +1020,6 @@ class TextViewer(EditorPanel):
             EditorPanel.Debug = False
             self.Editor.SetReadOnly(False)
         self.RefreshView()
+
+    def onClose(self, event):
+        event.Skip()

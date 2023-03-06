@@ -2524,11 +2524,11 @@ class IDEFrame(MDIParentFrame):
                 if old_selected:
                     old_selected.Children[0].ResetBuffer()
                 ## @ todo :没有切换后台窗口到前台
-                openedidx.Show()
+                openedidx.Show(True)
 
         elif instance_category in ITEMS_VARIABLE:
             if self.Controler.IsNumType(instance_type, True):
-                self.AddDebugVariable(instance_path, True)
+                self.AddDebugVariable(instance_path, False)
         else:
             bodytype = self.Controler.GetEditedElementBodyType(instance_type, True)
             win = wx.MDIChildFrame(self, -1, instance_type)
@@ -2549,7 +2549,7 @@ class IDEFrame(MDIParentFrame):
                 else:
                     new_window.SetKeywords(ST_KEYWORDS)
             win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
-            win.Bind(wx.EVT_CLOSE, new_window.onClose)
+            # win.Bind(wx.EVT_CLOSE, new_window.onClose)
             win.Maximize()
             win.Show(True)
             if new_window is not None:
@@ -2564,7 +2564,7 @@ class IDEFrame(MDIParentFrame):
         if new_window is not None:
             new_window.SetIcon(icon)
             self.AddPage(new_window, "")
-            new_window.RefreshView(reload=True)
+            new_window.RefreshView()
             new_window.setDebug(instance_path)
             new_window.SetFocus()
             self.RefreshPageTitles()

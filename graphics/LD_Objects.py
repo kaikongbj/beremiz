@@ -22,8 +22,16 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 import traceback
+from math import sqrt
 
-from .GraphicCommons import *
+import wx
+from loguru import logger
+
+from Beremiz.graphics.DebugDataConsumer import DebugDataConsumer
+from Beremiz.graphics.GraphicCommons import Graphic_Element, LD_LINE_SIZE, FREEDRAWING_MODE, LEFTRAIL, EAST, WEST, \
+    Connector, RIGHTRAIL, LD_POWERRAIL_WIDTH, GetScaledEventPosition, HANDLE_CONNECTOR, MiterPen, LD_ELEMENT_SIZE, \
+    CONTACT_NORMAL, CONTACT_REVERSE, CONTACT_RISING, CONTACT_FALLING, HIGHLIGHTCOLOR, RemoveHighlight, ClearHighlights, \
+    COIL_FALLING, COIL_RISING, COIL_RESET, COIL_SET, COIL_REVERSE, DrawHighlightedText, AddHighlight
 
 
 # -------------------------------------------------------------------------------
@@ -200,7 +208,7 @@ class LD_PowerRail(Graphic_Element):
             for connect in self.Connectors:
                 connect_pos = connect.GetRelPosition()
                 connect.SetPosition(wx.Point(connect_pos.x, connect_pos.y - miny))
-        self.Connectors.sort(key=lambda x:x.Pos.y)
+        self.Connectors.sort(key=lambda x: x.Pos.y)
         maxy = 0
         for connect in self.Connectors:
             connect_pos = connect.GetRelPosition()
@@ -1302,6 +1310,83 @@ class LD_Coil(Graphic_Element, DebugDataConsumer):
         Args:
             dc:
         """
+        Graphic_Element.Draw(self, dc)
+        if self.Value is not None and self.Value:
+            dc.SetPen(MiterPen(wx.GREEN, 2, wx.SOLID))
+        else:
+            dc.SetPen(MiterPen(wx.BLACK, 2, wx.SOLID))
+        dc.SetBrush(wx.TRANSPARENT_BRUSH)
+
+        # Compiling coil type modifier symbol
+        typetext = ""
+        if self.Type == COIL_REVERSE:
+            typetext = "/"
+        elif self.Type == COIL_SET:
+            typetext = "S"
+        elif self.Type == COIL_RESET:
+            typetext = "R"
+        elif self.Type == COIL_RISING:
+            typetext = "P"
+        elif self.Type == COIL_FALLING:
+            typetext = "N"
+
+        if getattr(dc, "printing", False) and not isinstance(dc, wx.PostScriptDC):
+            # Draw an clipped ellipse for representing the coil
+            clipping_box = dc.GetClippingBox()
+            dc.SetClippingRegion(self.Pos.x - 1, self.Pos.y, self.Size[0] + 2, self.Size[1] + 1)
+            dc.DrawEllipse(self.Pos.x, self.Pos.y - int(self.Size[1] * (sqrt(2) - 1.) / 2.) + 1, self.Size[0],
+                           int(self.Size[1] * sqrt(2)) - 1)
+            dc.DestroyClippingRegion()
+            if clipping_box != (0, 0, 0, 0):
+                dc.SetClippingRegion(*clipping_box)
+            name_size = dc.GetTextExtent(self.Name)
+            if typetext != "":
+                type_size = dc.GetTextExtent(typetext)
+        else:
+            # Draw a two ellipse arcs for representing the coil
+            dc.DrawEllipticArc(self.Pos.x, self.Pos.y - int(self.Size[1] * (sqrt(2) - 1.) / 2.) + 1, self.Size[0],
+                               int(self.Size[1] * sqrt(2)) - 1, 135, 225)
+            dc.DrawEllipticArc(self.Pos.x, self.Pos.y - int(self.Size[1] * (sqrt(2) - 1.) / 2.) + 1, self.Size[0],
+                               int(self.Size[1] * sqrt(2)) - 1, -45, 45)
+            # Draw a point to avoid hole in left arc
+            if not getattr(dc, "printing", False):
+                if self.Value is not None and self.Value:
+                    dc.SetPen(MiterPen(wx.GREEN))
+                else:
+                    dc.SetPen(MiterPen(wx.BLACK))
+                dc.DrawPoint(self.Pos.x + 1, self.Pos.y + self.Size[1] // 2 + 1)
+            name_size = self.NameSize
+            if typetext != "":
+                type_size = self.TypeSize
+
+        # Draw coil name
+        name_pos = (self.Pos.x + (self.Size[0] - name_size[0]) // 2,
+                    self.Pos.y - (name_size[1] + 2))
+        dc.DrawText(self.Name, name_pos[0], name_pos[1])
+        if self.var and self.var.Documentation and self.Parent.showComment:
+            name_pos = (self.Pos.x + (self.Size[0] - name_size[0]) // 2 + name_size[0] + 10,
+                        self.Pos.y - (name_size[1] + 2))
+            dc.SetTextForeground(wx.Colour(0, 0, 255))
+            dc.DrawText(self.var.Documentation, name_pos[0], name_pos[1])
+        # Draw the modifier symbol in the middle of coil
+        if typetext != "":
+            type_pos = (self.Pos.x + (self.Size[0] - type_size[0]) // 2 + 1,
+                        self.Pos.y + (self.Size[1] - type_size[1]) // 2)
+            dc.DrawText(typetext, type_pos[0], type_pos[1])
+        # Draw input and output connectors
+        self.Input.Draw(dc)
+        self.Output.Draw(dc)
+
+        if not getattr(dc, "printing", False):
+            for name, highlights in self.Highlights.items():
+                if name == "reference":
+                    DrawHighlightedText(dc, self.Name, highlights, name_pos[0], name_pos[1])
+                elif typetext != "":
+                    DrawHighlightedText(dc, typetext, highlights, type_pos[0], type_pos[1])
+
+
+class LD_iCoil(LD_Coil):
+    def Draw(self, dc):
         Graphic_Element.Draw(self, dc)
         if self.Value is not None and self.Value:
             dc.SetPen(MiterPen(wx.GREEN, 2, wx.SOLID))

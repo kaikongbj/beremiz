@@ -1220,3 +1220,6 @@ class SFC_Viewer(Viewer):
         infos["width"], infos["height"] = block.GetSize()
         infos["connectors"] = block.GetConnectors()
         self.Controler.SetEditedElementBlockInfos(self.TagName, blockid, infos)
+
+    def onClose(self, event):
+        event.Skip()
