@@ -52,6 +52,7 @@ def _FIRMATA_connector_factory(uri, confnodesroot, **kwargs):
                     confnodesroot.logger.write_error(_("Connection lost!\n"))
                     await confnodesroot.CloseConnector()
                 except RuntimeError as ex:
+                    logger.error(traceback.format_exc())
                     lock.release()
                     raise ex
                 except Exception as ex:
