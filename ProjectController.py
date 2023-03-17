@@ -1740,7 +1740,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             Idxs = []
             self.TracedIECPath = []
             self.TracedIECTypes = []
-            # ������״̬
             # if not self._connector:
             #     await self._coConnect()
             if self._connector is not None and self.debug_status != PlcStatus.Broken:
@@ -2090,7 +2089,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.logger.error(_("Already connected. Please disconnect\n"))
             return
 
-        # ��ȡ�������ͺ���Ϣ
         arduino_wait = 10
         try:
             builder = self.GetBuilder()
