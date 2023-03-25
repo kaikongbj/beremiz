@@ -16,7 +16,7 @@ from uvicorn import Config, Server
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 from wxasync import WxAsyncApp, StartCoroutine
 
-from APPVersion import appversion
+from APPVersion import app_version_master
 from Beremiz import BeremizIDE
 from Beremiz.ProjectController import ProjectController
 from Beremiz.util import paths
@@ -383,7 +383,7 @@ class BeremizIDELauncher(object):
             }
             '''))
         if ver and ver.get('data') and ver.get('data').get('version'):
-            self.current = f"{appversion}.{ver['data']['version']['current']}"
+            self.current = f"{app_version_master}.{ver['data']['version']['current']}"
             self.tags = ver['data']['version']['tags']
             if self.splash:
                 self.splash.SetText(text=self.current)
