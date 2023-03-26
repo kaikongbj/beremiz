@@ -26,7 +26,7 @@ from backend import store
 from backend.gqlClient import wsClient, localClient
 from backend.local_port import localPort
 from bvpac.oem import oem
-from globalobj import application_path
+from globalobj import application_path, globalOBJ
 from resources import GetBitmap
 
 _ = wx.GetTranslation
@@ -387,6 +387,7 @@ class BeremizIDELauncher(object):
             self.tags = ver['data']['version']['tags']
             if self.splash:
                 self.splash.SetText(text=self.current)
+            globalOBJ.appVersion = self.current
 
     def ShowSplashScreen(self):
         class Splash(AdvancedSplash):

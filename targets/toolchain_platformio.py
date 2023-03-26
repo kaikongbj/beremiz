@@ -46,6 +46,7 @@ from Beremiz.runtime.typemapping import DebugTypesSize
 from Beremiz.targets.packageManger import package_get
 from board.board_base import fw_plc, fw_rte
 from board.board_root import boards
+from globalobj import globalOBJ
 from kv_platformio.kVpio import debug, run
 from tool.tool_git import git
 
@@ -313,6 +314,10 @@ class toolchain_platformio(object):
             if not status:
                 self.CTRInstance.logger.error(_("C compilation  failed.\n"))
                 os.chdir(old_path)
+            else:
+                path = self.make_out_dir()
+                if path:
+                    self.saveInfo(path)
             f = open(self._GetMD5FileName(), "w", encoding='utf-8')
             f.write(md5key)
             f.close()
@@ -503,3 +508,21 @@ class toolchain_platformio(object):
             with open(json_build, 'r', encoding='utf-8') as f:
                 build = json.load(f)
                 return build['build']
+
+    def make_out_dir(self):
+        try:
+            build = self.GetBuildNumber()
+            path = os.path.join(self.app_path, f"build_{build}")
+            os.mkdir(path)
+            shutil.copy(self.GetBinaryPath(), path)
+            self.CTRInstance.logger.info(f"目标文件已备份至{path}\n")
+            return path
+        except Exception as ex:
+            self.CTRInstance.logger.error(str(ex))
+            logger.error(traceback.format_exc())
+
+    def saveInfo(self, path):
+        fn = os.path.join(path, 'info.txt')
+        with open(fn, 'w+', encoding='utf-8') as fp:
+            sw_ver = globalOBJ.appVersion
+            fp.write(f"{sw_ver}")
