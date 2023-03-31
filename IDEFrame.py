@@ -2269,7 +2269,7 @@ class IDEFrame(MDIParentFrame):
                 new_window.SetIcon(GetBitmap("DATATYPE"))
             if not USETAB:
                 new_window.RefreshView()
-                win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
+                # win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
                 win.Bind(wx.EVT_CLOSE, new_window.onClose)
                 win.Maximize()
                 win.Show(True)
@@ -2548,7 +2548,7 @@ class IDEFrame(MDIParentFrame):
                     new_window.SetKeywords(IL_KEYWORDS)
                 else:
                     new_window.SetKeywords(ST_KEYWORDS)
-            win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
+            # win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
             # win.Bind(wx.EVT_CLOSE, new_window.onClose)
             win.Maximize()
             win.Show(True)

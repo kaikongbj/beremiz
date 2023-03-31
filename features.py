@@ -9,7 +9,6 @@
 # See COPYING file for copyrights details.
 import wx
 
-from HMI import hmi
 from IOTLibrary import IOTLibrary
 from MotionLibrary.MotionLibrary import MotionLibrary
 from MotionLibrary.extension import GetCamEditorClass, GetKinematicEditorClass
@@ -37,7 +36,7 @@ catalog = [
 
     ('board', _('Board'), _('IO Board'), board_root.RootClass),
     ('modbus', _('Modbus support'), _('Map located variables over Modbus'), modbus.RootClass),
-    ('HMI', _('HMI'), _('Human Machine Interface'), hmi.RootClass),
+    # ('HMI', _('HMI'), _('Human Machine Interface'), hmi.RootClass),
     ('etherlab', _('EtherCat Master'), _('Map located variables over EtherCat'), etherlab.RootClass),
     ('serialdevice', _('serial device'), _('serial device'), device.RootClass),
     # ('TestPlan', _('test plan'), _('test plc project'), TestPlan.RootClass),

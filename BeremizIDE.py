@@ -1774,7 +1774,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
                 new_window.SetIcon(GetBitmap("DATATYPE"))
             if not USETAB:
                 new_window.RefreshView()
-                win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
+                # win.Bind(wx.EVT_ACTIVATE, self.OnPouSelectedChanged)
                 # win.Bind(wx.EVT_CLOSE, new_window.onClose)
                 win.Maximize()
                 win.Show(True)
