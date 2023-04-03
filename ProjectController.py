@@ -423,12 +423,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 self.Parser.CreateElement(target_name, "TargetType"))
         return target
 
-    def SetTarget(self, target_name):
-        target = self.Parser.CreateElement("TargetType", "BeremizRoot")
-        target.setcontent(
-            self.Parser.CreateElement(target_name, "TargetType"))
-        self.BeremizRoot.setTargetType(target)
-
     def GetParamsAttributes(self, path=None):
         params = ConfigTreeNode.GetParamsAttributes(self, path)
         if params[0]["name"] == "BeremizRoot":
@@ -1241,15 +1235,17 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 os.mkdir(buildpath)
             if self.AppFrame is not None:
                 self.logger.flush()
+            # Get current or fresh builder
+            node_target = self.GetTarget().getcontent()
+            target = None
+            if node_target is not None:
+                target = node_target.getLocalTag()
             board = self.GetChildByName('board_0')
-            builder = board.current_plc.builder
-            targetclass = targets.GetBuilder(builder)
-
-            if targetclass is None:
-                self.logger.error(_("Fatal : cannot get builder.\n"))
-                return False
-            self.SetTarget(builder)
-            builder = targetclass(self)
+            if board:
+                node = board.board_class
+                if (node_target is None) or (target not in node.envs):
+                    self.logger.error(_("Please select target type in [ %s ]") % ",".join(node.envs))
+                    return False
             self.logger.info(_("Start build in %s\n") % buildpath)
 
             # Generate SoftPLC IEC code
@@ -1272,6 +1268,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 return False
 
             # Get current or fresh builder
+            builder = self.GetBuilder()
+            if builder is None:
+                self.logger.error(_("Fatal : cannot get builder.\n"))
+                return False
 
             # Build
             if not await builder.build(model):

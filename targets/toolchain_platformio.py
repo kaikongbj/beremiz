@@ -41,7 +41,6 @@ from loguru import logger
 from pypinyin import lazy_pinyin
 from syncasync import sync_to_async
 
-from APPVersion import appchannel
 from Beremiz.runtime.typemapping import DebugTypesSize
 from Beremiz.targets.packageManger import package_get
 from board.board_base import fw_plc, fw_rte
@@ -256,7 +255,7 @@ class toolchain_platformio(object):
             # if 'IP' not in attrib:
             #     raise Exception(_("Please input default ip!"))
 
-            def_dict = {'LOCAL_PACKAGE': config.LOCAL_PACKAGE if appchannel != 'alpha' else False, }
+            def_dict = {'LOCAL_PACKAGE': True, }
             if hasattr(config, 'ONLINE_DEBUG') and config.ONLINE_DEBUG:
                 def_dict.update({'ONLINE_DEBUG': config.ONLINE_DEBUG})
             packages = package_get(self.CTRInstance.logger, def_dict, libs, staticPackage if self.static else [],

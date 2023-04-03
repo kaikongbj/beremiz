@@ -144,7 +144,10 @@ class UCopyEditor(wx.Dialog):
                 dialog.ShowModal()
                 wx.CallAfter(self.Close)
             boot = board.current_boot
-            self.bootbin = os.path.join(boot.path, "rte.bin")
+            if exists(os.path.join(boot.path, "rte.bin")):
+                self.bootbin = os.path.join(boot.path, "rte.bin")
+            elif exists(boot.path + ".bin"):
+                self.bootbin = boot.path + ".bin"
             self.boot_txt = 'bootloader.bin-' + boot.current_ver['version']
             contentHeader = self.ctr.Project.getcontentHeader()
             name = contentHeader.get('projectName')
