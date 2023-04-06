@@ -288,7 +288,7 @@ class toolchain_platformio(object):
             # shutil.copy(os.path.join(self.app_path, 'tool', 'makefsdata.exe'), 'makefsdata.exe')
             # shutil.copy(os.path.join(self.app_path, 'tool', 'msvcr100d.dll'), 'msvcr100d.dll')
 
-            # 输出buildnumer
+            # 输出buildnumber
 
             buildnumber = self.build_json()
             build_number(buildnumber)
