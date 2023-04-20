@@ -206,7 +206,7 @@ class UCopyEditor(wx.Dialog):
                 self.Log.write('从U盘删除了PLC程序.')
             boot = os.path.join(path, 'bootloader.bin')
             if self.prgBoot.IsChecked():
-                purge(boot, "bootloader.bin*")
+                purge(path, "bootloader.bin*")
                 shutil.copy(self.bootbin, boot)
                 with open(os.path.join(path, self.boot_txt), 'w') as f:
                     f.write(self.boot_txt)

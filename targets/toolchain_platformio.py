@@ -511,7 +511,7 @@ class toolchain_platformio(object):
     def make_out_dir(self):
         try:
             build = self.GetBuildNumber()
-            path = os.path.join(self.app_path, f"build_{build}")
+            path = os.path.realpath(os.path.join(self.CTRInstance._getBuildPath(), '..', f"build_{build}"))
             os.mkdir(path)
             shutil.copy(self.GetBinaryPath(), path)
             self.CTRInstance.logger.info(f"目标文件已备份至{path}\n")

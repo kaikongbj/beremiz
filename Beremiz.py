@@ -212,7 +212,7 @@ class BeremizIDELauncher(object):
 
     def AppStart(self):
         logger.debug("AppStart")
-        from backend.gqlServer import gqlServer
+        from gqlServer import gqlServer
         try:
             config = Config(gqlServer, host="127.0.0.1", port=localPort.port, log_level="info")
             logger.debug("Server")

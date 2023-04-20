@@ -47,6 +47,7 @@ from loguru import logger
 from serial import SerialException
 from wxasync import StartCoroutine
 
+from bvpac.tc6_0201 import tc6_xml_v201
 from firmata_python.Firmata import CB_PLC_START, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD
 from resources import GetBitmap
 from . import features, targets
@@ -2183,7 +2184,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     self.logger.info(_('Firmware sn:%X , Version:%s') % (ver[0], rte))
                     if rte_latest and ver_cmp(rte_latest, rte):
                         self.logger.info("固件最新版本是%s,请更新固件" % rte_latest)
-                    self.reg_var_nrs = (ver[6] - 6) / 2
+                    # self.reg_var_nrs = (ver[6] - 6) / 2
                 else:
                     self.logger.error(_("Firmware version unknown"))
                 await self.UpdateMethodsFromPLCStatus()
@@ -2302,7 +2303,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.logger.info(_("PLC program transfered start...\n"))
             p1 = None
             try:
-                await  self._connector.cmd(CB_PLC_REPAIR)
+                await  self._connector.cmd(CB_PLC_REPAIR, 5)
                 if target == 'Win32_pio':
                     p1 = await self._connector.SetPlcFile(object_path)
                 elif boardNode.board_class.upload_protocol == 'tftp':
@@ -2522,7 +2523,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.Project is None:
             logger.debug(_("Project file syntax error:\n\n") + error)
             return _("Project file syntax error:\n\n") + error
-        # self.project = tc6_xml_v201(self.Project)
+        self.tc6_xml_v201 = tc6_xml_v201(filepath)
         self.SetFilePath(filepath)
         self.CreateProjectBuffer(True)
         self.ProgramChunks = []
