@@ -2159,14 +2159,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
                     uri=self.uri, ex=e))
             logger.debug(traceback.format_exc())
 
-        # �������
         # Did connection success ?
         if self._connector is None:
             # Oups.
             self.logger.error(_("Connection failed to %s!\n") % self.uri)
         else:
             try:
-                ## �̼���Ϣ��ʾ
                 def ver_cmp(latest, c):
                     latest = latest.split('.')
                     c = c.split('.')
@@ -2192,7 +2190,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 # Init with actual PLC status and print it
                 await self.UpdateMethodsFromPLCStatus()
 
-                ##�������״̬
                 if self.DebugAvailable() and self.GetIECProgramsAndVariables():
                     await self._connect_debug()
                 else:
