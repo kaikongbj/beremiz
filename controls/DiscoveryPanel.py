@@ -396,6 +396,8 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
             for item in res['data']['mdns']:
                 # display the new data in the list
                 name = item['name']
+                if not name:
+                    continue
                 svcname = name.split(".")[0]
                 typename = item['protocol']
                 ip = item['ip']

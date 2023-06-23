@@ -1036,7 +1036,7 @@ class Viewer(EditorPanel, DebugViewer):
             else:
                 iec_path = "%s.%s" % (instance_path, element.GetName())
         elif isinstance(element, SFC_Step):
-            if element.var.Class == "External":
+            if hasattr(element, 'var') and element.var.Class == "External":
                 iec_path = "%s.%s.X" % ('.'.join(instance_path.split('.')[0:2]), element.var.Name)
             else:
                 iec_path = "%s.%s.X" % (instance_path, element.GetName())

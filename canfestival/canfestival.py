@@ -529,7 +529,7 @@ class _NodeListCTN(NodeList):
         dump(master, file)  # pylint: disable=undefined-variable
         file.close()
 
-        return [(Gen_OD_path, canfestival_config.getCFLAGS(CanFestivalPath))], "", False, ['CanFestival-3']
+        return [(Gen_OD_path, canfestival_config.getCFLAGS(CanFestivalPath))], "", False, []
 
     def LoadPrevious(self):
         self.Manager.LoadCurrentPrevious()

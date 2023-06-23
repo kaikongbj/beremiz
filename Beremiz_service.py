@@ -33,8 +33,9 @@ from threading import Thread, Semaphore, currentThread
 from loguru import logger
 
 import runtime
-from Beremiz.runtime import PlcStatus, LogMessageAndException
+from Beremiz.runtime import LogMessageAndException
 from Beremiz.version import app_version
+from proto.firmata_pb2 import Started, Stopped
 from runtime.PyroServer import PyroServer
 from runtime.Stunnel import ensurePSK
 from runtime.xenomai import TryPreloadXenomai
@@ -119,9 +120,9 @@ for o, a in opts:
         version()
         sys.exit()
     if o == "--on-plc-start":
-        statuschange.append(status_change_call_factory(PlcStatus.Started, a))
+        statuschange.append(status_change_call_factory(Started, a))
     elif o == "--on-plc-stop":
-        statuschange.append(status_change_call_factory(PlcStatus.Stopped, a))
+        statuschange.append(status_change_call_factory(Stopped, a))
     elif o == "--status-change":
         statuschange.append(status_change_call_factory(None, a))
     elif o == "-i":
@@ -421,9 +422,9 @@ if enablewx:
                 wx.CallAfter(wx.GetApp().ExitMainLoop)
 
             def UpdateIcon(self, plcstatus):
-                if plcstatus is PlcStatus.Started:
+                if plcstatus is Started:
                     currenticon = self.MakeIcon(starticon)
-                elif plcstatus is PlcStatus.Stopped:
+                elif plcstatus is Stopped:
                     currenticon = self.MakeIcon(stopicon)
                 else:
                     currenticon = self.MakeIcon(defaulticon)

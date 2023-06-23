@@ -49,6 +49,7 @@ from wxasync import StartCoroutine
 
 from bvpac.tc6_0201 import tc6_xml_v201
 from firmata_python.Firmata import CB_PLC_START, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD
+from proto.firmata_pb2 import Started, STATE_POWER_FAULT, Stopped, Disconnected, Broken, Empty, pb_app_state
 from resources import GetBitmap
 from . import features, targets
 from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
@@ -73,7 +74,6 @@ from .plcopen.POUVariablesCollector import POUVariablesCollector
 from .plcopen.VariableInfoCollector import VariableInfoCollector
 from .plcopen.structures import IEC_KEYWORDS
 from .plcopen.types_enums import ComputeConfigurationResourceName, ITEM_CONFNODE
-from .runtime import PlcStatus
 from .runtime.typemapping import DebugTypesSize, UnpackDebugBuffer
 from .util.MiniTextControler import MiniTextControler
 from .util.ProcessLogger import ProcessLogger
@@ -312,7 +312,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         PLC_CONTROLER = self
         self.DebugToken = None
         self.LastComplainDebugToken = None
-        self.debug_status = PlcStatus.Stopped
+        self.debug_status = Stopped
         self.rts = None
         self.dtr = None
         self.InstancesPathCollector = InstancesPathCollector(self)
@@ -530,14 +530,18 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if not os.path.isfile(plc_file):
             return _("Chosen folder doesn't contain a program. It's not a valid project!"), True
         # Load PLCOpen file
-        error = self.OpenXMLFile(plc_file)
-        if error is not None:
-            if self.Project is not None:
-                (fname_err, lnum, src) = (("PLC",) + error)
-                self.logger.warning(
-                    XSDSchemaErrorMessage.format(a1=fname_err, a2=lnum, a3=src))
-            else:
-                return error, False
+        try:
+            error = self.OpenXMLFile(plc_file)
+            if error is not None:
+                if self.Project is not None:
+                    (fname_err, lnum, src) = (("PLC",) + error)
+                    self.logger.warning(
+                        XSDSchemaErrorMessage.format(a1=fname_err, a2=lnum, a3=src))
+                else:
+                    return error, False
+        except Exception as e:
+            logger.error(traceback.format_exc())
+            return _("Error while loading project: ") + str(e), False
         if len(self.GetProjectConfigNames()) == 0:
             self.AddProjectDefaultConfiguration()
         # Change XSD into class members
@@ -1614,39 +1618,39 @@ class ProjectController(ConfigTreeNode, PLCControler):
         '_Ucopy': True
     }
     MethodsFromStatus = {
-        PlcStatus.Started: {"_Stop": True,
-                            "_Transfer": False,
-                            "_Connect": False,
-                            "_Disconnect": True, '_Program': False
-                            },
-        PlcStatus.Stopped: {"_Run": True,
-                            "_Transfer": True,
-                            "_Connect": False,
-                            "_Disconnect": True,
-                            "_Repair": True, '_Program': False
-                            },
-        PlcStatus.Empty: {"_Transfer": True,
-                          "_Connect": False,
-                          "_Disconnect": True, '_Program': False
-                          },
-        PlcStatus.Broken: {"_Connect": True,
-                           "_Repair": True,
-                           "_Disconnect": False, '_Program': True},
-        PlcStatus.Disconnected: {"_Connect": True, "_Disconnect": False, '_Program': True},
+        Started: {"_Stop": True,
+                  "_Transfer": False,
+                  "_Connect": False,
+                  "_Disconnect": True, '_Program': False
+                  },
+        Stopped: {"_Run": True,
+                  "_Transfer": True,
+                  "_Connect": False,
+                  "_Disconnect": True,
+                  "_Repair": True, '_Program': False
+                  },
+        Empty: {"_Transfer": True,
+                "_Connect": False,
+                "_Disconnect": True, '_Program': False
+                },
+        Broken: {"_Connect": True,
+                 "_Repair": True,
+                 "_Disconnect": False, '_Program': True},
+        Disconnected: {"_Connect": True, "_Disconnect": False, '_Program': True},
     }
 
     async def UpdateMethodsFromPLCStatus(self):
         updated = False
-        status = PlcStatus.Disconnected
+        status = Disconnected
         if self._connector is not None:
             PLCstatus = await self._connector.Get_PLC_status()
             ## @interface GetPLCstatus���ݸ�ʽ(str,list(int*4))
             if PLCstatus is not None:
                 status, log_count = PLCstatus
                 # await self.UpdatePLCLog(log_count)
-            if status == PlcStatus.Disconnected:
+            if status == Disconnected:
                 await self.CloseConnector(False)
-                status = PlcStatus.Disconnected
+                status = Disconnected
         if self.previous_plcstate != status:
             allmethods = self.DefaultMethods.copy()
             allmethods.update(
@@ -1660,13 +1664,13 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if self.AppFrame is not None:
                 updated = True
                 self.AppFrame.RefreshStatusToolBar()
-                if status == PlcStatus.Disconnected:
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(status), 3)
+                if status == Disconnected:
+                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(pb_app_state.Name(status)), 3)
                     self.AppFrame.ConnectionStatusBar.SetStatusText('', 4)
                 else:
                     self.AppFrame.ConnectionStatusBar.SetStatusText(
                         _("Connected to URI: %s") % self.uri.strip(), 3)
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(status), 4)
+                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(pb_app_state.Name(status)), 4)
         return updated
 
     def ShowPLCProgress(self, status="", progress=0):
@@ -1689,12 +1693,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
             await asyncio.sleep(1)
 
     async def SnapshotAndResetDebugValuesBuffers(self):
-        debug_status = PlcStatus.Disconnected
+        debug_status = Disconnected
         if self._connector is not None:
             debug_status, Traces = await self._connector.GetTraceVariables(self.DebugToken)
             # print [dict.keys() for IECPath, (dict, log, status, fvalue) in
             # self.IECdebug_datas.items()]
-            if debug_status in [PlcStatus.Started, PlcStatus.POWER_FAULT] and len(Traces) > 0:
+            if debug_status in [Started, STATE_POWER_FAULT] and len(Traces) > 0:
                 for debug_tick, debug_buff in Traces:
                     debug_vars = UnpackDebugBuffer(debug_buff, self.TracedIECTypes)
                     if debug_vars is not None and len(debug_vars) == len(self.TracedIECPath):
@@ -1743,7 +1747,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             self.TracedIECTypes = []
             # if not self._connector:
             #     await self._coConnect()
-            if self._connector is not None and self.debug_status != PlcStatus.Broken:
+            if self._connector is not None and self.debug_status != Broken:
                 # asyncio.run(self.IECdebug_lock.acquire())
                 # logger.debug('IECdebug_lock get')
                 IECPathsToPop = []
@@ -1823,7 +1827,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             # logger.debug('IECdebug_lock.release')
 
     def IsPLCStarted(self):
-        return self.previous_plcstate == PlcStatus.Started
+        return self.previous_plcstate == Started
 
     def AppendDebugUpdate(self):
         if not self.DebugUpdatePending:
@@ -2012,7 +2016,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         self.previous_plcstate = None
         if self.AppFrame:
             self.AppFrame.ResetGraphicViewers()
-        self.debug_status = PlcStatus.Started
+        self.debug_status = Started
         self.RegisterDebugVarToConnector()
         if self.DispatchDebugValuesTimer is not None:
             self.DispatchDebugValuesTimer.Start(
@@ -2275,7 +2279,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         target = self.GetTarget().getcontent().getLocalTag()
         # self._Disconnect()
         await self.HidePLCProgress()
-        self.previous_plcstate = PlcStatus.Broken
+        self.previous_plcstate = Broken
         await self._connector.PurgeBlobs()
         try:
             object_path = builder.GetBinaryPath()
@@ -2520,7 +2524,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.Project is None:
             logger.debug(_("Project file syntax error:\n\n") + error)
             return _("Project file syntax error:\n\n") + error
-        self.tc6_xml_v201 = tc6_xml_v201(filepath)
+        self.tc6_xml_v201 = tc6_xml_v201(filepath,
+                                         os.path.join(os.path.dirname(__file__), '..', 'xsd', 'kt_xml_v101.xsd'))
         self.SetFilePath(filepath)
         self.CreateProjectBuffer(True)
         self.ProgramChunks = []

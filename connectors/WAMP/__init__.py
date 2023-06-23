@@ -35,7 +35,7 @@ from autobahn.wamp.serializer import MsgPackSerializer
 from loguru import logger
 from twisted.internet import reactor, threads
 
-from Beremiz.runtime import PlcStatus
+from proto.firmata_pb2 import Broken
 
 _ = wx.GetTranslation
 _WampSession = None
@@ -74,7 +74,7 @@ class WampSession(wamp.ApplicationSession):
 PLCObjDefaults = {
     "StartPLC": False,
     "GetTraceVariables": ("Broken", None),
-    "GetPLCstatus": (PlcStatus.Broken, None),
+    "GetPLCstatus": (Broken, None),
     "RemoteExec": (-1, "RemoteExec script failed!")
 }
 
