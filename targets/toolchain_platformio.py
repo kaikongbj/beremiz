@@ -249,7 +249,8 @@ class toolchain_platformio(object):
             libs = self.libs + self.CTRInstance.Libs
             if self.mode == 'APP' and 'modbus' in libs:
                 libs.remove('modbus')
-            libs.remove('plc_app')
+            if 'plc_app' in libs:
+                libs.remove('plc_app')
             deps = self.deps
             # 检查
             # if 'IP' not in attrib:

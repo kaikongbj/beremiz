@@ -43,13 +43,13 @@ from os.path import exists
 from weakref import WeakKeyDictionary
 
 import wx
+from firmata_pb2 import Disconnected, Started, Stopped, Empty, Broken, pb_state, STATE_POWER_FAULT
 from loguru import logger
 from serial import SerialException
 from wxasync import StartCoroutine
 
 from bvpac.tc6_0201 import tc6_xml_v201
 from firmata_python.Firmata import CB_PLC_START, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD
-from proto.firmata_pb2 import Started, STATE_POWER_FAULT, Stopped, Disconnected, Broken, Empty, pb_app_state
 from resources import GetBitmap
 from . import features, targets
 from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
@@ -1665,12 +1665,12 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 updated = True
                 self.AppFrame.RefreshStatusToolBar()
                 if status == Disconnected:
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(pb_app_state.Name(status)), 3)
+                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(pb_state.Name(status)), 3)
                     self.AppFrame.ConnectionStatusBar.SetStatusText('', 4)
                 else:
                     self.AppFrame.ConnectionStatusBar.SetStatusText(
                         _("Connected to URI: %s") % self.uri.strip(), 3)
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(pb_app_state.Name(status)), 4)
+                    self.AppFrame.ConnectionStatusBar.SetStatusText(_(pb_state.Name(status)), 4)
         return updated
 
     def ShowPLCProgress(self, status="", progress=0):
