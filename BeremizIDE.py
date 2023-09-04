@@ -362,7 +362,7 @@ class Beremiz(IDEFrame, LocalRuntimeMixin):
     def _init_coll_HelpMenu_Items(self, parent):
         def handler(event):
             return wx.MessageBox(
-                version.GetCommunityHelpMsg(),
+                'version.GetCommunityHelpMsg()',
                 _(u'Community support'),
                 wx.OK | wx.ICON_INFORMATION)
 

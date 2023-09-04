@@ -43,13 +43,13 @@ from os.path import exists
 from weakref import WeakKeyDictionary
 
 import wx
-from firmata_pb2 import Disconnected, Started, Stopped, Empty, Broken, pb_state, STATE_POWER_FAULT
 from loguru import logger
 from serial import SerialException
 from wxasync import StartCoroutine
 
 from bvpac.tc6_0201 import tc6_xml_v201
 from firmata_python.Firmata import CB_PLC_START, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD
+from proto.firmata_pb2 import Stopped, Started, Empty, Broken, Disconnected, STATE_POWER_FAULT, pb_state
 from resources import GetBitmap
 from . import features, targets
 from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage

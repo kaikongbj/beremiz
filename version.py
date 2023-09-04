@@ -210,12 +210,11 @@ def GetAboutDialogInfo():
         "  Nhất Thìn, 2019",
         "",
 
-
     )
     return info
 
 
 app_version = "1.2"
-rev = GetAppRevision()
+rev = None  # GetAppRevision()
 if rev is not None:
     app_version = app_version + "-" + rev.rstrip()

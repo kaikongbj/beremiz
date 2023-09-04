@@ -16,7 +16,7 @@ from uvicorn import Config, Server
 from wx.lib.agw.advancedsplash import AdvancedSplash, AS_NOTIMEOUT, AS_CENTER_ON_SCREEN
 from wxasync import WxAsyncApp, StartCoroutine
 
-from APPVersion import app_version_master
+from APPVersion import app_version_master, appchannel
 from Beremiz import BeremizIDE
 from Beremiz.ProjectController import ProjectController
 from Beremiz.util import paths
@@ -140,7 +140,8 @@ class BeremizIDELauncher(object):
 
     def BackgroundInitialization(self):
         self.InitI18n()
-        self.CheckUpdates()
+        if appchannel != "alpha":
+            self.CheckUpdates()
         self.LoadExtensions()
         self.ImportModules()
 

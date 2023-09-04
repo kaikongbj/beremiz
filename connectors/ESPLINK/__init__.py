@@ -35,6 +35,7 @@ import wx
 
 from Beremiz.connectors.SERIAL.YAPLCObject import YAPLCObject_SER
 from Beremiz.runtime.loglevels import LogLevelsCount
+from proto.firmata_pb2 import Broken
 from stm32bl.stm32bl_net import stm32bl_net
 
 _ = wx.GetTranslation
@@ -159,8 +160,8 @@ class ESPLINKSession(sliplib.Driver):
 
 PLCObjDefaults = {
     "StartPLC": False,
-    "GetTraceVariables": ("Broken", None),
-    "GetPLCstatus": '%s,%d' % ("Broken", 0),
+    "GetTraceVariables": (Broken, None),
+    "GetPLCstatus": '%s,%d' % (Broken, 0),
     "RemoteExec": (-1, "RemoteExec script failed!")
 }
 

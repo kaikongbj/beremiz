@@ -237,7 +237,8 @@ class EnhancedStatusBar(wx.StatusBar):
                              '"ESB_EXACT_FIT"')
 
         try:
-            self.RemoveChild(self._items[pos].widget)
+            if self._items.get(pos):
+                self.RemoveChild(self._items[pos].widget)
             # self._items[pos].widget.Destroy()
         except KeyError:
             pass

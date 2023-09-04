@@ -5,14 +5,15 @@ import wx
 from loguru import logger
 from serial import serialutil
 
+from proto.firmata_pb2 import Broken
 from .Firmd import FIRMATASession
 
 _ = wx.GetTranslation
 
 PLCObjDefaults = {
     "StartPLC": False,
-    "GetTraceVariables": ("Broken", None),
-    "Get_PLC_status": ("Broken", 0),
+    "GetTraceVariables": (Broken, None),
+    "Get_PLC_status": (Broken, 0),
     "RemoteExec": (-1, "RemoteExec script failed!")
 }
 _SocketSession = None
