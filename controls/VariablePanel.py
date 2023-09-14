@@ -784,6 +784,11 @@ class VariablePanel(wx.Panel):
                     Location = line['Location']
                     if Class == 'Global' and not self.ElementType in ["config", "resource"]: continue
                     self.AddVariable(Name, Class, Type, Option, InitialValue, Documentation, Location)
+                self.changed = True
+                self.SaveValues()
+                if self.ElementType == "resource":
+                    self.ParentWindow.RefreshView(variablepanel=False)
+                self.RefreshValues()
         event.Skip()
 
     def OnExport(self, event):
@@ -1187,10 +1192,7 @@ class VariablePanel(wx.Panel):
         row_content.Location = Location
         self.Values.append(row_content)
         new_row = self.Table.GetNumberRows()
-        self.changed = True
-        if self.ElementType == "resource":
-            self.ParentWindow.RefreshView(variablepanel=False)
-        self.RefreshValues()
+
         return new_row
 
     def AddVariableHighlight(self, infos, highlight_type):

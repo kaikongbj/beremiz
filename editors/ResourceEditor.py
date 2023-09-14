@@ -33,7 +33,6 @@ from ..controls.CustomGrid import CustomGrid
 from ..controls.CustomTable import CustomTable
 from ..controls.DurationCellEditor import DurationCellEditor
 from ..controls.SelectionCellEditor import SelectionCellEditor
-from ..controls.VariablePanel import VariablePanel
 from ..dialogs.DurationEditorDialog import IEC_TIME_MODEL
 from ..graphics.GraphicCommons import REFRESH_HIGHLIGHT_PERIOD, ERROR_HIGHLIGHT
 from ..plcopen.structures import TestIdentifier, IEC_KEYWORDS
@@ -74,8 +73,14 @@ class ConfigurationEditor(EditorPanel):
 # -------------------------------------------------------------------------------
 
 
+def GetTasksTableColnames():
+    _ = NoTranslate
+    return [_("Name"), _("Triggering"), _("Single"), _("Interval"), _("Priority")]
 
 
+def GetTaskTriggeringOptions():
+    _ = NoTranslate
+    return [_("Interrupt"), _("Cyclic")]
 
 
 
@@ -88,11 +93,6 @@ def SingleCellEditor(*x):
 
 
 def CheckSingle(single, varlist):
-    """
-    Args:
-        single:
-        varlist:
-    """
     return single in varlist
 
 
@@ -127,28 +127,15 @@ class ResourceTable(CustomTable):
         return self.ColAlignements
 
     def SetColAlignements(self, list):
-        """
-        Args:
-            list:
-        """
         self.ColAlignements = list
 
     def GetColSizes(self):
         return self.ColSizes
 
     def SetColSizes(self, list):
-        """
-        Args:
-            list:
-        """
         self.ColSizes = list
 
     def GetValue(self, row, col):
-        """
-        Args:
-            row:
-            col:
-        """
         if row < self.GetNumberRows():
             colname = self.GetColLabelValue(col, False)
             value = self.data[row].get(colname, "")
@@ -157,12 +144,6 @@ class ResourceTable(CustomTable):
             return value
 
     def SetValue(self, row, col, value):
-        """
-        Args:
-            row:
-            col:
-            value:
-        """
         if col < len(self.colnames):
             colname = self.GetColLabelValue(col, False)
             if colname == "Triggering":
@@ -174,10 +155,6 @@ class ResourceTable(CustomTable):
         renderer given the column name.
 
         Otherwise default to the default renderer.
-
-        Args:
-            grid:
-            row:
         """
 
         for col in range(self.GetNumberCols()):
@@ -208,7 +185,7 @@ class ResourceTable(CustomTable):
                     if interval != "" and IEC_TIME_MODEL.match(interval.upper()) is None:
                         error = True
                 elif colname == "Single":
-                    editor = SelectionCellEditor(self, row, colname, self.Parent.VariableList.split(','))
+                    editor = SelectionCellEditor(self, row, colname, self.Parent.VariableList)
                     # editor.SetParameters(self.Parent.VariableList)
                     editor.IncRef()
                     renderer = wx.grid.GridCellStringRenderer()
@@ -223,7 +200,7 @@ class ResourceTable(CustomTable):
                     editor.IncRef()
                     # renderer = wx.grid.GridCellStringRenderer()
                 elif colname == "Type":
-                    editor = SelectionCellEditor(self, row, colname, self.Parent.TypeList.split(','))
+                    editor = SelectionCellEditor(self, row, colname, self.Parent.TypeList)
                     # editor.SetParameters(self.Parent.TypeList)
                     editor.IncRef()
                     renderer = wx.grid.GridCellStringRenderer()
@@ -233,7 +210,7 @@ class ResourceTable(CustomTable):
                     editor.IncRef()
                     editor.SetParameters(0, 65535)
                 elif colname == "Task":
-                    editor = SelectionCellEditor(self, row, colname, self.Parent.TaskList.split(','))
+                    editor = SelectionCellEditor(self, row, colname, self.Parent.TaskList)
                     # editor.SetParameters(self.Parent.TaskList)
                     editor.IncRef()
                     renderer = wx.grid.GridCellStringRenderer()
@@ -283,20 +260,11 @@ class ResourceTable(CustomTable):
     # -------------------------------------------------------------------------------
 
     def AddHighlight(self, infos, highlight_type):
-        """
-        Args:
-            infos:
-            highlight_type:
-        """
         row_highlights = self.Highlights.setdefault(infos[0], {})
         col_highlights = row_highlights.setdefault(infos[1], [])
         col_highlights.append(highlight_type)
 
     def ClearHighlights(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         if highlight_type is None:
             self.Highlights = {}
         else:
@@ -318,10 +286,6 @@ class ResourceEditor(EditorPanel):
                 _("Fall")]
 
     def _init_Editor(self, parent):
-        """
-        Args:
-            parent:
-        """
         self.Editor = wx.Panel(parent, style=wx.SUNKEN_BORDER | wx.TAB_TRAVERSAL)
 
         main_sizer = wx.FlexGridSizer(cols=1, hgap=0, rows=2, vgap=5)
@@ -393,13 +357,6 @@ class ResourceEditor(EditorPanel):
         self.Editor.SetSizer(main_sizer)
 
     def __init__(self, parent, tagname, window, controler):
-        """
-        Args:
-            parent:
-            tagname:
-            window:
-            controler:
-        """
         EditorPanel.__init__(self, parent, tagname, window, controler)
 
         self.RefreshHighlightsTimer = wx.Timer(self, -1)
@@ -527,20 +484,20 @@ class ResourceEditor(EditorPanel):
         self.RefreshHighlightsTimer.Stop()
 
     def RefreshTypeList(self):
-        self.TypeList = ""
+        self.TypeList = []
         blocktypes = self.Controler.GetBlockResource()
         for blocktype in blocktypes:
-            self.TypeList += ",%s" % blocktype
+            self.TypeList.append(blocktype)
 
     def RefreshTaskList(self):
-        self.TaskList = ""
+        self.TaskList = []
         for row in range(self.TasksTable.GetNumberRows()):
-            self.TaskList += ",%s" % self.TasksTable.GetValueByName(row, "Name")
+            self.TaskList.append(self.TasksTable.GetValueByName(row, "Name"))
 
     def RefreshVariableList(self):
-        self.VariableList = ""
+        self.VariableList = []
         for variable in self.Controler.GetEditedResourceVariables(self.TagName):
-            self.VariableList += ",%s" % variable
+            self.VariableList.append(variable)
 
     def RefreshModel(self):
         self.Controler.SetEditedResourceInfos(self.TagName, self.TasksTable.GetData(), self.InstancesTable.GetData())
@@ -568,11 +525,6 @@ class ResourceEditor(EditorPanel):
         return self.Controler.GetEditedElement(self.TagName) is None
 
     def RefreshView(self, variablepanel=True, reload=False):
-        """
-        Args:
-            variablepanel:
-            reload:
-        """
         EditorPanel.RefreshView(self, variablepanel)
 
         tasks, instances = self.Controler.GetEditedResourceInfos(self.TagName)
@@ -587,19 +539,11 @@ class ResourceEditor(EditorPanel):
         self.InstancesGrid.RefreshButtons()
 
     def ShowErrorMessage(self, message):
-        """
-        Args:
-            message:
-        """
         dialog = wx.MessageDialog(self, message, _("Error"), wx.OK | wx.ICON_ERROR)
         dialog.ShowModal()
         dialog.Destroy()
 
     def OnTasksGridCellChange(self, event):
-        """
-        Args:
-            event:
-        """
         row, col = event.GetRow(), event.GetCol()
         if self.TasksTable.GetColLabelValue(col, False) == "Name":
             value = self.TasksTable.GetValue(row, col)
@@ -616,7 +560,7 @@ class ResourceEditor(EditorPanel):
                 wx.CallAfter(self.ShowErrorMessage, message)
                 return
 
-            tasklist = [name for name in self.TaskList.split(",") if name != ""]
+            tasklist = [name for name in self.TaskList if name != ""]
             for i in range(self.TasksTable.GetNumberRows()):
                 task = self.TasksTable.GetValueByName(i, "Name")
                 if task in tasklist:
@@ -637,10 +581,6 @@ class ResourceEditor(EditorPanel):
         event.Skip()
 
     def OnInstancesGridCellChange(self, event):
-        """
-        Args:
-            event:
-        """
         row, col = event.GetRow(), event.GetCol()
         if self.InstancesTable.GetColLabelValue(col, False) == "Name":
             value = self.InstancesTable.GetValue(row, col)
@@ -667,21 +607,10 @@ class ResourceEditor(EditorPanel):
     # -------------------------------------------------------------------------------
 
     def OnRefreshHighlightsTimer(self, event):
-        """
-        Args:
-            event:
-        """
         self.RefreshView()
         event.Skip()
 
     def AddHighlight(self, infos, start, end, highlight_type):
-        """
-        Args:
-            infos:
-            start:
-            end:
-            highlight_type:
-        """
         EditorPanel.AddHighlight(self, infos, start, end, highlight_type)
 
         if infos[0] == "task":
@@ -691,38 +620,9 @@ class ResourceEditor(EditorPanel):
         self.RefreshHighlightsTimer.Start(int(REFRESH_HIGHLIGHT_PERIOD * 1000), oneShot=True)
 
     def ClearHighlights(self, highlight_type=None):
-        """
-        Args:
-            highlight_type:
-        """
         EditorPanel.ClearHighlights(self, highlight_type)
 
         self.TasksTable.ClearHighlights(highlight_type)
         self.InstancesTable.ClearHighlights(highlight_type)
         self.TasksTable.ResetView(self.TasksGrid)
         self.InstancesTable.ResetView(self.InstancesGrid)
-
-    def _init_ctrls(self, parent):
-        """
-        replace EditorPanel._init_ctrls
-        :param parent:
-        :return:
-        """
-        self.SetMinimumPaneSize(1)
-
-        self._init_MenuItems()
-
-        if self.VARIABLE_PANEL_TYPE is not None:
-            self.VariableEditor = VariablePanel(self, self, self.Controler, self.VARIABLE_PANEL_TYPE, self.Debug)
-            self.VariableEditor.SetTagName(self.TagName)
-        else:
-            self.VariableEditor = None
-
-        self._init_Editor(self)
-
-        if self.Editor is not None and self.VariableEditor is not None:
-            self.SplitHorizontally(self.VariableEditor, self.Editor, 200)
-        elif self.VariableEditor is not None:
-            self.Initialize(self.VariableEditor)
-        elif self.Editor is not None:
-            self.Initialize(self.Editor)

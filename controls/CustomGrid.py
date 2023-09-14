@@ -30,11 +30,6 @@ import wx.grid
 class CustomGrid(wx.grid.Grid):
 
     def __init__(self, *args, **kwargs):
-        """
-        Args:
-            *args:
-            **kwargs:
-        """
         wx.grid.Grid.__init__(self, *args, **kwargs)
 
         self.Editable = True
@@ -100,25 +95,13 @@ class CustomGrid(wx.grid.Grid):
             wx.grid.Grid.SetFocus(self)
 
     def SetDefaultValue(self, default_value):
-        """
-        Args:
-            default_value:
-        """
         self.DefaultValue = default_value
 
     def SetEditable(self, editable=True):
-        """
-        Args:
-            editable:
-        """
         self.Editable = editable
         self.RefreshButtons()
 
     def SetButtons(self, buttons):
-        """
-        Args:
-            buttons:
-        """
         for name in ["Add", "Delete", "Up", "Down"]:
             button = buttons.get(name, None)
             setattr(self, "%sButton" % name, button)
@@ -169,11 +152,6 @@ class CustomGrid(wx.grid.Grid):
                 self.SetSelectedCell(min(row, self.Table.GetNumberRows() - 1), col)
 
     def MoveRow(self, row, move):
-        """
-        Args:
-            row:
-            move:
-        """
         self.CloseEditControl()
         col = self.GetGridCursorCol()
         if getattr(self, "_MoveRow", None) is not None:
@@ -186,72 +164,39 @@ class CustomGrid(wx.grid.Grid):
             self.SetSelectedCell(new_row, col)
 
     def SetSelectedCell(self, row, col):
-        """
-        Args:
-            row:
-            col:
-        """
         self.SetGridCursor(row, col)
         self.MakeCellVisible(row, col)
         self.RefreshButtons()
 
     def OnAddButton(self, event):
-        """
-        Args:
-            event:
-        """
         self.AddRow()
         self.SetFocus()
         event.Skip()
 
     def OnDeleteButton(self, event):
-        """
-        Args:
-            event:
-        """
         self.DeleteRow()
         self.SetFocus()
         event.Skip()
 
     def OnUpButton(self, event):
-        """
-        Args:
-            event:
-        """
         self.MoveRow(self.GetGridCursorRow(), -1)
         self.SetFocus()
         event.Skip()
 
     def OnDownButton(self, event):
-        """
-        Args:
-            event:
-        """
         self.MoveRow(self.GetGridCursorRow(), 1)
         self.SetFocus()
         event.Skip()
 
     def OnSelectCell(self, event):
-        """
-        Args:
-            event:
-        """
         wx.CallAfter(self.RefreshButtons)
         event.Skip()
 
     def OnEditorHidden(self, event):
-        """
-        Args:
-            event:
-        """
         wx.CallAfter(self.SetFocus)
         event.Skip()
 
     def OnKeyDown(self, event):
-        """
-        Args:
-            event:
-        """
         key_handled = False
         keycode = event.GetKeyCode()
         if keycode == wx.WXK_TAB:
