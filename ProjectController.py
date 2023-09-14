@@ -47,7 +47,6 @@ from loguru import logger
 from serial import SerialException
 from wxasync import StartCoroutine
 
-from bvpac.tc6_0201 import tc6_xml_v201
 from firmata_python.Firmata import CB_PLC_START, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD
 from proto.firmata_pb2 import Stopped, Started, Empty, Broken, Disconnected, STATE_POWER_FAULT, pb_state
 from resources import GetBitmap
@@ -2524,8 +2523,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self.Project is None:
             logger.debug(_("Project file syntax error:\n\n") + error)
             return _("Project file syntax error:\n\n") + error
-        self.tc6_xml_v201 = tc6_xml_v201(filepath,
-                                         os.path.join(os.path.dirname(__file__), '..', 'xsd', 'kt_xml_v101.xsd'))
         self.SetFilePath(filepath)
         self.CreateProjectBuffer(True)
         self.ProgramChunks = []
