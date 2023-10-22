@@ -39,6 +39,7 @@ from os import listdir, path
 from .Generic import Generic_target
 from .Linux import Linux_target
 from .SYLIXOS_ARM import SYLIXOS_ARM_target
+from .SYLIXOS_LOONG2K import SYLIXOS_LOONG2K_target
 from .SYLIXOS_X86 import SYLIXOS_X86_target
 from .Win32 import Win32_target
 from .Win32_pio import Win32_pio_target
@@ -60,6 +61,7 @@ t_target = {
     '__Linux_ARM': Linux_ARM_target,
     'platformio': pio_target,
     'SYLIXOS_ARM': SYLIXOS_ARM_target,
+    'SYLIXOS_LOONG2K': SYLIXOS_LOONG2K_target,
     'SYLIXOS_X86': SYLIXOS_X86_target,
     'Win32_pio': Win32_pio_target,
     '__Xenomai_ARM': Xenomai_ARM_target,

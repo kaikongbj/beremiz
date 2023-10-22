@@ -29,7 +29,8 @@ def _GetLocalConnectorClassFactory(name):
     return lambda: getattr(connectors_packages[name][0])
 
 
-connectors = {"FIRMATA": (FIRMATA_connector_factory, FIRMATA_dialog)}
+connectors = {"FIRMATA": (FIRMATA_connector_factory, FIRMATA_dialog),
+              "NETWORK": (FIRMATA_connector_factory, FIRMATA_dialog)}
 _dialogs_imported = False
 per_URI_connectors = None
 schemes = None

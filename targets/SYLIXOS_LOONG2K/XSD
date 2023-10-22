@@ -1,0 +1,6 @@
+<xsd:element name="SYLIXOS_LOONG2K">
+    <xsd:complexType>
+      <xsd:attribute name="Compiler" type="xsd:string" use="optional" default=""/>
+      %(toolchain_platformio)s
+    </xsd:complexType>
+</xsd:element>

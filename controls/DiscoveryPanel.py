@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-import asyncio
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
 #
@@ -22,17 +21,14 @@ import asyncio
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-import socket
 
 import wx
 import wx.lib.mixins.listctrl as listmix
-from serial.tools import list_ports
-from zeroconf import ServiceBrowser, Zeroconf, get_all_addresses, ServiceInfo
 
-from backend.gqlClient import localClient
+from globalobj import gobj
+from proto.data_pb2 import port_type
 
 _ = wx.GetTranslation
-service_type = '_Beremiz._tcp.local.'
 
 
 class AutoWidthListCtrl(wx.ListCtrl, listmix.ListCtrlAutoWidthMixin):
@@ -136,16 +132,10 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self._init_sizers()
         self.Fit()
 
-    def __init__(self, parent, service_type=service_type):
-        """
-        Args:
-            parent:
-            service_type:
-        """
+    def __init__(self, parent):
         wx.Panel.__init__(self, parent)
 
         self.parent = parent
-        self.service_type = service_type
 
         self._init_list_ctrl()
         listmix.ColumnSorterMixin.__init__(self, 4)
@@ -162,54 +152,8 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         self.RefreshList()
         self.LatestSelection = None
 
-        self.IfacesMonitorState = None
-        self.IfacesMonitorTimer = wx.Timer(self)
-        self.IfacesMonitorTimer.Start(2000)
-        self.Bind(wx.EVT_TIMER, self.IfacesMonitor, self.IfacesMonitorTimer)
-        for d in list_ports.comports():
-            num_items = self.ServicesList.GetItemCount()
-            new_item = self.ServicesList.InsertItem(num_items, 'Serial')
-            self.ServicesList.SetItem(new_item, 1, "%s" % 'FIRMATA')
-            self.ServicesList.SetItem(new_item, 2, "%s" % d.device)
-            self.ServicesList.SetItem(new_item, 3, "0")
-
-            # record the new data for the ColumnSorterMixin
-            # we assign every list item a unique id (that won't change when items
-            # are added or removed)
-            self.ServicesList.SetItemData(new_item, self.nextItemId)
     # def __del__(self):
     #     self.close()
-
-    def close(self):
-        self.IfacesMonitorTimer.Stop()
-        # self.Browser.cancel()
-        # self.ZeroConfInstance.close()
-
-    def IfacesMonitor(self, event):
-        """
-        Args:
-            event:
-        """
-        NewState = get_all_addresses()
-
-        if self.IfacesMonitorState != NewState:
-            if self.IfacesMonitorState is not None:
-                # refresh only if a new address appeared
-                for addr in NewState:
-                    if addr not in self.IfacesMonitorState:
-                        self.RefreshList()
-                        break
-            self.IfacesMonitorState = NewState
-        event.Skip()
-
-    def RefreshList_old(self):
-        self.ServicesList.DeleteAllItems()
-        if self.Browser is not None:
-            self.Browser.cancel()
-        if self.ZeroConfInstance is not None:
-            self.ZeroConfInstance.close()
-        self.ZeroConfInstance = Zeroconf()
-        self.Browser = ServiceBrowser(self.ZeroConfInstance, self.service_type, self)
 
     def OnRefreshButton(self, event):
         """
@@ -268,9 +212,7 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
             svcname, scheme, host, port = \
                 list(map(lambda col: self.getColumnText(self.LatestSelection, col),
                          range(4)))
-            return ("%s://%s:%s#%s" % (scheme, host, port, svcname)) \
-                if scheme[-1] == "S" \
-                else ("%s://%s:%s" % (scheme, host, port))
+            return ("%s://%s" % (scheme, host))
             # else:
             #     svcname = self.getColumnText(self.LatestSelection, 0)
             #     connect_type = self.getColumnText(self.LatestSelection, 1)
@@ -280,82 +222,6 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
     def GetLoc(self):
         return self.GetURI()
 
-    def remove_service(self, zeroconf, _type, name):
-        """
-        Args:
-            zeroconf:
-            _type:
-            name:
-        """
-        wx.CallAfter(self._removeService, name)
-
-    def _removeService(self, name):
-        """called when a service with the desired type goes offline.
-
-        Args:
-            name:
-        """
-
-        # loop through the list items looking for the service that went offline
-        for idx in range(self.ServicesList.GetItemCount()):
-            # this is the unique identifier assigned to the item
-            item_id = self.ServicesList.GetItemData(idx)
-
-            # this is the full typename that was received by addService
-            item_name = self.itemDataMap[item_id][4]
-
-            if item_name == name:
-                self.ServicesList.DeleteItem(idx)
-                break
-
-    def add_service(self, zeroconf, _type, name):
-        """
-        Args:
-            zeroconf:
-            _type:
-            name:
-        """
-        wx.CallAfter(self._addService, _type, name)
-
-    def _addService(self, _type, name):
-        """called when a service with the desired type is discovered.
-
-        Args:
-            _type:
-            name:
-        """
-        info = self.ZeroConfInstance.get_service_info(_type, name)
-        if info is None:
-            return
-        svcname = name.split(".")[0]
-        typename = info.properties.get(b"protocol", None)
-        if isinstance(typename, bytes):
-            typename = typename.decode()
-        ip = str(socket.inet_ntoa(info.addresses[0]))
-        port = info.port
-
-        num_items = self.ServicesList.GetItemCount()
-
-        # display the new data in the list
-        new_item = self.ServicesList.InsertItem(num_items, svcname)
-        self.ServicesList.SetItem(new_item, 1, "%s" % typename)
-        self.ServicesList.SetItem(new_item, 2, "%s" % ip)
-        self.ServicesList.SetItem(new_item, 3, "%s" % port)
-
-        # record the new data for the ColumnSorterMixin
-        # we assign every list item a unique id (that won't change when items
-        # are added or removed)
-        self.ServicesList.SetItemData(new_item, self.nextItemId)
-
-        # the value of each column has to be stored in the itemDataMap
-        # so that ColumnSorterMixin knows how to sort the column.
-
-        # "name" is included at the end so that self.removeService
-        # can access it.
-        self.itemDataMap[self.nextItemId] = [svcname, typename, ip, port, name]
-
-        self.nextItemId += 1
-
     def SetLoc(self, loc):
         """
         Args:
@@ -363,60 +229,37 @@ class DiscoveryPanel(wx.Panel, listmix.ColumnSorterMixin):
         """
         pass
 
-    def update_service(self, info: ServiceInfo, _type, name) -> None:
-        """Registers service information to the network with a default TTL.
-        Zeroconf will then respond to requests for information for that service.
-
-        Args:
-            info (ServiceInfo):
-            a1:
-            a2:
-        """
-
-        info = self.ZeroConfInstance.get_service_info(_type, name)
-        if info is None:
-            return
-
     def RefreshList(self):
-        query = '''
-        query{
-        mdns{
-        name
-        ip
-        port
-        protocol
-        url
-        }
-        }
-        '''
-        res = asyncio.run(localClient.execute_async(query=query))
         self.ServicesList.DeleteAllItems()
         num_items = self.ServicesList.GetItemCount()
-        if res.get('data') and res['data'].get('mdns'):
-            for item in res['data']['mdns']:
-                # display the new data in the list
-                name = item['name']
-                if not name:
-                    continue
-                svcname = name.split(".")[0]
-                typename = item['protocol']
-                ip = item['ip']
-                port = item['port']
-                new_item = self.ServicesList.InsertItem(num_items, svcname)
-                self.ServicesList.SetItem(new_item, 1, "%s" % typename)
-                self.ServicesList.SetItem(new_item, 2, "%s" % ip)
-                self.ServicesList.SetItem(new_item, 3, "%s" % port)
+        for item in gobj.device:
+            # display the new data in the list
+            name = item.name
+            if not name:
+                continue
+            # svcname = name.split(".")[0]
+            typename = port_type.Name(item.type)
+            url = item.url
+            port = item.protocol + item.port_name
+            new_item = self.ServicesList.InsertItem(num_items, url)
+            self.ServicesList.SetItem(new_item, 0, "%s" % name)
+            self.ServicesList.SetItem(new_item, 1, "%s" % typename)
+            self.ServicesList.SetItem(new_item, 2, "%s" % url)
+            self.ServicesList.SetItem(new_item, 3, "%s" % port)
 
-                # record the new data for the ColumnSorterMixin
-                # we assign every list item a unique id (that won't change when items
-                # are added or removed)
-                self.ServicesList.SetItemData(new_item, self.nextItemId)
+            # record the new data for the ColumnSorterMixin
+            # we assign every list item a unique id (that won't change when items
+            # are added or removed)
+            self.ServicesList.SetItemData(new_item, self.nextItemId)
 
-                # the value of each column has to be stored in the itemDataMap
-                # so that ColumnSorterMixin knows how to sort the column.
+            # the value of each column has to be stored in the itemDataMap
+            # so that ColumnSorterMixin knows how to sort the column.
 
-                # "name" is included at the end so that self.removeService
-                # can access it.
-                self.itemDataMap[self.nextItemId] = [svcname, typename, ip, port, name]
+            # "name" is included at the end so that self.removeService
+            # can access it.
+            self.itemDataMap[self.nextItemId] = [url, typename, url, port, name]
 
-                self.nextItemId += 1
+            self.nextItemId += 1
+
+    def close(self):
+        pass

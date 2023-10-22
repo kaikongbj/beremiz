@@ -16,7 +16,6 @@ void config_init__(void);
 #include"plc_app.h"
 
 #endif
-#include <string.h>
 
 /*
  *  Variables used by generated C softPLC and plugins

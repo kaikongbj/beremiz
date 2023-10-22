@@ -15,7 +15,7 @@ class SYLIXOS_ARM_target(toolchain_platformio):
         self.platform = 'https://gitee.com/kaikong/platform-sylixos-arm.git'
         self.framework = ''
         self.board = ''
-        self.build_flags = ['-UD_GLIBCXX_USE_C99_STDINT_TR1', '-mno-unaligned-access', '-std=c++11', '-DSYLIXOS',
+        self.build_flags = ['-UD_GLIBCXX_USE_C99_STDINT_TR1', '-std=c++11', '-DSYLIXOS',
                             '-std=gnu11',
                             '-fPIC',
                             '-D_POSIX_THREADS', '-fno-omit-frame-pointer', '-fmessage-length=0', '-fsigned-char',

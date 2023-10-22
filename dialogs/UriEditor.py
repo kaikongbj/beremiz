@@ -115,7 +115,7 @@ class UriEditor(wx.Dialog):
             self.scheme_editor = EditorClass(scheme, self)
         else:
             # None is for searching local network
-            self.scheme_editor = DiscoveryPanel(self, service_type)
+            self.scheme_editor = DiscoveryPanel(self)
 
         self.editor_sizer.Add(self.scheme_editor)
         self.scheme_editor.Refresh()

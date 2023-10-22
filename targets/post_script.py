@@ -44,7 +44,7 @@ if env['PIOPLATFORM'] in ['windows_x86']:
     env['STATIC_AND_SHARED_OBJECTS_ARE_THE_SAME'] = 1
     projenv['STATIC_AND_SHARED_OBJECTS_ARE_THE_SAME'] = 1
     Default([target_bin])
-elif env['PIOPLATFORM'] in ['sylixos_arm', 'sylixos_x86']:
+elif env['PIOPLATFORM'] in ['sylixos_arm', 'sylixos_x86', 'sylixos_loong2k', 'sylixos_loongson']:
     # env.ProcessProgramDeps()
     # env.ProcessProjectDeps()
     # env.Replace(CCFLAGS=['-shared'])

@@ -1,21 +1,17 @@
 /*
  * DEBUGGER code
- * 
- * On "publish", when buffer is free, debugger stores arbitrary variables 
+ *
+ * On "publish", when buffer is free, debugger stores arbitrary variables
  * content into, and mark this buffer as filled
- * 
- * 
- * Buffer content is read asynchronously, (from non real time part), 
+ *
+ *
+ * Buffer content is read asynchronously, (from non real time part),
  * and then buffer marked free again.
- *  
- * 
+ *
+ *
  * */
-#include"plc_app.h"
 #include "iec_app.h"
 #include "POUS.h"
-/*for memcpy*/
-#include <string.h>
-#include <stdio.h>
 
 int RetainCmp(unsigned int offset, unsigned int count, void *p);
 void RetainBufferClose();
@@ -36,12 +32,12 @@ char* buffer_cursor = debug_buffer;
 
 unsigned int retain_offset = 0;
 /***
- * Declare programs 
+ * Declare programs
  **/
 %(programs_declarations)s
 
 /***
- * Declare global variables from resources and conf 
+ * Declare global variables from resources and conf
  **/
 %(extern_variables_declarations)s
 

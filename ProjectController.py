@@ -2148,7 +2148,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         # Get connector from uri
         try:
             scheme, location = self.uri.split("://")
-            if scheme in ['HTTP']:
+            if scheme in ['HTTP', 'network']:
                 self.ip, port = location.split(':')
             await self.OpenConnector(
                 ConnectorFactory(self.uri, self, dtr=self.dtr, rts=self.rts, arduino_wait=arduino_wait))
