@@ -1,7 +1,6 @@
 import asyncio
 import os
 import threading
-import time
 import traceback
 from os.path import exists
 
@@ -14,7 +13,6 @@ from Beremiz.LogPseudoFile import LogPseudoFile
 from Beremiz.controls.CustomStyledTextCtrl import CustomStyledTextCtrl
 from Beremiz.controls.DiscoveryPanel import DiscoveryPanel
 from backend.gqlClient import wsClient
-from mywork.firmware.xymodem import xymodem
 from stm32bl.stm32bl_net import stm32bl_net
 from stm32bl.stm32bls import Stm32bl, SerialException
 
@@ -272,17 +270,17 @@ class ProgEditor(wx.Dialog):
                         return
                     stm.erase_blocks(self.BlkRte)
                     stm.write_file(self.adrRte, self.rtebin, verify=self.verify)
-                elif 'XYmodem' in self.rte.upload_protocol:
-                    self.Log.write(_('Flash use XModem protocol.wait 2s reboot...'))
-                    stm._serial_port.setDTR(reset)
-                    stm._serial_port.setRTS(0 if boot else 1)
-                    time.sleep(0.1)
-                    stm._serial_port.setDTR(0 if reset else 1)
-                    time.sleep(2)
-                    stm._serial_port.read(1024)
-                    xymodem(stm._serial_port, self.rtebin, 'rte.bin', self.Log.write)
-                    time.sleep(1)
-                    self.Log.write(_('transfer complete.'))
+                # elif 'XYmodem' in self.rte.upload_protocol:
+                #     self.Log.write(_('Flash use XModem protocol.wait 2s reboot...'))
+                #     stm._serial_port.setDTR(reset)
+                #     stm._serial_port.setRTS(0 if boot else 1)
+                #     time.sleep(0.1)
+                #     stm._serial_port.setDTR(0 if reset else 1)
+                #     time.sleep(2)
+                #     stm._serial_port.read(1024)
+                #     xymodem(stm._serial_port, self.rtebin, 'rte.bin', self.Log.write)
+                #     time.sleep(1)
+                #     self.Log.write(_('transfer complete.'))
             if self.prgApp.IsChecked():
                 self.Log.write(_('Flash PLC APP %s ...' % self.appBin))
                 stm.begin()

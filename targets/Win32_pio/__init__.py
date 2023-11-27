@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+import wx
 
 # This file is part of Beremiz, a Integrated Development Environment for
 # programming IEC 61131-3 automates supporting plcopen standard and CanFestival.
@@ -21,9 +22,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-from backend.gqlClient import local_client
 from board.board_root import boards
 from ..toolchain_platformio import toolchain_platformio
+
+_ = wx.GetTranslation
 
 
 class Win32_pio_target(toolchain_platformio):
@@ -75,9 +77,11 @@ class Win32_pio_target(toolchain_platformio):
         return self.platform
 
     async def debug_start(self):
-        res = await local_client.execute_async('''
-        query{
-        local_plc(start:true)
-        }
-        ''')
-        return res['data']['local_plc']
+        # query = '''
+        # query{
+        # local_plc(start:true)
+        # }
+        # '''
+        # res = await localClient.execute_async(query=query)
+        # return res['data']['local_plc']
+        pass

@@ -12,7 +12,7 @@
  *
  * This program is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser 
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
  * General Public License for more details.
  *
  * You should have received a copy of the GNU Lesser General Public License
@@ -26,6 +26,7 @@
 #define DEF_CLOSE_ON_SILENCE 1
 //#include "plc_abi.h"
 #include "plc_modbus.h"
+#include <stddef.h>
 #if defined(PLC_IS_APP)
 #else
 #include <iec_types.h>

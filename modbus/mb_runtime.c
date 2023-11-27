@@ -25,6 +25,7 @@
 #include<iec_app.h>
 #include "MB_%(locstr)s.h"
 #include <string.h> /* required for memcpy() */
+#include<stdint.h>
 #define LOG_LEVELS 4
 #define LOG_CRITICAL 0
 #define LOG_WARNING 1

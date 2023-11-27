@@ -302,6 +302,11 @@ class BeremizIDELauncher(object):
         return None
 
     @property
+    def current_rte(self):
+        if self.frame and self.frame.CTR:
+            return self.frame.CTR.current_rte
+        return None
+    @property
     def demos(self):
         demos = []
         demo_path = os.path.join(os.getcwd(), 'demo')

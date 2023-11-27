@@ -343,12 +343,12 @@ class toolchain_platformio(object):
                         upload_protocol=upload_protocol, options=options)
         overwrite = True
         if exists('platformio.ini'):
-            with open('platformio.ini', 'r') as output:
+            with open('platformio.ini', 'r', encoding='utf-8') as output:
                 t = output.read()
                 if t == txt:
                     overwrite = False
         if overwrite:
-            with open('platformio.ini', 'w') as output:
+            with open('platformio.ini', 'w', encoding='utf-8') as output:
                 output.write(txt)
             self.CTRInstance.logger.info(_("reBuild config File.\n"))
         else:

@@ -47,8 +47,9 @@ from loguru import logger
 from serial import SerialException
 from wxasync import StartCoroutine
 
-from firmata_python.Firmata import CB_PLC_START, CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD
-from proto.firmata_pb2 import Stopped, Started, Empty, Broken, Disconnected, STATE_POWER_FAULT, pb_state
+from proto.firmata_pb2 import Stopped, Started, Empty, Broken, Disconnected, STATE_POWER_FAULT, pb_state, CB_PLC_START, \
+    CB_PLC_STOP, CB_PLC_REPAIR, CB_PLC_LOAD, pb_soem_cmd, pb_soem_cmd_type
+from proto.firmata_pb2 import pb_cmd_type
 from resources import GetBitmap
 from . import features, targets
 from .ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
@@ -1977,6 +1978,19 @@ class ProjectController(ConfigTreeNode, PLCControler):
             return -1, "No runtime connected!"
         return self._connector.RemoteExec(script, **kwargs)
 
+    def soem_cmd(self, cmd, **kwargs):
+        if self._connector is None:
+            return -1, "No runtime connected!"
+        return loop.run_until_complete(self._connector.soem_cmd(cmd, **kwargs))
+
+    def SiiRead(self, slave):
+        if self._connector is None:
+            return -1, "No runtime connected!"
+        cmd = pb_soem_cmd()
+        cmd.cmd = pb_soem_cmd_type.soem_sii_read
+        cmd.param = slave
+        return loop.run_until_complete(self._connector.soem_cmd(cmd))
+
     def DispatchDebugValuesProc(self, event):
         if self.AppFrame:
             asyncio.create_task(self._coDispatchDebugValuesProc())
@@ -2179,10 +2193,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                         return True
                     return False
 
-                ver = await self._connector.GetRteVer()
+                ver = await self._connector.fm_protobuf(pb_cmd_type.read_rte_const, 0)
                 if ver:
-                    rte = "%d.%d.%d" % (ver[1], ver[2], ver[3])
-                    self.logger.info(_('Firmware sn:%X , Version:%s') % (ver[0], rte))
+                    rte = "%d.%d.%d" % (ver['major'], ver['minor'], ver['build'])
+                    self.logger.info(_('Firmware sn:%X , Version:%s') % (ver['sn'], rte))
                     if rte_latest and ver_cmp(rte_latest, rte):
                         self.logger.info("固件最新版本是%s,请更新固件" % rte_latest)
                     # self.reg_var_nrs = (ver[6] - 6) / 2
@@ -2304,14 +2318,15 @@ class ProjectController(ConfigTreeNode, PLCControler):
             p1 = None
             try:
                 await  self._connector.cmd(CB_PLC_REPAIR, 5)
-                if target == 'Win32_pio':
-                    p1 = await self._connector.SetPlcFile(object_path)
-                elif boardNode.board_class.upload_protocol == 'tftp':
-                    p1 = await self._connector.PostFile(object_path, boardNode.board_class.dest_prog)
-                elif boardNode.board_class.upload_protocol == 'ftp':
+                # if target == 'Win32_pio':
+                #     self.logger.write(f"本地加载 {object_path}")
+                #     p1 = await self._connector.SetPlcFile(object_path)
+                # elif boardNode.board_class.upload_protocol == 'tftp':
+                #     p1 = await self._connector.PostFile(object_path, boardNode.board_class.dest_prog)
+                if boardNode.board_class.upload_protocol == 'ftp':
                     p1 = await self._connector.ftp_upload(object_path, boardNode.board_class.dest_prog)
-                elif boardNode.board_class.upload_protocol == 'XYmodem':
-                    p1 = await self._connector.xymodem(object_path, boardNode.board_class.dest_prog)
+                # elif boardNode.board_class.upload_protocol == 'XYmodem':
+                #     p1 = await self._connector.xymodem(object_path, boardNode.board_class.dest_prog)
                 elif boardNode.board_class.upload_protocol == 'Firmata' or 'Firmata' in boardNode.board_class.upload_protocol:
                     p1 = await  self._connector.send_file(object_path, boardNode.board_class.dest_prog,
                                                           boardNode.board_class.app_place,
@@ -2733,3 +2748,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self._connector:
             return await self._connector.soem_scan()
         return -1, []
+
+    @property
+    def current_rte(self):
+        board = self.GetChildByName('board_0')
+        if board:
+            return board.current_rte
+        return None
