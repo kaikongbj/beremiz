@@ -76,12 +76,11 @@ class Win32_pio_target(toolchain_platformio):
     def getPlatform(self):
         return self.platform
 
-    async def debug_start(self):
-        # query = '''
-        # query{
-        # local_plc(start:true)
-        # }
-        # '''
+    # async def debug_start(self):
+    #     query = '''
+    #     query{
+    #     local_plc(start:true)
+    #     }
+    #     '''
         # res = await localClient.execute_async(query=query)
         # return res['data']['local_plc']
-        pass

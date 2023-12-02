@@ -1987,9 +1987,22 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if self._connector is None:
             return -1, "No runtime connected!"
         cmd = pb_soem_cmd()
-        cmd.cmd = pb_soem_cmd_type.soem_sii_read
-        cmd.param = slave
-        return loop.run_until_complete(self._connector.soem_cmd(cmd))
+        cmd.cmd = pb_soem_cmd_type.soem_get_sii
+        cmd.slave_id = slave + 1
+        res = loop.run_until_complete(self._connector.soem_cmd(cmd))
+        if res.msg == "OK":
+            return res.object.soem_sii.sii_data
+        return None
+
+    def SiiWrite(self, slave, sii):
+        if self._connector is None:
+            return -1, "No runtime connected!"
+        cmd = pb_soem_cmd()
+        cmd.cmd = pb_soem_cmd_type.soem_set_sii
+        cmd.slave_id = slave + 1
+        cmd.sii = sii
+        res = loop.run_until_complete(self._connector.soem_cmd(cmd))
+        return res
 
     def DispatchDebugValuesProc(self, event):
         if self.AppFrame:

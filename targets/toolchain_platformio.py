@@ -261,9 +261,10 @@ class toolchain_platformio(object):
                 def_dict.update({'ONLINE_DEBUG': config.ONLINE_DEBUG})
             packages = package_get(self.CTRInstance.logger, def_dict, libs, staticPackage if self.static else [],
                                    self.app_path)
-            packages += [os.path.realpath(os.path.join(self.rte.path, 'plc_app.zip')).replace('\\', '/')]
             package_all = package_get(self.CTRInstance.logger, def_dict, libs + self.rte.lib, [], self.app_path)
-            package_all += [os.path.realpath(os.path.join(self.rte.path, 'plc_app.zip')).replace('\\', '/')]
+            if self.rte.name != "不使用固件":
+                packages += [os.path.realpath(os.path.join(self.rte.path, 'plc_app.zip')).replace('\\', '/')]
+                package_all += [os.path.realpath(os.path.join(self.rte.path, 'plc_app.zip')).replace('\\', '/')]
             platform = self.getPlatform()
             for att in def_dict:
                 val = def_dict[att]
@@ -377,7 +378,7 @@ class toolchain_platformio(object):
         self.board = 'board = %s' % board.board
         self.upload_protocol = board.upload_protocol
         self.framework = ""
-        if not self.rte or not self.rte.current_ver:
+        if not self.rte or (self.rte.name != "不使用固件" and not self.rte.current_ver):
             raise Exception(_('Please select one Firmware.'))
         self.build_flags += board.LDFLAGS + self.app.LDFLAGS or []
         self.libs = self.app.lib or []
