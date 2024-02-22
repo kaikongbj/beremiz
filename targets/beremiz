@@ -17,7 +17,7 @@
 #endif
 
 extern unsigned long long common_ticktime__;
-
+extern IEC_BOOL __DEBUG;
 
 #ifdef __cplusplus
 extern "C"{
