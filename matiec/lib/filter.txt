@@ -1,0 +1,45 @@
+{disable code generation}
+
+FUNCTION_BLOCK SimpleKalman
+  VAR_INPUT
+    mea_e : REAL;
+    est_e : REAL;
+    q : REAL;
+    IN : REAL;
+  END_VAR
+  VAR_OUTPUT
+    OUT : REAL;
+  END_VAR
+
+  {{
+  }}
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK FirstOrderLag
+  VAR_INPUT
+    IN : REAL;
+    COE:REAL;
+    PT:TIME;
+  END_VAR
+  VAR_OUTPUT
+    OUT : REAL;
+  END_VAR
+
+  {{
+  }}
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MovingAverage
+  VAR_INPUT
+    IN : REAL;
+    TIMES:UINT;
+    PT:TIME;
+  END_VAR
+  VAR_OUTPUT
+    OUT : REAL;
+  END_VAR
+
+  {{
+  }}
+END_FUNCTION_BLOCK
+{enable code generation}

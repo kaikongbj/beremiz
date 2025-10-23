@@ -1,0 +1,5 @@
+{disable code generation}
+(* The standard function blocks *)
+{#include "stepperdriver.txt" }
+{#include "plc_open.txt"}
+{enable code generation}

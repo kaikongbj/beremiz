@@ -65,9 +65,7 @@ from runtime import PlcStatus
 from ConfigTreeNode import ConfigTreeNode, XSDSchemaErrorMessage
 from POULibrary import UserAddressedException
 
-_ = wx.GetTranslation
-base_folder = paths.AbsParentDir(__file__)
-
+base_folder = os.path.dirname(__file__)
 MATIEC_ERROR_MODEL = re.compile(
     r".*\.st:(\d+)-(\d+)\.\.(\d+)-(\d+): (?:error)|(?:warning) : (.*)$")
 
@@ -115,7 +113,7 @@ class Iec2CSettings(object):
         return path
 
     def findCmd(self):
-        cmd = "iec2c" + (".exe" if wx.Platform == '__WXMSW__' else "")
+        cmd = "iec2c" + (".exe" if os.name == 'nt' else "")
         paths = [
             os.path.join(base_folder, "matiec")
         ]
@@ -131,7 +129,8 @@ class Iec2CSettings(object):
     def findLibPath(self):
         paths = [
             os.path.join(base_folder, "matiec", "lib"),
-            "/usr/lib/matiec"
+            os.path.realpath(os.path.join(os.path.dirname(__file__), '..', "matiec", "lib")),
+            "/usr/lib/matiec",
         ]
         path = self.findObject(
             paths, lambda p: os.path.isfile(os.path.join(p, "ieclib.txt")))
@@ -205,7 +204,7 @@ def GetProjectControllerXSD():
               """ + "\n".join(['<xsd:attribute name=' +
                                '"Enable_' + libname + '_Library" ' +
                                'type="xsd:boolean" use="optional" default="' +
-                               ('true' if default else 'false') + '"/>'
+                               ('false' if type(default) == str or default == False else 'true') + '"/>'
                                for libname, _lib, default in features.libraries]) + """
               </xsd:complexType>
             </xsd:element>""") if len(features.libraries) > 0 else '') + """
@@ -220,7 +219,6 @@ def GetProjectControllerXSD():
 
 
 class ProjectController(ConfigTreeNode, PLCControler):
-
     """
     This class define Root object of the confnode tree.
     It is responsible of :
@@ -287,7 +285,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
     def LoadLibraries(self):
         self.Libraries = []
         TypeStack = []
-        for libname, clsname, lib_enabled in features.libraries:
+        for libname, clsname, default in features.libraries:
+            lib_enabled = False if type(default) == str else default
             if self.BeremizRoot.Libraries is not None:
                 enable_attr = getattr(self.BeremizRoot.Libraries,
                                       "Enable_" + libname + "_Library")
@@ -297,7 +296,34 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if lib_enabled:
                 Lib = GetClassImporter(clsname)()(self, libname, TypeStack)
                 TypeStack.append(Lib.GetTypes())
-                self.Libraries.append(Lib)
+                self.Libraries[libname] = Lib
+
+    def CTNAddChild(self, CTNName, CTNType, IEC_Channel=0):
+        """ 
+        Project controller applies libraries requirements when adding new CTN
+        """
+        res = ConfigTreeNode.CTNAddChild(self, CTNName, CTNType, IEC_Channel)
+
+        # find library associated with new CTN, if any
+        associated_lib = {default: libname
+                          for libname, _clsname, default
+                          in features.libraries}.get(CTNType, None)
+
+        # if any, then enable it if it wasn't and inform user
+        if associated_lib is not None:
+            # FIXME: This should be done with GetParamsAttribute
+            # but it fails with missing optional attributes
+            attrname = "Enable_" + associated_lib + "_Library"
+            libobj = self.BeremizRoot.Libraries
+            lib_enabled = False if libobj is None else getattr(libobj, attrname)
+            if not lib_enabled:
+                # use SetParamsAttribute to trigger reload of libs
+                self.SetParamsAttribute("BeremizRoot.Libraries.Enable_" + associated_lib + "_Library", True)
+                msg = _("Enabled {a1} library, required by {a2} extension\n").format(
+                    a1=associated_lib, a2=CTNType)
+                self.GetCTRoot().logger.write(msg)
+
+        return res
 
     def SetAppFrame(self, frame, logger):
         self.AppFrame = frame
@@ -372,10 +398,15 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return "PROJECT"
 
     def GetDefaultTargetName(self):
-        if wx.Platform == '__WXMSW__':
-            return "Win32"
-        else:
+        if sys.platform.startswith('linux'):
             return "Linux"
+        elif sys.platform.startswith('darwin'):
+            return "OSX"
+        elif sys.platform.startswith('win32'):
+            return "Win32"
+
+        # Fall back to Linux as default target
+        return "Linux"
 
     def GetTarget(self):
         target = self.BeremizRoot.getTargetType()
@@ -586,8 +617,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 old_projectfiles_path = self._getProjectFilesPath(
                     from_project_path)
                 if os.path.isdir(old_projectfiles_path):
-                    copy_tree(old_projectfiles_path,
-                              self._getProjectFilesPath(self.ProjectPath))
+                    shutil.copytree(old_projectfiles_path,
+                                    self._getProjectFilesPath(self.ProjectPath))
             self.SaveXMLFile(os.path.join(self.ProjectPath, 'plc.xml'))
             result = self.CTNRequestSave(from_project_path)
             if result:
@@ -791,7 +822,6 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if os.path.isfile(IECrawcodepath):
             IECCodeContent += open(IECrawcodepath, "r").read() + "\n"
 
-
         # Compute offset before ST resulting of transformation from user POUs
         self.ProgramOffset = IECCodeContent.count("\n")
 
@@ -879,7 +909,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # Now extract C files of stdout
         C_files = [fname for fname in result.splitlines() if fname[
-            -2:] == ".c" or fname[-2:] == ".C"]
+                                                             -2:] == ".c" or fname[-2:] == ".C"]
         # remove those that are not to be compiled because included by others
         C_files.remove("POUS.c")
         if not C_files:
@@ -892,7 +922,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         # prepend beremiz include to configuration header
         H_files = [fname for fname in result.splitlines() if fname[
-            -2:] == ".h" or fname[-2:] == ".H"]
+                                                             -2:] == ".h" or fname[-2:] == ".H"]
         H_files.remove("LOCATED_VARIABLES.h")
         H_files = map(
             lambda filename: os.path.join(buildpath, filename), H_files)
@@ -1060,7 +1090,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 "{&(%(C_path)s), " % v +
                 {
                     "EXT": "%(type)s_P_ENUM",
-                    "IN":  "%(type)s_P_ENUM",
+                    "IN": "%(type)s_P_ENUM",
                     "MEM": "%(type)s_O_ENUM",
                     "OUT": "%(type)s_O_ENUM",
                     "VAR": "%(type)s_ENUM"
@@ -1068,7 +1098,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
                 "}")
 
             if v["retain"] == "1":
-                retain_indexes.append("/* "+v["C_path"]+" */ "+str(i))
+                retain_indexes.append("/* " + v["C_path"] + " */ " + str(i))
 
         debug_code = targets.GetCode("plc_debug.c") % {
             "programs_declarations": "\n".join(["extern %(type)s %(C_path)s;" %
@@ -1076,11 +1106,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
             "extern_variables_declarations": "\n".join([
                 {
                     "EXT": "extern __IEC_%(type)s_p %(C_path)s;",
-                    "IN":  "extern __IEC_%(type)s_p %(C_path)s;",
+                    "IN": "extern __IEC_%(type)s_p %(C_path)s;",
                     "MEM": "extern __IEC_%(type)s_p %(C_path)s;",
                     "OUT": "extern __IEC_%(type)s_p %(C_path)s;",
                     "VAR": "extern __IEC_%(type)s_t %(C_path)s;",
-                    "FB":  "extern       %(type)s   %(C_path)s;"
+                    "FB": "extern %(type)s_data__ %(C_path)s;"
                 }[v["vartype"]] % v
                 for v in self._VariablesList if v["C_path"].find('.') < 0]),
             "variable_decl_array": ",\n".join(variable_decl_array),
@@ -1097,18 +1127,18 @@ class ProjectController(ConfigTreeNode, PLCControler):
         """
         # filter location that are related to code that will be called
         # in retreive, publish, init, cleanup
-        locstrs = list(map(lambda x: "_".join(list(map(str, x))),
-                      [loc for loc, _Cfiles, DoCalls in
-                       self.LocationCFilesAndCFLAGS if loc and DoCalls]))
+        locstrs = ["_".join(map(str, x)) for x in [loc for loc, _Cfiles, DoCalls in
+                                                   self.LocationCFilesAndCFLAGS if loc and DoCalls]]
 
         # Generate main, based on template
         if not self.BeremizRoot.getDisable_Extensions():
             plc_main_code = targets.GetCode("plc_main_head.c") % {
                 "calls_prototypes": "\n".join([(
-                    "int __init_%(s)s(int argc,char **argv);\n" +
-                    "void __cleanup_%(s)s(void);\n" +
-                    "void __retrieve_%(s)s(void);\n" +
-                    "void __publish_%(s)s(void);") % {'s': locstr} for locstr in locstrs]),
+                                                       "int __init_%(s)s(int argc,char **argv);\n" +
+                                                       "void __cleanup_%(s)s(void);\n" +
+                                                       "void __retrieve_%(s)s(void);\n" +
+                                                       "void __publish_%(s)s(void);") % {'s': locstr} for locstr in
+                                               locstrs]),
                 "retrieve_calls": "\n    ".join([
                     "__retrieve_%s();" % locstr for locstr in locstrs]),
                 "publish_calls": "\n    ".join([  # Call publish in reverse order
@@ -1125,10 +1155,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
         else:
             plc_main_code = targets.GetCode("plc_main_head.c") % {
                 "calls_prototypes": "\n",
-                "retrieve_calls":   "\n",
-                "publish_calls":    "\n",
-                "init_calls":       "\n",
-                "cleanup_calls":    "\n"
+                "retrieve_calls": "\n",
+                "publish_calls": "\n",
+                "init_calls": "\n",
+                "cleanup_calls": "\n"
             }
         plc_main_code += targets.GetTargetCode(
             self.GetTarget().getcontent().getLocalTag())
@@ -1233,7 +1263,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
             for loc, code_and_cflags, do_calls in CTNLocationCFilesAndCFLAGS]
 
         self.LocationCFilesAndCFLAGS = LibCFilesAndCFLAGS + \
-            CTNLocationCFilesAndCFLAGS
+                                       CTNLocationCFilesAndCFLAGS
         self.LDFLAGS = CTNLDFLAGS + LibLDFLAGS
         ExtraFiles = CTNExtraFiles + LibExtraFiles
 
@@ -1287,15 +1317,15 @@ class ProjectController(ConfigTreeNode, PLCControler):
         chunk_infos = self.GetChunkInfos(from_location, to_location)
         for infos, (start_row, start_col) in chunk_infos:
             row = 1 if from_location[0] < start_row else (
-                from_location[0] - start_row)
+                    from_location[0] - start_row)
             col = 1 if (start_row != from_location[0]) else (
-                from_location[1] - start_col)
+                    from_location[1] - start_col)
             start = (row, col)
 
             row = 1 if to_location[0] < start_row else (
-                to_location[0] - start_row)
+                    to_location[0] - start_row)
             col = 1 if (start_row != to_location[0]) else (
-                to_location[1] - start_col)
+                    to_location[1] - start_col)
             end = (row, col)
 
             if self.AppFrame is not None:
@@ -1472,21 +1502,21 @@ class ProjectController(ConfigTreeNode, PLCControler):
     }
 
     MethodsFromStatus = {
-        PlcStatus.Started:      {"_Stop": True,
-                                 "_Transfer": True,
-                                 "_Connect": False,
-                                 "_Disconnect": True},
-        PlcStatus.Stopped:      {"_Run": True,
-                                 "_Transfer": True,
-                                 "_Connect": False,
-                                 "_Disconnect": True,
-                                 "_Repair": True},
-        PlcStatus.Empty:        {"_Transfer": True,
-                                 "_Connect": False,
-                                 "_Disconnect": True},
-        PlcStatus.Broken:       {"_Connect": False,
-                                 "_Repair": True,
-                                 "_Disconnect": True},
+        PlcStatus.Started: {"_Stop": True,
+                            "_Transfer": True,
+                            "_Connect": False,
+                            "_Disconnect": True},
+        PlcStatus.Stopped: {"_Run": True,
+                            "_Transfer": True,
+                            "_Connect": False,
+                            "_Disconnect": True,
+                            "_Repair": True},
+        PlcStatus.Empty: {"_Transfer": True,
+                          "_Connect": False,
+                          "_Disconnect": True},
+        PlcStatus.Broken: {"_Connect": False,
+                           "_Repair": True,
+                           "_Disconnect": True},
         PlcStatus.Disconnected: {},
     }
 
@@ -1511,15 +1541,11 @@ class ProjectController(ConfigTreeNode, PLCControler):
             if self.AppFrame is not None:
                 updated = True
                 self.AppFrame.RefreshStatusToolBar()
-                if status == PlcStatus.Disconnected:
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(
-                        _(status), 1)
-                    self.AppFrame.ConnectionStatusBar.SetStatusText('', 2)
-                else:
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(
-                        _("Connected to URI: %s") % self.BeremizRoot.getURI_location().strip(), 1)
-                    self.AppFrame.ConnectionStatusBar.SetStatusText(
-                        _(status), 2)
+                texts = [_(PlcStatus.Disconnected), ''] \
+                    if status == PlcStatus.Disconnected or self._connector is None else \
+                    [_("Connected to URI: %s") % self.BeremizRoot.getURI_location().strip(), _(status)]
+                for i, txt in enumerate(texts):
+                    self.AppFrame.ConnectionStatusBar.SetStatusText(txt, i + 1)
         return updated
 
     def ShowPLCProgress(self, status="", progress=0):
@@ -1559,8 +1585,8 @@ class ProjectController(ConfigTreeNode, PLCControler):
                                     IECPath, None)
                                 if IECdebug_data is not None and value is not None:
                                     forced = (IECdebug_data[2] == "Forced") \
-                                        and (value is not None) and \
-                                        (IECdebug_data[3] is not None)
+                                             and (value is not None) and \
+                                             (IECdebug_data[3] is not None)
 
                                     if not IECdebug_data[4] and len(values_buffer) > 0:
                                         values_buffer[-1] = (value, forced)
@@ -1569,12 +1595,10 @@ class ProjectController(ConfigTreeNode, PLCControler):
                             self.DebugTicks.append(debug_tick)
                         else:
                             # complain if trace is incomplete, but only once per debug session
-                            if self.LastComplainDebugToken != self.DebugToken :
+                            if self.LastComplainDebugToken != self.DebugToken:
                                 self.logger.write_warning(
                                     _("Debug: target couldn't trace all requested variables.\n"))
                                 self.LastComplainDebugToken = self.DebugToken
-
-
 
         buffers, self.DebugValuesBuffers = (self.DebugValuesBuffers,
                                             [list() for dummy in range(len(self.TracedIECPath))])
@@ -1583,17 +1607,19 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
         return debug_status, ticks, buffers
 
-    RegisterDebugVariableErrorCodes = { 
+    RegisterDebugVariableErrorCodes = {
         # Connector only can return None
-        None : _("Debug: connection problem.\n"),
+        None: _("Debug: connection problem.\n"),
         # TRACE_LIST_OVERFLOW
-        1 : _("Debug: Too many variables traced. Max 1024.\n"),
+        1: _("Debug: Too many variables traced. Max 1024.\n"),
         # FORCE_LIST_OVERFLOW
-        2 : _("Debug: Too many variables forced. Max 256.\n"),
+        2: _("Debug: Too many variables forced. Max 256.\n"),
         # FORCE_BUFFER_OVERFLOW
-        3 : _("Debug: Cumulated forced variables size too large. Max 1KB.\n"),
+        3: _("Debug: Cumulated forced variables size too large. Max 1KB.\n"),
+        # FORCE_INVALID
+        3: _("Debug: Invalid forced value.\n"),
         # DEBUG_SUSPENDED
-        4 : _("Debug: suspended.\n")
+        5: _("Debug: suspended.\n")
     }
 
     def RegisterDebugVarToConnector(self):
@@ -1614,7 +1640,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
                         IECPath, (None, None))
                     if Idx is not None:
                         if IEC_Type in DebugTypesSize:
-                            Idxs.append((Idx, IEC_Type, fvalue, IECPath))
+                            Idxs.append(
+                                (Idx, IEC_Type, IECPath,
+                                 ValueToIECBytes(IEC_Type, fvalue)))
                         else:
                             self.logger.write_warning(
                                 _("Debug: Unsupported type to debug '%s'\n") % IEC_Type)
@@ -1649,7 +1677,7 @@ class ProjectController(ConfigTreeNode, PLCControler):
         return self.previous_plcstate == PlcStatus.Started
 
     def AppendDebugUpdate(self):
-        if not self.DebugUpdatePending :
+        if not self.DebugUpdatePending:
             wx.CallAfter(self.RegisterDebugVarToConnector)
             self.DebugUpdatePending = True
 
@@ -1671,9 +1699,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         if IECdebug_data is None:
             IECdebug_data = [
                 WeakKeyDictionary(),  # Callables
-                [],                   # Data storage [(tick, data),...]
-                "Registered",         # Variable status
-                None,                 # Forced value
+                [],  # Data storage [(tick, data),...]
+                "Registered",  # Variable status
+                None,  # Forced value
                 buffer_list]
             self.IECdebug_datas[IECPath] = IECdebug_data
         else:
@@ -2017,86 +2045,86 @@ class ProjectController(ConfigTreeNode, PLCControler):
 
     StatusMethods = [
         {
-            "bitmap":    "Build",
-            "name":    _("Build"),
+            "bitmap": "Build",
+            "name": _("Build"),
             "tooltip": _("Build project into build folder"),
-            "method":   "_Build"
+            "method": "_Build"
         },
         {
-            "bitmap":    "Clean",
-            "name":    _("Clean"),
+            "bitmap": "Clean",
+            "name": _("Clean"),
             "tooltip": _("Clean project build folder"),
-            "method":   "_Clean",
-            "enabled":    False,
+            "method": "_Clean",
+            "enabled": False,
         },
         {
-            "bitmap":    "Run",
-            "name":    _("Run"),
+            "bitmap": "Run",
+            "name": _("Run"),
             "tooltip": _("Start PLC"),
-            "method":   "_Run",
-            "shown":      False,
+            "method": "_Run",
+            "shown": False,
         },
         {
-            "bitmap":    "Stop",
-            "name":    _("Stop"),
+            "bitmap": "Stop",
+            "name": _("Stop"),
             "tooltip": _("Stop Running PLC"),
-            "method":   "_Stop",
-            "shown":      False,
+            "method": "_Stop",
+            "shown": False,
         },
         {
-            "bitmap":    "Connect",
-            "name":    _("Connect"),
+            "bitmap": "Connect",
+            "name": _("Connect"),
             "tooltip": _("Connect to the target PLC"),
-            "method":   "_Connect"
+            "method": "_Connect"
         },
         {
-            "bitmap":    "Transfer",
-            "name":    _("Transfer"),
+            "bitmap": "Transfer",
+            "name": _("Transfer"),
             "tooltip": _("Transfer PLC"),
-            "method":   "_Transfer",
-            "shown":      False,
+            "method": "_Transfer",
+            "shown": False,
         },
         {
-            "bitmap":    "Disconnect",
-            "name":    _("Disconnect"),
+            "bitmap": "Disconnect",
+            "name": _("Disconnect"),
             "tooltip": _("Disconnect from PLC"),
-            "method":   "_Disconnect",
-            "shown":      False,
+            "method": "_Disconnect",
+            "shown": False,
         },
         {
-            "bitmap":    "Repair",
-            "name":    _("Repair"),
+            "bitmap": "Repair",
+            "name": _("Repair"),
             "tooltip": _("Repair broken PLC"),
-            "method":   "_Repair",
-            "shown":      False,
+            "method": "_Repair",
+            "shown": False,
         },
         {
-            "bitmap":    "IDManager",
-            "name":    _("ID Manager"),
+            "bitmap": "IDManager",
+            "name": _("ID Manager"),
             "tooltip": _("Manage secure connection identities"),
-            "method":   "_showIDManager",
+            "method": "_showIDManager",
         },
         {
-            "bitmap":    "ShowIECcode",
-            "name":    _("Show code"),
+            "bitmap": "ShowIECcode",
+            "name": _("Show code"),
             "tooltip": _("Show IEC code generated by PLCGenerator"),
-            "method":   "_showIECcode",
-            "shown":      False,
+            "method": "_showIECcode",
+            "shown": False,
         },
     ]
 
     ConfNodeMethods = [
         {
-            "bitmap":    "editIECrawcode",
-            "name":    _("Raw IEC code"),
+            "bitmap": "editIECrawcode",
+            "name": _("Raw IEC code"),
             "tooltip": _("Edit raw IEC code added to code generated by PLCGenerator"),
-            "method":   "_editIECrawcode"
+            "method": "_editIECrawcode"
         },
         {
-            "bitmap":    "ManageFolder",
-            "name":    _("Project Files"),
+            "bitmap": "ManageFolder",
+            "name": _("Project Files"),
             "tooltip": _("Open a file explorer to manage project files"),
-            "method":   "_OpenProjectFiles"
+            "method": "_OpenProjectFiles"
         },
     ]
 
@@ -2118,3 +2146,9 @@ class ProjectController(ConfigTreeNode, PLCControler):
         for d in self.StatusMethods:
             if d["method"] == method and d.get("enabled", True) and d.get("shown", True):
                 getattr(self, method)()
+
+
+# Strange hack required by WAMP connector, using twisted.
+# Twisted reactor needs to be stopped only before quit,
+# since it cannot be restarted
+ToDoBeforeQuit = []

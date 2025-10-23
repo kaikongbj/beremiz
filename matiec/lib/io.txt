@@ -1,0 +1,9 @@
+FUNCTION TIMESTAMP:UDINT
+    VAR_INPUT
+        USERTC:BOOL;
+    END_VAR
+    {{
+    TIMESTAMP=plc_rte->timestamp();
+    }}
+    RETURN;
+END_FUNCTION

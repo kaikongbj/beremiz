@@ -1,0 +1,1805 @@
+
+TYPE
+  AXIS_REF : INT := -1;
+  MC_BUFFER_MODE : (mcAborting, mcBuffered, mcBlendingLow, mcBlendingPrevious, mcBlendingNext, mcBlendingHigh) := mcAborting;
+  MC_HOMING_PROCEDURES : (mcHomeDirect, mcHomeLimitSwitchPositive, mcHomeLimitSwitchNegative, mcHomeAbsoluteSwitchPositive, mcHomeAbsoluteSwitchNegative, mcHomeReferencePulsePositive, mcHomeReferencePulseNegative, mcHomeAbsolute) := mcHomeDirect;
+  MC_DIRECTION : (mcAbsolutePosition, mcPositiveDirection, mcShortestWay, mcNegativeDirection, mcCurrentDirection) := mcAbsolutePosition;
+  MC_TP_REF : INT := -1;
+  MC_TV_REF : INT := -1;
+  MC_TA_REF : INT := -1;
+  MC_EXECUTION_MODE : (mcImmediately, mcQueued) := mcImmediately;
+  MC_SOURCE : (mcActualValue, mcSetValue) := mcActualValue;
+  MC_CAMSWITCH_REF : INT := -1;
+  MC_OUTPUT_REF : INT := -1;
+  MC_TRACK_REF : INT := -1;
+  MC_TRIGGER_REF : INT := -1;
+  MC_CAM_REF : INT := -1;
+  MC_CAM_ID : INT := -1;
+  MC_START_MODE : INT := -1;
+  MC_SYNC_MODE : INT := -1;
+  MC_COMBINE_MODE : (mcAddAxes, mcSubAxes) := mcAddAxes;
+  MC_REAL_ARRAY : ARRAY [1..6] OF REAL;
+  MC_INT_ARRAY : ARRAY [1..6] OF INT;
+END_TYPE
+
+FUNCTION_BLOCK MC_GetTorqueLimit
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR_OUTPUT
+    TorqueLimitPos : UINT;
+    TorqueLimitNeg : UINT;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_GetTorqueLimit(MC_GETTORQUELIMIT*);
+    plc_rte->mc->__mcl_cmd_MC_GetTorqueLimit(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_SetTorqueLimit
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR_INPUT
+    TorqueLimitPos : UINT;
+    TorqueLimitNeg : UINT;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_SetTorqueLimit(MC_SETTORQUELIMIT*);
+    plc_rte->mc->__mcl_cmd_MC_SetTorqueLimit(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_Power
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    EnablePositive : BOOL;
+    EnableNegative : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Status : BOOL;
+    Valid : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_Power(MC_POWER*);
+    plc_rte->mc->__mcl_cmd_MC_Power(data__);
+    }}
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_Home
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    Position : REAL;
+    HomingMode : MC_HOMING_PROCEDURES;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_Home(MC_HOME*);
+    plc_rte->mc->__mcl_cmd_MC_Home(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_Stop
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    Deceleration : REAL;
+    Jerk : REAL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_Stop(MC_STOP*);
+    plc_rte->mc->__mcl_cmd_MC_Stop(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_Halt
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_Halt(MC_HALT*);
+    plc_rte->mc->__mcl_cmd_MC_Halt(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_MoveAbsolute
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Position : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    Direction : MC_DIRECTION;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_MoveAbsolute(MC_MOVEABSOLUTE*);
+    plc_rte->mc->__mcl_cmd_MC_MoveAbsolute(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_MoveRelative
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Distance : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_MoveRelative(MC_MOVERELATIVE*);
+    plc_rte->mc->__mcl_cmd_MC_MoveRelative(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_MoveAdditive
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Distance : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_MoveAdditive(MC_MOVEADDITIVE*);
+    plc_rte->mc->__mcl_cmd_MC_MoveAdditive(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_MoveSuperimposed
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Distance : REAL;
+    VelocityDiff : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    CoveredDistance : REAL;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_MoveSuperimposed(MC_MOVESUPERIMPOSED*);
+    plc_rte->mc->__mcl_cmd_MC_MoveSuperimposed(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_HaltSuperimposed
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    Deceleration : REAL;
+    Jerk : REAL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_HaltSuperimposed(MC_HALTSUPERIMPOSED*);
+    plc_rte->mc->__mcl_cmd_MC_HaltSuperimposed(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_MoveVelocity
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    Direction : MC_DIRECTION;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    InVelocity : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InVelocity0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_MoveVelocity(MC_MOVEVELOCITY*);
+    plc_rte->mc->__mcl_cmd_MC_MoveVelocity(data__);
+    }}
+    Execute0 := Execute;
+    InVelocity0 := InVelocity;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_MoveContinuousAbsolute
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Position : REAL;
+    EndVelocity : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    Direction : MC_DIRECTION;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    InEndVelocity : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InEndVelocity0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_MoveContinuousAbsolute(MC_MOVECONTINUOUSABSOLUTE*);
+    plc_rte->mc->__mcl_cmd_MC_MoveContinuousAbsolute(data__);
+    }}
+    Execute0 := Execute;
+    InEndVelocity0 := InEndVelocity;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_MoveContinuousRelative
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Distance : REAL;
+    EndVelocity : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    InEndVelocity : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InEndVelocity0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_MoveContinuousRelative(MC_MOVECONTINUOUSRELATIVE*);
+    plc_rte->mc->__mcl_cmd_MC_MoveContinuousRelative(data__);
+    }}
+    Execute0 := Execute;
+    InEndVelocity0 := InEndVelocity;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_TorqueControl
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    Torque : REAL;
+    TorqueRamp : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    Direction : MC_DIRECTION;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    InTorque : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InTorque0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_TorqueControl(MC_TORQUECONTROL*);
+    plc_rte->mc->__mcl_cmd_MC_TorqueControl(data__);
+    }}
+    Execute0 := Execute;
+    InTorque0 := InTorque;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_PositionProfile
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+    TimePosition : MC_TP_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    TimeScale : REAL := 1.0;
+    PositionScale : REAL := 1.0;
+    Offset : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_PositionProfile(MC_POSITIONPROFILE*);
+    plc_rte->mc->__mcl_cmd_MC_PositionProfile(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_VelocityProfile
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+    TimeVelocity : MC_TV_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    TimeScale : REAL := 1.0;
+    VelocityScale : REAL := 1.0;
+    Offset : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    ProfileCompleted : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    ProfileCompleted0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_VelocityProfile(MC_VELOCITYPROFILE*);
+    plc_rte->mc->__mcl_cmd_MC_VelocityProfile(data__);
+    }}
+    Execute0 := Execute;
+    ProfileCompleted0 := ProfileCompleted;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_AccelerationProfile
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+    TimeAcceleration : MC_TA_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    TimeScale : REAL := 1.0;
+    AccelerationScale : REAL := 1.0;
+    Offset : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    ProfileCompleted : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    ProfileCompleted0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_AccelerationProfile(MC_ACCELERATIONPROFILE*);
+    plc_rte->mc->__mcl_cmd_MC_AccelerationProfile(data__);
+    }}
+    Execute0 := Execute;
+    ProfileCompleted0 := ProfileCompleted;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_SetPosition
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    Position : REAL;
+    Relative : BOOL;
+    ExecutionMode : MC_EXECUTION_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_SetPosition(MC_SETPOSITION*);
+    plc_rte->mc->__mcl_cmd_MC_SetPosition(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_SetOverride
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    VelFactor : REAL := 1.0;
+    AccFactor : REAL := 1.0;
+    JerkFactor : REAL := 1.0;
+  END_VAR
+  VAR_OUTPUT
+    Enabled : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_SetOverride(MC_SETOVERRIDE*);
+    plc_rte->mc->__mcl_cmd_MC_SetOverride(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadParameter
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    ParameterNumber : INT;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    Value : REAL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadParameter(MC_READPARAMETER*);
+    plc_rte->mc->__mcl_cmd_MC_ReadParameter(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadBoolParameter
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    ParameterNumber : INT;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    Value : BOOL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadBoolParameter(MC_READBOOLPARAMETER*);
+    plc_rte->mc->__mcl_cmd_MC_ReadBoolParameter(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_WriteParameter
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ParameterNumber : INT;
+    Value : REAL;
+    ExecutionMode : MC_EXECUTION_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_WriteParameter(MC_WRITEPARAMETER*);
+    plc_rte->mc->__mcl_cmd_MC_WriteParameter(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_WriteBoolParameter
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ParameterNumber : INT;
+    Value : BOOL;
+    ExecutionMode : MC_EXECUTION_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_WriteBoolParameter(MC_WRITEBOOLPARAMETER*);
+    plc_rte->mc->__mcl_cmd_MC_WriteBoolParameter(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadDigitalInput
+  VAR_IN_OUT
+    Input : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    InputNumber : INT;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    Value : BOOL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadDigitalInput(MC_READDIGITALINPUT*);
+    plc_rte->mc->__mcl_cmd_MC_ReadDigitalInput(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadDigitalOutput
+  VAR_IN_OUT
+    Output : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    OutputNumber : INT;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    Value : BOOL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadDigitalOutput(MC_READDIGITALOUTPUT*);
+    plc_rte->mc->__mcl_cmd_MC_ReadDigitalOutput(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_WriteDigitalOutput
+  VAR_IN_OUT
+    Output : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    OutputNumber : INT;
+    Value : BOOL;
+    ExecutionMode : MC_EXECUTION_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_WriteDigitalOutput(MC_WRITEDIGITALOUTPUT*);
+    plc_rte->mc->__mcl_cmd_MC_WriteDigitalOutput(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadActualPosition
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    Position : REAL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadActualPosition(MC_READACTUALPOSITION*);
+    plc_rte->mc->__mcl_cmd_MC_ReadActualPosition(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadActualVelocity
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    Velocity : REAL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadActualVelocity(MC_READACTUALVELOCITY*);
+    plc_rte->mc->__mcl_cmd_MC_ReadActualVelocity(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadActualTorque
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    Torque : REAL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadActualTorque(MC_READACTUALTORQUE*);
+    plc_rte->mc->__mcl_cmd_MC_ReadActualTorque(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadStatus
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    ErrorStop : BOOL;
+    Disabled : BOOL;
+    Stopping : BOOL;
+    Homing : BOOL;
+    Standstill : BOOL;
+    DiscreteMotion : BOOL;
+    ContinuousMotion : BOOL;
+    SynchronizedMotion : BOOL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadStatus(MC_READSTATUS*);
+    plc_rte->mc->__mcl_cmd_MC_ReadStatus(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadMotionState
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    Source : MC_SOURCE;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    ConstantVelocity : BOOL;
+    Accelerating : BOOL;
+    Decelerating : BOOL;
+    DirectionPositive : BOOL;
+    DirectionNegative : BOOL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadMotionState(MC_READMOTIONSTATE*);
+    plc_rte->mc->__mcl_cmd_MC_ReadMotionState(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadAxisInfo
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    HomeAbsSwitch : BOOL;
+    LimitSwitchPos : BOOL;
+    LimitSwitchNeg : BOOL;
+    Simulation : BOOL;
+    CommunicationReady : BOOL;
+    ReadyForPowerOn : BOOL;
+    PowerOn : BOOL;
+    IsHomed : BOOL;
+    AxisWarning : BOOL;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadAxisInfo(MC_READAXISINFO*);
+    plc_rte->mc->__mcl_cmd_MC_ReadAxisInfo(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadAxisError
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Valid : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    AxisErrorID : WORD;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_ReadAxisError(MC_READAXISERROR*);
+    plc_rte->mc->__mcl_cmd_MC_ReadAxisError(data__);
+    }}
+    Enable0 := Enable;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_Reset
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_Reset(MC_RESET*);
+    plc_rte->mc->__mcl_cmd_MC_Reset(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_DigitalCamSwitch
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+    Switches : MC_CAMSWITCH_REF;
+    Outputs : MC_OUTPUT_REF;
+    TrackOptions : MC_TRACK_REF;
+  END_VAR
+  VAR_INPUT
+    Enable : BOOL;
+    EnableMask : DWORD;
+    ValueSource : MC_SOURCE;
+  END_VAR
+  VAR_OUTPUT
+    InOperation : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Enable0 : BOOL;
+    InOperation0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_DigitalCamSwitch(MC_DIGITALCAMSWITCH*);
+    plc_rte->mc->__mcl_cmd_MC_DigitalCamSwitch(data__);
+    }}
+    Enable0 := Enable;
+    InOperation0 := InOperation;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_TouchProbe
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+    TriggerInput : MC_TRIGGER_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    WindowOnly : BOOL;
+    FirstPosition : REAL;
+    LastPosition : REAL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    RecordedPosition : REAL;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_TouchProbe(MC_TOUCHPROBE*);
+    plc_rte->mc->__mcl_cmd_MC_TouchProbe(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_AbortTrigger
+  VAR_IN_OUT
+    Axis : AXIS_REF;
+    TriggerInput : MC_TRIGGER_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_AbortTrigger(MC_ABORTTRIGGER*);
+    plc_rte->mc->__mcl_cmd_MC_AbortTrigger(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CamTableSelect
+  VAR_IN_OUT
+    Master : AXIS_REF;
+    Slave : AXIS_REF;
+    CamTable : MC_CAM_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    Periodic : BOOL;
+    MasterAbsolute : BOOL;
+    SlaveAbsolute : BOOL;
+    ExecutionMode : MC_EXECUTION_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    CamTableID : MC_CAM_ID;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    RefInit : BOOL;
+    CamTableIDRef : MC_CAM_ID;
+  END_VAR
+
+    IF NOT(RefInit) THEN
+      {{
+          extern int __MK_Alloc_MC_CAM_ID();
+          int res=plc_rte->mc->__MK_Alloc_MC_CAM_ID();
+          SetFbVar(CAMTABLEID,res);
+          SetFbVar(CAMTABLEIDREF,res);
+      }}
+      RefInit := TRUE;
+    END_IF;
+    {{
+    extern void __mcl_cmd_MC_CamTableSelect(MC_CAMTABLESELECT*);
+    plc_rte->mc->__mcl_cmd_MC_CamTableSelect(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CamIn
+  VAR_IN_OUT
+    Master : AXIS_REF;
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    MasterOffset : REAL;
+    SlaveOffset : REAL;
+    MasterScaling : REAL := 1.0;
+    SlaveScaling : REAL := 1.0;
+    MasterStartDistance : REAL;
+    MasterSyncPosition : REAL;
+    StartMode : MC_START_MODE;
+    MasterValueSource : MC_SOURCE;
+    CamTableID : MC_CAM_ID;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    InSync : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    EndOfProfile : BOOL;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InSync0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_CamIn(MC_CAMIN*);
+    plc_rte->mc->__mcl_cmd_MC_CamIn(data__);
+    }}
+    Execute0 := Execute;
+    InSync0 := InSync;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CamOut
+  VAR_IN_OUT
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_CamOut(MC_CAMOUT*);
+    plc_rte->mc->__mcl_cmd_MC_CamOut(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_GearIn
+  VAR_IN_OUT
+    Master : AXIS_REF;
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    RatioNumerator : INT := 1;
+    RatioDenominator : UINT := 1;
+    MasterValueSource : MC_SOURCE;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    InGear : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InGear0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_GearIn(MC_GEARIN*);
+    plc_rte->mc->__mcl_cmd_MC_GearIn(data__);
+    }}
+    Execute0 := Execute;
+    InGear0 := InGear;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_GearOut
+  VAR_IN_OUT
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_GearOut(MC_GEAROUT*);
+    plc_rte->mc->__mcl_cmd_MC_GearOut(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_GearInPos
+  VAR_IN_OUT
+    Master : AXIS_REF;
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    RatioNumerator : INT := 1;
+    RatioDenominator : UINT := 1;
+    MasterValueSource : MC_SOURCE;
+    MasterSyncPosition : REAL;
+    SlaveSyncPosition : REAL;
+    SyncMode : MC_SYNC_MODE;
+    MasterStartDistance : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    StartSync : BOOL;
+    InSync : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InSync0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_GearInPos(MC_GEARINPOS*);
+    plc_rte->mc->__mcl_cmd_MC_GearInPos(data__);
+    }}
+    Execute0 := Execute;
+    InSync0 := InSync;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_PhasingAbsolute
+  VAR_IN_OUT
+    Master : AXIS_REF;
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    PhaseShift : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    AbsolutePhaseShift : REAL;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_PhasingAbsolute(MC_PHASINGABSOLUTE*);
+    plc_rte->mc->__mcl_cmd_MC_PhasingAbsolute(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_PhasingRelative
+  VAR_IN_OUT
+    Master : AXIS_REF;
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    PhaseShift : REAL;
+    Velocity : REAL;
+    Acceleration : REAL;
+    Deceleration : REAL;
+    Jerk : REAL;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    Done : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+    CoveredPhaseShift : REAL;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    Done0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_PhasingRelative(MC_PHASINGRELATIVE*);
+    plc_rte->mc->__mcl_cmd_MC_PhasingRelative(data__);
+    }}
+    Execute0 := Execute;
+    Done0 := Done;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CombineAxes
+  VAR_IN_OUT
+    Master1 : AXIS_REF;
+    Master2 : AXIS_REF;
+    Slave : AXIS_REF;
+  END_VAR
+  VAR_INPUT
+    Execute : BOOL;
+    ContinuousUpdate : BOOL;
+    CombineMode : MC_COMBINE_MODE;
+    GearRatioNumeratorM1 : INT := 1;
+    GearRatioDenominatorM1 : INT := 1;
+    GearRatioNumeratorM2 : INT := 1;
+    GearRatioDenominatorM2 : INT := 1;
+    MasterValueSourceM1 : MC_SOURCE;
+    MasterValueSourceM2 : MC_SOURCE;
+    BufferMode : MC_BUFFER_MODE;
+  END_VAR
+  VAR_OUTPUT
+    InSync : BOOL;
+    Busy : BOOL;
+    Active : BOOL;
+    CommandAborted : BOOL;
+    Error : BOOL;
+    ErrorID : WORD;
+  END_VAR
+  VAR
+    Execute0 : BOOL;
+    InSync0 : BOOL;
+    Active0 : BOOL;
+  END_VAR
+
+    {{
+    extern void __mcl_cmd_MC_CombineAxes(MC_COMBINEAXES*);
+    plc_rte->mc->__mcl_cmd_MC_CombineAxes(data__);
+    }}
+    Execute0 := Execute;
+    InSync0 := InSync;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_Sim
+  VAR_INPUT
+    MaxVel : REAL := 1.0;
+    MaxAcc : REAL := 1.0;
+    MaxDec : REAL := 1.0;
+  END_VAR
+  VAR_OUTPUT
+    Axis : AXIS_REF;
+  END_VAR
+  VAR
+    SimParam : MC_WriteBoolParameter;
+    VelParam : MC_WriteParameter;
+    AccParam : MC_WriteParameter;
+    DecParam : MC_WriteParameter;
+    Done : BOOL;
+  END_VAR
+
+  IF NOT Done THEN
+    {{
+      extern int __MK_Alloc_AXIS_REF();
+      int res=plc_rte->mc->__MK_Alloc_AXIS_REF();
+      __SET_VAR(data__->,AXIS,,res);
+    }}
+    SimParam(Axis := Axis,
+             Execute := BOOL#TRUE,
+             ParameterNumber := 1000,
+             Value := BOOL#TRUE);
+    VelParam(Axis := Axis,
+             Execute := BOOL#TRUE,
+             ParameterNumber := 9,
+             Value := MaxVel);
+    AccParam(Axis := Axis,
+             Execute := BOOL#TRUE,
+             ParameterNumber := 13,
+             Value := MaxAcc);
+    DecParam(Axis := Axis,
+             Execute := BOOL#TRUE,
+             ParameterNumber := 15,
+             Value := MaxDec);
+    Done := TRUE;
+  END_IF;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CreateTrigger
+  VAR_INPUT
+    PositiveEdge : BOOL := TRUE;
+    NegativeEdge : BOOL := TRUE;
+  END_VAR
+  VAR_OUTPUT
+    TriggerInput : MC_TRIGGER_REF;
+  END_VAR
+  VAR
+    Done : BOOL;
+  END_VAR
+
+  IF NOT Done THEN
+    {{
+    extern int __MK_Alloc_MC_TRIGGER_REF();
+    extern char* __MK_GetPublic_MC_TRIGGER_REF(int);
+    int res=plc_rte->mc->__MK_Alloc_MC_TRIGGER_REF();
+    if(res>=0)
+        *plc_rte->mc->__MK_GetPublic_MC_TRIGGER_REF(res)=
+           (GetFbVar(POSITIVEEDGE) ? 0x01 : 0)
+          |(GetFbVar(NEGATIVEEDGE) ? 0x02 : 0);
+    SetFbVar(TRIGGERINPUT,res);
+    }}
+    Done := TRUE;
+  END_IF;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CreateOutput
+  VAR_OUTPUT
+    Output : MC_OUTPUT_REF;
+  END_VAR
+  VAR
+    Done : BOOL;
+  END_VAR
+
+  IF NOT Done THEN
+    {{
+        extern int __MK_Alloc_MC_OUTPUT_REF();
+        int res=plc_rte->mc->__MK_Alloc_MC_OUTPUT_REF();
+        SetFbVar(OUTPUT,res);
+    }}
+    Done := TRUE;
+  END_IF;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ToIntArray
+  VAR_OUTPUT
+    IntArray : MC_INT_ARRAY;
+  END_VAR
+  VAR_INPUT
+    X : INT;
+    Y : INT;
+    Z : INT;
+    U : INT;
+    V : INT;
+    W : INT;
+  END_VAR
+
+  IntArray[1]:=X;
+  IntArray[2]:=Y;
+  IntArray[3]:=Z;
+  IntArray[4]:=U;
+  IntArray[5]:=V;
+  IntArray[6]:=W;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadOutputBits
+  VAR_OUTPUT
+    Bits : DWORD;
+  END_VAR
+  VAR_INPUT
+    Output : MC_OUTPUT_REF;
+  END_VAR
+
+  {{
+  extern uint32_t* __MK_GetPublic_MC_OUTPUT_REF(int);
+  SetFbVar(BITS, *plc_rte->mc->__MK_GetPublic_MC_OUTPUT_REF(GetFbVar(OUTPUT)));
+  }}
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_ReadOutputBit
+  VAR_OUTPUT
+    Bit : BOOL;
+  END_VAR
+  VAR_INPUT
+    Output : MC_OUTPUT_REF;
+    OutputNumber : INT;
+  END_VAR
+
+  {{
+                extern uint32_t * __MK_GetPublic_MC_OUTPUT_REF(int);
+                SetFbVar(BIT, ( * plc_rte->mc->__MK_GetPublic_MC_OUTPUT_REF(GetFbVar(OUTPUT)) >> GetFbVar(OUTPUTNUMBER)) & 1);
+              }}
+
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_TP_REF_FROM_CSV
+  VAR_INPUT
+    FileName : STRING;
+  END_VAR
+  VAR_OUTPUT
+    Active : BOOL;
+    Valid : BOOL;
+    TimeProfile : MC_TP_REF;
+  END_VAR
+
+  IF NOT Active THEN
+          {{
+            extern int __MK_Alloc_MC_TP_REF();
+            int res=plc_rte->mc->__MK_Alloc_MC_TP_REF();
+            SetFbVar(TIMEPROFILE,res);
+          }}
+          Active := TRUE;
+        END_IF;
+          {{
+        if(plc_rte->mc->MK_Load_MC_TP_REF_CSV(GetFbVar(TIMEPROFILE))){
+            extern uint8_t __MK_CheckPublic_MC_TP_REF(int);
+            if (plc_rte->mc->__MK_CheckPublic_MC_TP_REF(GetFbVar(TIMEPROFILE))){
+                SetFbVar(VALID,TRUE);
+            }
+        }
+          }}
+
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_TV_REF_FROM_CSV
+  VAR_INPUT
+    FileName : STRING;
+  END_VAR
+  VAR_OUTPUT
+    Active : BOOL;
+    Valid : BOOL;
+    TimeProfile : MC_TV_REF;
+  END_VAR
+
+  IF NOT Active THEN
+          {{
+            extern int __MK_Alloc_MC_TV_REF();
+            int res=plc_rte->mc->__MK_Alloc_MC_TV_REF();
+            SetFbVar(TIMEPROFILE,res);
+          }}
+          Active := TRUE;
+        END_IF;
+          {{
+            if(plc_rte->mc->MK_Load_MC_TV_REF_CSV(GetFbVar(TIMEPROFILE)){
+            extern uint8_t __MK_CheckPublic_MC_TV_REF(int);
+            if (plc_rte->mc->__MK_CheckPublic_MC_TV_REF(GetFbVar(TIMEPROFILE))){
+                SetFbVar(VALID,TRUE);
+            }
+           }
+          }}
+
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_TA_REF_FROM_CSV
+  VAR_INPUT
+    FileName : STRING;
+  END_VAR
+  VAR_OUTPUT
+    Active : BOOL;
+    Valid : BOOL;
+    TimeProfile : MC_TA_REF;
+  END_VAR
+
+  IF NOT Active THEN
+          {{
+            extern int __MK_Alloc_MC_TA_REF();
+            int res=plc_rte->mc->__MK_Alloc_MC_TA_REF();
+            SetFbVar(TIMEPROFILE,res);
+          }}
+          Active := TRUE;
+        END_IF;
+          {{
+          if(plc_rte->mc->MK_Load_MC_TA_REF_CSV(GetFbVar(TIMEPROFILE))){
+            extern uint8_t __MK_CheckPublic_MC_TA_REF(int);
+            if (plc_rte->mc->__MK_CheckPublic_MC_TA_REF(GetFbVar(TIMEPROFILE))){
+                SetFbVar(VALID,TRUE);
+            }
+          }
+          }}
+
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CAMSWITCH_REF_FROM_CSV
+  VAR_INPUT
+    FileName : STRING;
+  END_VAR
+  VAR_OUTPUT
+    Active : BOOL;
+    Valid : BOOL;
+    CamSwitchList : MC_CAMSWITCH_REF;
+  END_VAR
+
+  IF NOT Active THEN
+          {{
+            extern int __MK_Alloc_MC_CAMSWITCH_REF();
+            int res=plc_rte->mc->__MK_Alloc_MC_CAMSWITCH_REF();
+            SetFbVar(CAMSWITCHLIST,res);
+          }}
+          Active := TRUE;
+        END_IF;
+          {{
+        if(plc_rte->mc->MK_Load_MC_CAMSWITCH_REF_CSV(GetFbVar(CAMSWITCHLIST))){
+            extern uint8_t __MK_CheckPublic_MC_CAMSWITCH_REF(int);
+            if (plc_rte->mc->__MK_CheckPublic_MC_CAMSWITCH_REF(GetFbVar(CAMSWITCHLIST))){
+                SetFbVar(VALID,TRUE);
+            }
+         }
+          }}
+
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK MC_CAM_REF_FROM_CSV
+  VAR_INPUT
+    FileName : STRING;
+  END_VAR
+  VAR_OUTPUT
+    Active : BOOL;
+    Valid : BOOL;
+    CamTable : MC_CAM_REF;
+  END_VAR
+
+
+      IF NOT Active THEN
+        {{
+          extern int __MK_Alloc_MC_CAM_REF();
+          int res=plc_rte->mc->__MK_Alloc_MC_CAM_REF();
+          SetFbVar(CAMTABLE,res);
+        }}
+        Active := TRUE;
+      END_IF;
+        {{
+          if (plc_rte->mc->MK_Load_MC_CAM_REF_CSV(GetFbVar(CAMTABLE))) {
+            extern uint8_t __MK_CheckPublic_MC_CAM_REF(int);
+            if (plc_rte->mc->__MK_CheckPublic_MC_CAM_REF(GetFbVar(CAMTABLE))){
+              SetFbVar(VALID,TRUE);
+            }
+          }
+        }}
+
+END_FUNCTION_BLOCK
+

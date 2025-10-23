@@ -1,0 +1,27 @@
+FUNCTION_BLOCK StepperDriver
+  VAR_INPUT
+    CH : USINT;
+    MaxSpeed : UDINT;
+    Acceleration : UDINT;
+    StepPinPolarity : BOOL;
+    DirectionPolarity : BOOL;
+    TargetAbs : DINT;
+    TargetRel : DINT;
+    TargetSet : USINT;
+    Position : DINT;
+    PositionSet : BOOL;
+    Run : BOOL;
+  END_VAR
+  VAR_OUTPUT
+    Running : BOOL;
+    End : BOOL;
+    CurrentPosition : DINT;
+  END_VAR
+
+  {{
+
+    setStepper(GetFbVar(CH),GetFbVar(MAXSPEED),GetFbVar(ACCELERATION),GetFbVar(STEPPINPOLARITY),GetFbVar(DIRECTIONPOLARITY),GetFbVar(TARGETABS),GetFbVar(TARGETREL),GetFbVar(TARGETSET),GetFbVar(POSITION),GetFbVar(POSITIONSET));
+    SetFbVar(CURRENTPOSITION,getStepperPosition(GetFbVar(CH)));
+
+  }}
+END_FUNCTION_BLOCK

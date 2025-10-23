@@ -1,0 +1,23 @@
+(************************************************)
+(************************************************)
+(***                                                 ***)
+(***    Extra functions                            ***)
+(***                                                 ***)
+(***                                                 ***)
+(************************************************)
+(************************************************)
+{disable code generation}
+FUNCTION WEEKNUM : USINT VAR_INPUT YEAR : UINT;MONTH : USINT;DAY : USINT; WEEK : BOOL; END_VAR RETURN; END_FUNCTION
+
+FUNCTION BYTE_BIT_TEST : BOOL  VAR_INPUT VAL:BYTE; BIT:USINT;    END_VAR    RETURN;END_FUNCTION
+FUNCTION WORD_BIT_TEST : BOOL  VAR_INPUT VAL:WORD; BIT:USINT;    END_VAR    RETURN;END_FUNCTION
+FUNCTION DWORD_BIT_TEST : BOOL  VAR_INPUT VAL:DWORD; BIT:USINT;    END_VAR    RETURN;END_FUNCTION
+FUNCTION BYTE_2_WORD : WORD
+    VAR_INPUT
+        LBYTE:BYTE;
+        HBYTE:BYTE;
+    END_VAR
+     RETURN;
+END_FUNCTION
+
+
